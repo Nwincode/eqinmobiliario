@@ -10,7 +10,13 @@ export const desde = async (col, campo, fecha) => hijos(col).filter((d) => d[cam
 // Como el real: igualdad (texto) y un rango «desde» ordenado por el campo (texto o número).
 const en = (d, campo) => campo.split('.').reduce((o, k) => o?.[k], d);
 // `S.dondeFalla`: la consulta falla (la base no responde).
-export const donde = async (col, campo, valor) => { if (S.dondeFalla) throw new Error('Error 503 al consultar'); return donde_(col, campo, valor); };
+// `S.lecturasDonde`: cuántas consultas se hicieron (y con qué campos).
+export const donde = async (col, campo, valor, { campos = null } = {}) => {
+	(S.lecturasDonde ||= []).push({ col, campos });
+	if (S.dondeFalla) throw new Error('Error 503 al consultar');
+	const docs = donde_(col, campo, valor);
+	return campos ? docs.map((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k === 'id' || campos.includes(k)))) : docs;
+};
 const donde_ = (col, campo, valor) => hijos(col).filter((d) => (typeof valor === 'boolean' ? en(d, campo) === valor : typeof en(d, campo) === 'string' && en(d, campo) === String(valor)));
 export const consultar = async (col, campo, valor, { tope = 3000 } = {}) => hijos(col)
 	.filter((d) => (typeof valor === 'number' ? typeof d[campo] === 'number' && d[campo] >= valor : typeof d[campo] === 'string' && d[campo] >= String(valor)))

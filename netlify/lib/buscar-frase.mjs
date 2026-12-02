@@ -152,10 +152,10 @@ export function fraseValida(v) {
 }
 
 // La llamada a la IA (la función y el corpus con la IA de verdad usan esta misma): Netlify corta a los 10 s, así que la IA
-// tiene 8 y responde poco (una frase → unos filtros). Devuelve { filtros, salida, stop, usage }: `filtros` revisados, o
+// tiene 6.5 y responde poco (una frase → unos filtros). Devuelve { filtros, salida, stop, usage }: `filtros` revisados, o
 // null si no hay ninguno, la respuesta se cortó, se negó o no es JSON. Los errores de red o de la API se lanzan.
 // La respuesta de respaldo del servidor (`fallbacks`) no existe en Haiku 5.5: con ese modelo no se pide.
-export const MAX_TOKENS = 1_500, ESPERA_MS = 8_000;
+export const MAX_TOKENS = 1_500, ESPERA_MS = 6_500;
 export const conRespaldo = (modelo) => !/^claude-haiku/.test(String(modelo));
 export async function filtrosDeFrase(client, modelo, frase, listas) {
 	const r = await client.beta.messages.create({

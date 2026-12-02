@@ -7,18 +7,24 @@
 import { client, MODEL_FRASE, Anthropic, iaConfigurada } from '../lib/ia-cliente.mjs';
 import { json } from '../lib/auth.mjs';
 import { leerPublico, donde } from '../lib/firestore.mjs';
+import { escrituraConfigurada } from '../lib/firestore-escritura.mjs';
+import siteConfig from '../../site.config.json' with { type: 'json' };
 import { limitadorDurable, limitadorContador, ipDe } from '../lib/limite.mjs';
 import { seOfrece, esDePrueba } from '../../admin/js/estados.js';
 import { fraseValida, paginaDe, casaParaListas, listasDe, filtrosDeFrase } from '../lib/buscar-frase.mjs';
 
-// Topes de gasto (cada frase es una llamada a la IA que se paga). Se cambian aquí.
-export const TOPES = { porIpPorMinuto: 8, porHoraEnElSitio: 300, porDiaEnElSitio: 2000 };
-// Por IP, en la base (lo comparten las instancias; si la base falla, cuenta el de memoria).
+// Topes de gasto (cada frase es una llamada a la IA que se paga). Se cambian aquí. Todos en la base (sin la cuenta de
+// escritura, la función no corre: un tope en memoria no aguanta a varias instancias).
+export const TOPES = { porIpPorMinuto: 8, porIpPorHora: 30, porIpPorDia: 60, porHoraEnElSitio: 300, porDiaEnElSitio: 2000 };
+const HORA = 3_600_000, DIA = 24 * HORA;
+// Por IP: ráfagas (por minuto) y una sola IP no se acaba el cupo del sitio (por hora y por día).
 const porIp = limitadorDurable('buscar-frase-ip', TOPES.porIpPorMinuto, 60_000, { siFalla: 'memoria' });
-// Todo el sitio: por hora (contador sin choques: una ráfaga queda contada) y por día (como solicitud-sin-prueba-sitio).
-// Al llegar al tope, lo dicen el registro y «Estado del sistema».
-const porHora = limitadorContador('buscar-frase-sitio', TOPES.porHoraEnElSitio, 3_600_000, { avisar: true });
-const porDia = limitadorDurable('buscar-frase-sitio-dia', TOPES.porDiaEnElSitio, 24 * 3_600_000, { avisar: true });
+const porIpHora = limitadorContador('buscar-frase-ip-hora', TOPES.porIpPorHora, HORA);
+const porIpDia = limitadorContador('buscar-frase-ip-dia', TOPES.porIpPorDia, DIA);
+// Todo el sitio, por hora y por día (contadores sin choques: una ráfaga queda contada). Al llegar al tope, lo dicen el
+// registro y «Estado del sistema».
+const porHora = limitadorContador('buscar-frase-sitio', TOPES.porHoraEnElSitio, HORA, { avisar: true });
+const porDia = limitadorContador('buscar-frase-sitio-dia', TOPES.porDiaEnElSitio, DIA, { avisar: true });
 // El pedido: una frase y la operación, tipo y zona de la página.
 const MAX_PEDIDO = 1_024;
 const ERROR = { error: 'No pude entender la frase: usa los filtros' };
@@ -32,19 +38,36 @@ async function encendida() {
 	return activa.si;
 }
 
-// Las casas publicadas que muestran los listados (las mismas que el build: se ofrecen y no son de prueba), solo con lo
-// que piden las listas. Se recuerdan 5 minutos por instancia. Si no se pueden leer, se lanza (503).
-let catalogo = { hasta: 0, casas: null };
-async function casasPublicadas() {
-	if (catalogo.casas && Date.now() < catalogo.hasta) return catalogo.casas;
-	const casas = (await donde('properties', 'publicado', true)).filter((p) => seOfrece(p) && !esDePrueba(p)).map(casaParaListas);
-	catalogo = { hasta: Date.now() + 5 * 60_000, casas };
-	return casas;
+// Las casas publicadas que muestran los listados (las mismas que el build: se ofrecen, no son de prueba y no son por
+// noche de un socio pausado por mora: los de /pausados.txt, que publica el build), solo con lo que piden las listas. Se
+// recuerdan 5 minutos por instancia; pedidos a la vez comparten la misma lectura. Si no se pueden leer, se lanza (503).
+const CAMPOS = ['operacion', 'tipo', 'zona', 'ciudad', 'departamento', 'direccion', 'amenidades', 'publicado', 'estado', 'titulo', '_prueba', 'demo', 'propietarioId'];
+const SITE_URL = siteConfig.siteUrl.replace(/\/$/, '');
+async function pausadosPublicados() {
+	try {
+		const r = await fetch(`${SITE_URL}/pausados.txt`, { signal: AbortSignal.timeout(2_000) });
+		return r.ok ? new Set((await r.text()).trim().split(',').filter(Boolean)) : new Set();
+	} catch {
+		return new Set();
+	}
+}
+let catalogo = { hasta: 0, casas: null, leyendo: null };
+function casasPublicadas() {
+	if (catalogo.casas && Date.now() < catalogo.hasta) return Promise.resolve(catalogo.casas);
+	if (catalogo.leyendo) return catalogo.leyendo;
+	catalogo.leyendo = Promise.all([donde('properties', 'publicado', true, { campos: CAMPOS }), pausadosPublicados()])
+		.then(([docs, pausados]) => {
+			const casas = docs.filter((p) => seOfrece(p) && !esDePrueba(p) && !(p.operacion === 'vacacional' && pausados.has(p.propietarioId))).map(casaParaListas);
+			catalogo = { hasta: Date.now() + 5 * 60_000, casas, leyendo: null };
+			return casas;
+		})
+		.finally(() => { catalogo.leyendo = null; });
+	return catalogo.leyendo;
 }
 
 export default async (req, context) => {
 	if (req.method !== 'POST') return json(405, ERROR);
-	if (!iaConfigurada()) return json(503, ERROR);
+	if (!iaConfigurada() || !escrituraConfigurada()) return json(503, ERROR);
 
 	let body;
 	try {
@@ -59,7 +82,8 @@ export default async (req, context) => {
 	if (!frase || !pagina) return json(400, ERROR);
 	if (!(await encendida())) return json(403, ERROR);
 	// Los topes, antes de leer nada más y de llamar a la IA.
-	if (await porIp(ipDe(req, context))) return json(429, ERROR);
+	const ip = ipDe(req, context);
+	if (await porIp(ip) || await porIpHora(ip) || await porIpDia(ip)) return json(429, ERROR);
 	if (await porHora('todas')) return json(429, ERROR);
 	if (await porDia('todas')) return json(429, ERROR);
 

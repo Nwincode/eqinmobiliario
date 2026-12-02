@@ -115,7 +115,7 @@ const GROUPS = [
 	},
 	{
 		id: 'herramientas', label: 'Herramientas', keys: ['ia', 'calculadora'], fields: [
-			{ type: 'section', label: 'Búsqueda con IA en el sitio', help: 'En «Búsqueda avanzada», el visitante describe lo que busca (p. ej. «casa en zona 15 con 3 habitaciones hasta US$ 400,000») y la IA solo pone los filtros, que puede quitar. Necesita la clave de la IA (ANTHROPIC_API_KEY) en Netlify; déjala apagada hasta probarla. Apagada, el buscador funciona igual, sin IA.' },
+			{ type: 'section', label: 'Búsqueda con IA en el sitio', help: 'En «Búsqueda avanzada», el visitante describe lo que busca (p. ej. «casa en zona 15 con 3 habitaciones hasta US$ 400,000») y la IA solo pone los filtros, que puede quitar. Necesita la clave de la IA (ANTHROPIC_API_KEY) en Netlify; déjala apagada hasta probarla. Apagada, el buscador funciona igual, sin IA; al apagarla tarda hasta 5 minutos en dejar de responder.' },
 			{ name: 'ia.busquedaFrase', label: 'Búsqueda con IA (frase)', type: 'checkbox' },
 			{ type: 'section', label: 'Calculadora de cuota', help: 'Aparece en las propiedades en venta. Estos son los valores iniciales; el visitante puede cambiarlos.' },
 			{ name: 'calculadora.visible', label: 'Mostrar la calculadora', type: 'checkbox', default: true },

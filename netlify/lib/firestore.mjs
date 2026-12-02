@@ -144,8 +144,9 @@ export const desde = (coleccion, campo, fecha, { tope = 3000 } = {}) => enRango(
 	{ timestampValue: fecha.toISOString() }, tope, 'desde', `después de ${fecha.toISOString()}`);
 
 // Documentos de una colección interna con `campo` == `valor` (un texto o un sí/no; hasta 1,000). `campo` puede ir anidado
-// ('comision.vence'): usa el índice que Firestore crea solo para cada campo.
-export async function donde(coleccion, campo, valor) {
+// ('comision.vence'): usa el índice que Firestore crea solo para cada campo. `campos`: solo esos campos de cada documento
+// (una proyección: la respuesta no trae lo demás).
+export async function donde(coleccion, campo, valor, { campos = null } = {}) {
 	const token = await googleToken(SCOPE_DATOS);
 	const res = await fetch(`${BASE}:runQuery`, {
 		method: 'POST',
@@ -153,6 +154,7 @@ export async function donde(coleccion, campo, valor) {
 		body: JSON.stringify({ structuredQuery: {
 			from: [{ collectionId: coleccion }],
 			where: { fieldFilter: { field: { fieldPath: campo }, op: 'EQUAL', value: typeof valor === 'boolean' ? { booleanValue: valor } : { stringValue: String(valor) } } },
+			...(campos ? { select: { fields: campos.map((fieldPath) => ({ fieldPath })) } } : {}),
 			limit: 1000
 		} })
 	});

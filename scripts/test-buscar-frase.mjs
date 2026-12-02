@@ -177,6 +177,8 @@ await t('residenciales de la página: la primera parte de la dirección, sin cal
 
 // ---------------------------------------------------------------- La función (POST /api/buscar-frase)
 process.env.ANTHROPIC_API_KEY = 'prueba';
+// /pausados.txt del sitio publicado (socios pausados por mora): S.pausados; nada más sale a la red.
+globalThis.fetch = async (url) => (String(url).endsWith('/pausados.txt') ? new Response(S.pausados || '') : new Response('', { status: 404 }));
 const { default: buscar, TOPES } = await import('../netlify/functions/buscar-frase.mjs');
 let ip = 0;
 const pedir = (body, { ipFija } = {}) => buscar(new Request('http://x/api/buscar-frase', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) }), { ip: ipFija || `10.0.${Math.floor(++ip / 250)}.${ip % 250}` });
@@ -186,7 +188,10 @@ const preparar = ({ encendida = true } = {}) => {
 	poner('properties/borrador', { operacion: 'venta', tipo: 'casa', ciudad: 'Guatemala', departamento: 'Guatemala', zona: 'Zona 7', publicado: false, titulo: 'Borrador' });
 	poner('properties/prueba', { operacion: 'venta', tipo: 'casa', ciudad: 'Guatemala', departamento: 'Guatemala', zona: 'Zona 8', publicado: true, estado: 'disponible', titulo: 'Casa de prueba' });
 	poner('settings/site', { ia: { busquedaFrase: encendida, busquedaPublica: true } });
+	S.lecturasDonde = [];
 };
+// Pasado el rato en que se recuerdan el ajuste y el catálogo (5 minutos), se leen otra vez.
+const otroRato = () => { S.reloj += 6 * 60_000; };
 const frase = (texto, extra = {}) => ({ frase: texto, ...extra });
 
 await t('función: apagada (aunque la casilla vieja ia.busquedaPublica esté marcada) → 403 sin llamar a la IA', async () => {
@@ -248,7 +253,7 @@ await t('función: frase vacía o larga, pedido de más de 1 KB → 400/413 sin 
 
 await t('función: el catálogo no se puede leer → 503 con la línea fija', async () => {
 	preparar();
-	S.reloj += 6 * 60_000;
+	otroRato();
 	S.ia = () => salida({ tipo: 'casa' });
 	S.dondeFalla = true;
 	const r = await pedir(frase('casa en zona 10'));
@@ -266,14 +271,40 @@ await t(`función: ${TOPES.porIpPorMinuto} frases por minuto por IP; la siguient
 	assert.equal((await pedir(frase('casa en zona 10'))).status, 200, 'otra IP sigue');
 });
 
-await t(`función: tope del sitio (${TOPES.porHoraEnElSitio} por hora, ${TOPES.porDiaEnElSitio} por día) → 429 sin llamar a la IA`, async () => {
+await t(`función: una IP, ${TOPES.porIpPorHora} por hora y ${TOPES.porIpPorDia} por día; la siguiente, 429 sin leer el catálogo ni llamar a la IA`, async () => {
 	preparar();
-	S.reloj = Math.ceil(S.reloj / 3_600_000) * 3_600_000 + 1000; // una hora nueva
+	S.reloj = Math.ceil(S.reloj / 86_400_000) * 86_400_000 + 1000; // un día nuevo
+	S.ia = () => salida({ tipo: 'casa' });
+	const una = '7.7.7.7';
+	let bien = 0;
+	for (let i = 0; i < TOPES.porIpPorHora; i++) { if (i % TOPES.porIpPorMinuto === 0) S.reloj += 61_000; bien += (await pedir(frase('casa en zona 10'), { ipFija: una })).status === 200; }
+	assert.equal(bien, TOPES.porIpPorHora);
+	S.reloj += 61_000;
+	otroRato();
+	S.pedidosIA = []; S.lecturasDonde = [];
+	assert.equal((await pedir(frase('casa en zona 10'), { ipFija: una })).status, 429, 'la hora de esa IP llegó a su tope');
+	assert.deepEqual([S.pedidosIA.length, S.lecturasDonde.length], [0, 0]);
+	// Horas nuevas: pasa hasta el tope del día.
+	S.reloj += 3_600_000;
+	for (let i = 0; i < TOPES.porIpPorDia - TOPES.porIpPorHora; i++) { if (i % TOPES.porIpPorMinuto === 0) S.reloj += 61_000; if (i === TOPES.porIpPorHora) S.reloj += 3_600_000; bien += (await pedir(frase('casa en zona 10'), { ipFija: una })).status === 200; }
+	assert.equal(bien, TOPES.porIpPorDia);
+	S.reloj += 3_600_000;
+	S.pedidosIA = [];
+	assert.equal((await pedir(frase('casa en zona 10'), { ipFija: una })).status, 429, 'hora nueva, pero el día de esa IP ya llegó a su tope');
+	assert.equal(S.pedidosIA.length, 0);
+	assert.equal((await pedir(frase('casa en zona 10'))).status, 200, 'otra IP sigue');
+});
+
+await t(`función: tope del sitio (${TOPES.porHoraEnElSitio} por hora, ${TOPES.porDiaEnElSitio} por día) → 429 sin leer el catálogo ni llamar a la IA`, async () => {
+	preparar();
+	S.reloj = Math.ceil(S.reloj / 86_400_000) * 86_400_000 + 1000; // un día nuevo
 	S.ia = () => salida({ tipo: 'casa' });
 	for (let i = 0; i < TOPES.porHoraEnElSitio; i++) await pedir(frase('casa en zona 10'));
-	S.pedidosIA = [];
+	otroRato(); // el catálogo ya no está en la memoria: si se pasara del tope, se leería
+	S.pedidosIA = []; S.lecturasDonde = [];
 	assert.equal((await pedir(frase('casa en zona 10'))).status, 429);
 	assert.equal(S.pedidosIA.length, 0, 'ninguna llamada a la IA con el tope');
+	assert.equal(S.lecturasDonde.length, 0, 'ni se lee el catálogo');
 	// El día: hora tras hora hasta el tope diario (cada hora nueva tiene su cupo; el día no).
 	let pasaron = TOPES.porHoraEnElSitio + 1;
 	while (pasaron < TOPES.porDiaEnElSitio + TOPES.porHoraEnElSitio) {
@@ -284,6 +315,32 @@ await t(`función: tope del sitio (${TOPES.porHoraEnElSitio} por hora, ${TOPES.p
 	S.pedidosIA = [];
 	assert.equal((await pedir(frase('casa en zona 10'))).status, 429, 'hora nueva, pero el día ya llegó a su tope');
 	assert.equal(S.pedidosIA.length, 0);
+});
+
+await t('función: sin la cuenta de escritura (los topes no aguantarían) → 503 sin leer ni llamar a la IA', async () => {
+	preparar();
+	S.ia = () => salida({ tipo: 'casa' });
+	S.sinEscritura = true;
+	const r = await pedir(frase('casa en zona 10'));
+	S.sinEscritura = false;
+	assert.equal(r.status, 503);
+	assert.deepEqual(await r.json(), { error: 'No pude entender la frase: usa los filtros' });
+	assert.deepEqual([S.pedidosIA.length, S.lecturasDonde.length], [0, 0]);
+});
+
+await t('función: el catálogo se lee con sus campos, una sola vez para pedidos a la vez, sin las casas por noche de un socio pausado', async () => {
+	preparar();
+	poner('properties/pausada', { operacion: 'vacacional', tipo: 'casa', ciudad: 'Antigua Guatemala', departamento: 'Sacatepéquez', zona: 'San Pedro Las Huertas', publicado: true, estado: 'disponible', titulo: 'Casa del socio pausado', propietarioId: 'socio-mora' });
+	poner('properties/pausada2', { operacion: 'vacacional', tipo: 'casa', ciudad: 'Antigua Guatemala', departamento: 'Sacatepéquez', zona: 'Jocotenango', publicado: true, estado: 'disponible', titulo: 'Otra del socio pausado', propietarioId: 'socio-mora' });
+	S.pausados = 'otro,socio-mora';
+	S.reloj += 2 * 86_400_000;
+	S.ia = () => salida({ tipo: 'casa' });
+	const r = await Promise.all([1, 2, 3].map(() => pedir(frase('casa para vacacionar'))));
+	S.pausados = '';
+	assert.deepEqual(r.map((x) => x.status), [200, 200, 200]);
+	assert.equal(S.lecturasDonde.length, 1, 'tres pedidos a la vez, una lectura');
+	assert.deepEqual(S.lecturasDonde[0].campos.slice(0, 7), ['operacion', 'tipo', 'zona', 'ciudad', 'departamento', 'direccion', 'amenidades']);
+	assert.doesNotMatch(JSON.stringify(S.pedidosIA), /Huertas|Jocotenango/, 'las casas por noche del socio pausado no están en el sitio');
 });
 
 await t('función: la IA falla → error con la línea fija; sin clave → 503', async () => {
