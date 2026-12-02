@@ -147,3 +147,4 @@
 - [~] 2026-12-02 «Recomendado excepto la última esa la b» → diseño de preguntas aprobado: en programación (respuestas entran sin aprobar); él revisa la lista; #21 sin cifra; 4b: propongo respuestas para las 11 sin fuente (marcadas, con [completar] donde no hay dato).
 - [x] 2026-12-02 «No me has dado las reglas» → enviados los dos archivos (firestore.rules y storage.rules de main) con los pasos; tras unir Preguntas se vuelve a publicar firestore.rules.
 - [-] 2026-12-02 «This session's worker process was restarted. If your previous turn was already complete, take no action and wait for the next event. Otherwise, continue from where you left off.» → aviso del sistema, no es un pedido.
+- [x] 2026-12-02 «Continua» → sigue la corrección de Preguntas (agente en curso).
