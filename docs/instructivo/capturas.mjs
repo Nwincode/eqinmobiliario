@@ -89,7 +89,8 @@ export async function capturar({ dir, sitio, carpeta }) {
 	}
 	// El entorno sirve en localhost; en producción el mismo dato dice eqinmobiliario.gt (p. ej. el enlace del calendario).
 	const sinLocal = (p) => p.evaluate(() => {
-		const real = (t) => t.replace(/http:\/\/localhost:\d+/g, 'https://eqinmobiliario.gt');
+		// La llave privada del calendario se acorta: no se muestra entera ni en una captura.
+		const real = (t) => t.replace(/http:\/\/localhost:\d+/g, 'https://eqinmobiliario.gt').replace(/([?&]t=)([a-f0-9]{6})[a-f0-9]+/g, '$1$2…');
 		document.querySelectorAll('input, textarea').forEach((x) => { if (/localhost/.test(x.value)) x.value = real(x.value); });
 		const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 		while (w.nextNode()) if (/localhost/.test(w.currentNode.nodeValue)) w.currentNode.nodeValue = real(w.currentNode.nodeValue);
@@ -101,13 +102,29 @@ export async function capturar({ dir, sitio, carpeta }) {
 		if (de) await p.locator(de).first().screenshot({ path: ruta });
 		else await p.screenshot({ path: ruta, fullPage: completa, ...(recorte ? { clip: recorte } : {}) });
 	};
+	// Un bloque de la pantalla (la tarjeta o la línea que lleva ese texto), recortado con un margen: el elemento más adentro
+	// con ese texto y, hacia afuera, el primero que mide al menos `minAlto` de alto y `minAncho` de ancho.
+	const bloque = async (p, nombre, texto, { minAlto = 80, minAncho = 0, empieza = false, margen = 8 } = {}) => {
+		await espera(500);
+		await sinLocal(p);
+		const caja = await p.evaluate(([t, min, ancho, emp, m]) => {
+			const todos = [...document.querySelectorAll('body *')].filter((e) => { const x = (e.textContent || '').replace(/\s+/g, ' ').trim(); return (emp ? x.startsWith(t) : x === t) && e.getBoundingClientRect().height; });
+			let el = todos[todos.length - 1];
+			if (!el) return null;
+			while (el.parentElement && (el.getBoundingClientRect().height < min || el.getBoundingClientRect().width < ancho)) el = el.parentElement;
+			const c = el.getBoundingClientRect();
+			const x = Math.max(0, c.left - m);
+			return { x, y: Math.max(0, c.top + scrollY - m), width: Math.min(innerWidth - x, c.width + 2 * m), height: c.height + 2 * m };
+		}, [texto, minAlto, minAncho, empieza, margen]);
+		if (caja) await foto(p, nombre, { completa: true, recorte: caja }); else avisos.push(`bloque ${nombre}: no encontrado`);
+	};
 	const ir = async (p, ruta, ms = 3000) => { await p.evaluate((r) => { location.hash = '#/inicio'; setTimeout(() => { location.hash = r; }, 80); }, ruta); await espera(ms); };
 	async function entrar(correo, ancho, { capturaLogin = '' } = {}) {
 		const p = await persona(ancho);
 		await p.goto(`${sitio}/admin/`);
 		await p.fill('#login-email', correo);
 		await p.fill('#login-pass', CLAVE);
-		if (capturaLogin) await foto(p, capturaLogin);
+		if (capturaLogin) { await foto(p, capturaLogin); await bloque(p, `${capturaLogin}-tarjeta`, 'Panel de administración', { minAlto: 300 }); }
 		await p.locator('button[type=submit]', { hasText: 'Entrar' }).click();
 		await p.locator('.admin-user-role').waitFor({ timeout: 20000 });
 		await espera(1500);
@@ -146,24 +163,32 @@ export async function capturar({ dir, sitio, carpeta }) {
 	await ir(pc, `#/mis-casas/${E.id}/casa`, 5000);
 	await foto(pc, 'casa-la-casa-1280', { completa: true });
 	// Sus partes, recortadas entre el título de una sección y el de la siguiente.
-	const tramo = async (nombre, desde, hasta) => {
-		const caja = await pc.evaluate(([a, b]) => {
+	const tramo = async (p, nombre, desde, hasta, extra = 4) => {
+		// El panel baja dentro de su propia caja: con una ventana muy alta, todo el formulario cabe en la captura.
+		const antes = p.viewportSize();
+		await p.setViewportSize({ width: antes.width, height: 4200 });
+		await espera(800);
+		const caja = await p.evaluate(([a, b, extra]) => {
 			const y = (t) => { const el = [...document.querySelectorAll('.admin-main *')].find((e) => !e.children.length && e.textContent.trim().toLowerCase() === t.toLowerCase()); return el ? el.getBoundingClientRect().top + scrollY : null; };
 			const forma = document.querySelector('.admin-main form') || document.querySelector('.admin-main');
 			const r = forma.getBoundingClientRect();
 			const y1 = y(a), y2 = b ? y(b) : r.bottom + scrollY;
-			return y1 === null || y2 === null ? null : { x: r.left, y: y1 - 16, width: r.width, height: y2 - y1 + (b ? 0 : 8) };
-		}, [desde, hasta]);
-		if (caja) await foto(pc, nombre, { completa: true, recorte: caja }); else avisos.push(`tramo ${nombre}: no encontrado`);
+			return y1 === null || y2 === null ? null : { x: r.left, y: y1 - 16, width: r.width, height: y2 - y1 + (b ? extra : 8) };
+		}, [desde, hasta, extra]);
+		if (caja) await foto(p, nombre, { completa: true, recorte: caja }); else avisos.push(`tramo ${nombre}: no encontrado`);
+		await p.setViewportSize(antes);
+		await espera(500);
 	};
-	await tramo('casa-estancia-1280', 'La estancia', 'Llegada (privada)');
-	await tramo('casa-llegada-1280', 'Llegada (privada)', 'En la página');
-	await tramo('casa-pausa-1280', 'En la página', null);
+	await tramo(pc, 'casa-estancia-1280', 'La estancia', 'Llegada (privada)');
+	await tramo(pc, 'casa-llegada-1280', 'Llegada (privada)', 'En la página');
+	await ir(movil, `#/mis-casas/${E.id}/casa`, 5000);
+	await tramo(movil, 'casa-pausa-390', 'En la página', null);
 	// La casa en venta: su resumen.
 	await ir(pc, '#/mis-casas/residencial-san-antonio', 4000);
 	await foto(pc, 'venta-resumen-1280', { completa: true });
 	await ir(movil, '#/mis-casas/residencial-san-antonio', 4000);
 	await foto(movil, 'venta-resumen-390', { completa: true });
+	await bloque(movil, 'venta-clientes-390', 'Clientes interesados', { minAlto: 200 });
 	// «Agregar casa»: la ficha nueva.
 	await ir(pc, '#/mis-casas', 3000);
 	await pc.locator('button, a', { hasText: 'Agregar casa' }).first().click().catch(() => {});
@@ -199,6 +224,8 @@ export async function capturar({ dir, sitio, carpeta }) {
 	await cli.waitForURL(/\/reserva\/#/, { timeout: 20000 });
 	await espera(3000);
 	const codigo = (await cli.locator('[data-out="codigo"]').innerText()).trim();
+	await ir(movil, `#/solicitudes/${codigo}`, 4000);
+	await foto(movil, 'solicitud-390', { de: `.card:has-text("${codigo}")` });
 	const escribir = async (texto) => { await cli.fill('.vac-chat-form textarea', texto); await cli.keyboard.press('Enter'); await espera(1800); };
 	await escribir('Hola, ¿podemos llegar a las 2 de la tarde?');
 	await cli.fill('.vac-chat-form textarea', 'Mejor escríbeme al 5555-1234');
@@ -209,13 +236,13 @@ export async function capturar({ dir, sitio, carpeta }) {
 	await foto(cli, 'cliente-pidio-390');
 
 	// 5. La socia: la solicitud en Solicitudes y en Mensajes; responde y confirma (Airbnb no responde: «Revisé Airbnb»).
-	await ir(movil, `#/solicitudes/${codigo}`, 4000);
-	await foto(movil, 'solicitud-390', { de: `.card:has-text("${codigo}")` });
 	await ir(pc, `#/mensajes/${codigo}`, 4000);
 	await pc.fill('.msj-hilo textarea, .hilo-escribir textarea', '¡Hola Ana! Sí, desde las 2 p. m. la casa está lista.').catch(() => {});
 	await pc.keyboard.press('Enter');
 	await espera(2000);
 	await foto(pc, 'mensajes-1280');
+	await ir(movil, `#/mensajes/${codigo}`, 4000);
+	await foto(movil, 'mensajes-390');
 	await ir(movil, `#/solicitudes/${codigo}`, 4000);
 	await movil.locator(`.card:has-text("${codigo}")`).first().locator('button', { hasText: 'Confirmar' }).click();
 	await espera(1200);
@@ -230,11 +257,12 @@ export async function capturar({ dir, sitio, carpeta }) {
 	await cli.reload();
 	await espera(3500);
 	await foto(cli, 'cliente-pago-390');
+	await bloque(cli, 'cliente-pago-tarjeta-390', 'Paga directo al propietario', { minAlto: 120 });
 	const comprobante = path.join(carpeta, '..', 'comprobante.png');
 	{
 		const p = await persona(300, 300);
 		await p.setContent(`<!doctype html><meta charset="utf-8"><body style="margin:0;font-family:Arial;background:#e8f3ec"><div style="height:300px;display:flex;flex-direction:column;justify-content:center;align-items:center;color:#0e1920">
-			<div style="font-size:44px">✓</div><div style="font-size:16px;color:#5b666f">Transferencia exitosa</div><div style="font-size:34px;font-weight:bold;margin-top:6px">US$ 500.20</div></div></body>`);
+			<div style="font-size:96px;line-height:1;color:#1e7e4a">✓</div><div style="font-size:52px;font-weight:bold;margin-top:12px">500.20</div></div></body>`);
 		await p.screenshot({ path: comprobante });
 		await p.context().close();
 	}
@@ -253,10 +281,13 @@ export async function capturar({ dir, sitio, carpeta }) {
 	await cli.reload();
 	await espera(3500);
 	await foto(cli, 'cliente-llegada-390', { completa: true });
+	await bloque(cli, 'cliente-llegada-tarjeta-390', 'Datos de llegada', { minAlto: 120 });
+	await bloque(cli, 'cliente-llega-390', 'Llegas el', { minAlto: 40, minAncho: 380, empieza: true, margen: 0 });
 
 	// 8. Lo que debe a Equipo Inmobiliario: el aviso, «Ver lo que debo» y el comprobante de la comisión.
 	await ir(movil, '#/solicitudes', 4000);
 	await foto(movil, 'debo-aviso-390');
+	await bloque(movil, 'debo-linea-390', 'Debes a Equipo Inmobiliario', { minAlto: 40, minAncho: 340, empieza: true });
 	await ir(movil, '#/solicitudes/cobrar', 4000);
 	await foto(movil, 'debo-390');
 	await movil.locator('.card .menu-mas-btn').first().click().catch(() => {});
@@ -276,6 +307,17 @@ export async function capturar({ dir, sitio, carpeta }) {
 			await p.context().close();
 		} else avisos.push(`estado de cuenta: ${r.status} ${JSON.stringify(d).slice(0, 160)}`);
 	}
+	// 10. El equipo marca la comisión pagada: así la ve la socia.
+	try {
+		await ir(admin, `#/solicitudes/${codigo}`, 4500);
+		const t = admin.locator(`.card:has-text("${codigo}")`).first();
+		await t.locator('button', { hasText: /^\s*Pagada\s*$/ }).first().click({ timeout: 8000 });
+		await espera(1200);
+		await admin.locator('.modal button', { hasText: 'Marcar pagada' }).last().click({ timeout: 8000 });
+		await espera(4000);
+		await ir(movil, `#/solicitudes/${codigo}`, 4000);
+		await foto(movil, 'comision-pagada-390', { de: `.card:has-text("${codigo}")` });
+	} catch (err) { avisos.push(`comisión pagada: ${err.message.slice(0, 120)}`); }
 	// Los correos que salieron en el recorrido (el de la solicitud nueva a la socia, entre ellos).
 	const correos = readFileSync(`${dir}/correos.jsonl`, 'utf8').trim().split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
 	const nueva = correos.find((c) => (c.to || []).some((t) => JSON.stringify(t).includes(E.correo)) && /solicitud|reserva/i.test(c.subject || ''));

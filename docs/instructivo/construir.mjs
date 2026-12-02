@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // La cuenta de Equipo Inmobiliario donde el socio deposita la comisión. Todavía no está decidida: mientras un dato esté
-// vacío, el PDF deja su espacio marcado «Por definir». Se llena aquí, una sola vez.
+// vacío, el PDF deja su línea en blanco. Se llena aquí, una sola vez.
 const CUENTA_EQUIPO = {
 	banco: '',
 	tipo: '',
@@ -51,7 +51,7 @@ const hoy = new Date();
 const llenar = { FECHA: `${MESES[hoy.getMonth()]} de ${hoy.getFullYear()}` };
 for (const [k, clave] of [['banco', 'BANCO'], ['tipo', 'TIPO'], ['numero', 'NUMERO'], ['titular', 'TITULAR']]) {
 	const v = String(CUENTA_EQUIPO[k] || '').trim();
-	llenar[`CUENTA_${clave}`] = v || 'Por definir';
+	llenar[`CUENTA_${clave}`] = v; // vacío: queda la línea en blanco para escribirlo
 	llenar[`CLASE_${clave}`] = v ? '' : 'vacio';
 }
 const html = readFileSync(path.join(AQUI, 'instructivo.html'), 'utf8').replace(/\{\{(\w+)\}\}/g, (m, k) => (k in llenar ? llenar[k] : m));

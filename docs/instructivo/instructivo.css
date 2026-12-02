@@ -142,7 +142,7 @@ img { display: block; }
 .cuenta-eq dl { display: grid; grid-template-columns: 120px 1fr; gap: 8px 16px; margin: 8px 0 0; }
 .cuenta-eq dt { color: var(--eq-ink); }
 .cuenta-eq dd { margin: 0; font-weight: 600; min-height: 20px; border-bottom: 1px solid var(--eq-line); }
-.cuenta-eq dd.vacio { color: var(--adm-warn-text); font-weight: 400; font-style: italic; }
+.cuenta-eq dd.vacio { min-height: 28px; border-bottom-color: var(--eq-ink); }
 
 /* Preguntas */
 .faq > li { padding: 12px 0; border-top: 1px solid var(--eq-line); display: grid; grid-template-columns: 28px 1fr; gap: 0 8px; }
