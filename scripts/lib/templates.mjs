@@ -6,7 +6,7 @@ import {
 import { buscar, paginaDeZona, zonasHermanas, padres, nombreTipo } from './landings.mjs';
 import { TEXTOS, RUTAS, TIPOS_EN, ESTADOS_EN, M2_A_FT2, M2_A_V2, fmt, textosCliente } from './i18n.mjs';
 import { cssTema, colorTema } from '../../admin/js/tema-def.js';
-import { estadoDe, precioVisible, esDePrueba, amenidadComun, AMENIDADES_COMUNES, CONDICIONES, condicionTexto, condicionDe } from '../../admin/js/estados.js';
+import { estadoDe, precioVisible, esDePrueba, amenidadComun, AMENIDADES_COMUNES, CONDICIONES, condicionTexto, condicionDe, entregaDe } from '../../admin/js/estados.js';
 import { lugarBuscador, lugaresPublicados } from '../../admin/js/lugares.js';
 import { puntosConIcono } from '../../admin/js/puntos.js';
 import { textoCancelacion } from '../../admin/js/cancelacion.js';
@@ -1082,6 +1082,8 @@ function rentaCalculator(ctx, p) {
 					</section>`;
 }
 
+// «mar 2027» / «Mar 2027»: el mes de entrega de una preventa.
+const mesEntrega = (ym, lang) => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString(lang === 'en' ? 'en-US' : 'es-GT', { month: 'short', year: 'numeric', timeZone: 'UTC' }).replace('.', '').replace(/ de /, ' ');
 function factsList(p) {
 	const t = TEXTOS[lng(p)];
 	const en = lng(p) === 'en';
@@ -1090,7 +1092,7 @@ function factsList(p) {
 		['building', t.fTipo, tipoLabel(p)],
 		['tag', t.fOperacion, opNombre(p, t)],
 		['info-circle', t.fEstado, estadoLabel(p)],
-		['certificate', t.fCondicion, condicionTexto(condicionDe(p), lng(p))],
+		['certificate', t.fCondicion, [condicionTexto(condicionDe(p), lng(p)), entregaDe(p) && fmt(t.entregaMes, { mes: mesEntrega(entregaDe(p), lng(p)) })].filter(Boolean).join(' · ')],
 		['layers', t.fNiveles, p.niveles],
 		['calendar', t.fAnio, p.anioConstruccion],
 		['wrench', t.fMantenimiento, p.mantenimiento ? formatPrice(p.mantenimiento, p.moneda, 'renta', lng(p)) : ''],

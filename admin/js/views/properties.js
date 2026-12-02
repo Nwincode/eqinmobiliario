@@ -13,7 +13,7 @@ import { autoSeoTitle, autoSeoDescripcion, huespedesDe, recortar, resumenSeo } f
 import { pedirIA } from '../ia.js';
 import { tituloEn, tituloEnViejo, enCorregido } from '../reglas.js';
 import { updateDoc, SITIO } from '../firebase.js';
-import { ESTADOS_PROPIEDAD, amenidadesPara, amenidadesEnDe, precioVisible, textosConPrecioOculto, mascotasUnaVez, estadosPara, tipoAplica, incoherencia, OPERACIONES, TIPOS, operacionDe, estadoDe, visibilidadDe } from '../estados.js';
+import { ESTADOS_PROPIEDAD, amenidadesPara, amenidadesEnDe, precioVisible, textosConPrecioOculto, mascotasUnaVez, estadosPara, tipoAplica, incoherencia, OPERACIONES, TIPOS, operacionDe, estadoDe, visibilidadDe, CONDICIONES } from '../estados.js';
 import { generarCodigo, normalizarCodigo, siglasCondominio, opcionesSiglas, PLANTILLA } from '../importar.js';
 import { opcionesMunicipio, opcionesZona, municipioTexto, municipioDe, esCapital, pideZona, departamentoDe, mismoMunicipio, nombreRepetido } from '../lugares.js';
 import { opcionesCancelacion } from '../cancelacion.js';
@@ -1043,6 +1043,9 @@ function camposDeLaFicha(agentOpts, isNew, socioOpts, ajeno = false, casaId = ''
 		{ name: 'niveles', label: 'Niveles', type: 'number', min: 0, cols: 2, when: construido },
 		{ name: 'anioConstruccion', label: 'Año de construcción', type: 'number', min: 0, cols: 3, when: construido },
 		{ name: 'mantenimiento', label: 'Mantenimiento al mes', type: 'number', min: 0, cols: 3, when: (d) => !esVacacional(d) && construido(d), help: 'En la misma moneda del precio.' },
+		// Condición (solo en venta, opcional): con «Preventa», el mes y año de entrega (también opcional).
+		{ name: 'condicion', label: 'Condición (opcional)', type: 'select', options: [['', 'Sin indicar'], ...CONDICIONES.map(([v, t]) => [v, t])], cols: 4, when: (d) => d.operacion === 'venta' },
+		{ name: 'entrega', label: 'Fecha de entrega (opcional)', type: 'month', cols: 4, when: (d) => d.operacion === 'venta' && d.condicion === 'preventa' },
 		{ name: 'amenidades', label: 'Amenidades', type: 'tags', placeholder: 'Escribe otra y presiona Enter', sugerencias: (d) => amenidadesPara(d.operacion) },
 
 		{ type: 'section', label: 'Renta vacacional por noches', when: esVacacional, help: 'El socio pone su precio por noche; la página suma el margen y lo muestra con impuestos aparte.' },

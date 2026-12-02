@@ -1,6 +1,7 @@
 // Lógica pura de la importación masiva y del código de propiedad.
 // Sin DOM ni Firebase: se puede probar con Node (CSV, números, códigos, zip, fotos).
 import { municipioDe, nombreRepetido } from './lugares.js';
+import { CONDICIONES } from './estados.js';
 import '../../js/calc-vacacional.js';
 import { sinMarcaCsv } from './formato.js';
 
@@ -104,6 +105,8 @@ export const COLUMNAS = [
 	['niveles', ['niveles', 'pisos', 'plantas']],
 	['anio_construccion', ['anio_construccion', 'ano_construccion', 'anio', 'ano', 'year_built']],
 	['mantenimiento', ['mantenimiento', 'cuota_mantenimiento', 'cuota']],
+	['condicion', ['condicion', 'condition', 'estado_inmueble']],
+	['fecha_entrega', ['fecha_entrega', 'entrega', 'delivery_date']],
 	['amenidades', ['amenidades', 'amenities', 'amenidad']],
 	['descripcion', ['descripcion', 'description', 'detalle']],
 	['video', ['video', 'youtube', 'video_url']],
@@ -205,8 +208,22 @@ export const SINONIMOS = {
 	operacion: { alquiler: 'renta', arrendamiento: 'renta', rent: 'renta', sale: 'venta', sell: 'venta', vender: 'venta', rentar: 'renta' },
 	tipo: { apto: 'apartamento', depto: 'apartamento', departamento: 'apartamento', apartment: 'apartamento', house: 'casa', land: 'terreno', lote: 'terreno', office: 'oficina', localcomercial: 'local', warehouse: 'bodega', galera: 'bodega' },
 	estado: { available: 'disponible', activa: 'disponible', activo: 'disponible', vendido: 'vendida', rentado: 'rentada', reservado: 'reservada', ofertada: 'reservada', pausado: 'pausada', retirado: 'retirada', proximo: 'proximamente' },
+	condicion: { nuevo: 'nueva', new: 'nueva', aestrenar: 'nueva', estrenar: 'nueva', usado: 'usada', resale: 'usada', segundamano: 'usada', preconstruction: 'preventa', enplanos: 'preventa' },
 	moneda: { usd: 'USD', dolares: 'USD', dolar: 'USD', us: 'USD', gtq: 'GTQ', q: 'GTQ', quetzales: 'GTQ', quetzal: 'GTQ' }
 };
+
+// Mes de entrega de una preventa: «2027-03», «03/2027», «3-2027» o «mar 2027» → «2027-03»; si no se entiende, ''.
+const MESES_ENTREGA = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+export function mesDeEntrega(v) {
+	const t = normalizar(v).trim();
+	let m = /^(\d{4})[-/.](\d{1,2})$/.exec(t);
+	let anio, mes;
+	if (m) [anio, mes] = [+m[1], +m[2]];
+	else if ((m = /^(\d{1,2})[-/.](\d{4})$/.exec(t))) [anio, mes] = [+m[2], +m[1]];
+	else if ((m = /^([a-z]{3})[a-z]*\.?\s+(?:de\s+)?(\d{4})$/.exec(t))) [anio, mes] = [+m[2], MESES_ENTREGA.indexOf(m[1]) + 1];
+	if (!anio || !(mes >= 1 && mes <= 12) || anio < 2000 || anio > 2100) return '';
+	return `${anio}-${String(mes).padStart(2, '0')}`;
+}
 
 // ---------- Código de propiedad: CONDOMINIO-ZONA-ASESOR-NNN ----------
 
@@ -359,6 +376,17 @@ export function filaAPropiedad(fila, { opciones, agentes = [], duenos = [] }) {
 	// Un nombre repetido (San José, La Libertad) va sin departamento: el CSV no lo trae y no se adivina.
 	const muni = datos.ciudad && municipioDe(datos.ciudad);
 	if (muni) Object.assign(datos, { ciudad: muni.municipio }, nombreRepetido(muni.municipio) ? {} : { departamento: muni.departamento });
+	// Condición (venta): nueva, usada o preventa; en preventa, el mes de entrega («2027-03», «03/2027» o «mar 2027»).
+	if (txt('condicion')) {
+		const v = mapearOpcion(txt('condicion'), CONDICIONES, SINONIMOS.condicion);
+		if (v) datos.condicion = v;
+		else errores.push(`Condición no válida: «${txt('condicion')}» (nueva, usada o preventa)`);
+	}
+	if (txt('fecha_entrega')) {
+		const v = mesDeEntrega(txt('fecha_entrega'));
+		if (v) datos.entrega = v;
+		else errores.push(`Fecha de entrega no válida: «${txt('fecha_entrega')}» (mes y año, ej. 2027-03)`);
+	}
 	if (txt('condominio_siglas')) datos.condominioSiglas = normalizarCodigo(txt('condominio_siglas')).replace(/-/g, '');
 	if (txt('amenidades')) datos.amenidades = parseLista(txt('amenidades'));
 	if (txt('video')) {
@@ -602,8 +630,8 @@ export async function sha256(buffer) {
 
 // Plantilla CSV (encabezados + 2 ejemplos).
 export const PLANTILLA = [
-	['codigo', 'carpeta', 'titulo', 'operacion', 'tipo', 'estado', 'asesor', 'propietario', 'precio', 'moneda', 'zona', 'ciudad', 'direccion', 'condominio_siglas', 'habitaciones', 'banos', 'parqueos', 'm2_construccion', 'm2_terreno', 'niveles', 'anio_construccion', 'mantenimiento', 'amenidades', 'descripcion', 'video', 'socio_noche', 'socio_finde', 'margen', 'limpieza', 'deposito', 'noches_min', 'huespedes_max', 'ical_airbnb', 'ical_booking', 'ical_vrbo'],
-	['', 'casa-vista-lomas', 'Casa con jardín en Vista de las Lomas', 'venta', 'casa', 'disponible', 'Juan Pérez', '', '350000', 'USD', 'Zona 15', 'Guatemala', '', 'VLM', '4', '3.5', '2', '320', '400', '2', '2018', '150', 'Piscina; Garita; Jardín', 'Casa de dos niveles con jardín y sala familiar.', '', '', '', '', '', '', '', '', '', '', ''],
-	['', 'apto-z10', 'Apartamento amueblado en zona 10', 'renta', 'apartamento', 'disponible', 'Juan Pérez', '', '1,500', 'USD', 'Zona 10', 'Guatemala', '', '', '2', '2', '1', '95', '', '', '2020', '250', 'Gimnasio | Elevador', 'Apartamento con vista y balcón.', 'https://www.youtube.com/watch?v=XXXXXXXXXXX', '', '', '', '', '', '', '', '', '', ''],
-	['', 'casa-lago-atitlan', 'Casa frente al lago en Panajachel', 'vacacional', 'casa', 'disponible', '', '+502 5555 0001', '', 'USD', '', 'Panajachel', '', '', '3', '2', '2', '', '', '1', '', '', 'Piscina; Muelle; Wifi', 'Casa con vista al lago para fines de semana.', '', '100', '130', '20', '40', '150', '2', '6', 'https://www.airbnb.com/calendar/ical/XXXX.ics', '', '']
+	['codigo', 'carpeta', 'titulo', 'operacion', 'tipo', 'estado', 'asesor', 'propietario', 'precio', 'moneda', 'zona', 'ciudad', 'direccion', 'condominio_siglas', 'habitaciones', 'banos', 'parqueos', 'm2_construccion', 'm2_terreno', 'niveles', 'anio_construccion', 'mantenimiento', 'condicion', 'fecha_entrega', 'amenidades', 'descripcion', 'video', 'socio_noche', 'socio_finde', 'margen', 'limpieza', 'deposito', 'noches_min', 'huespedes_max', 'ical_airbnb', 'ical_booking', 'ical_vrbo'],
+	['', 'casa-vista-lomas', 'Casa con jardín en Vista de las Lomas', 'venta', 'casa', 'disponible', 'Juan Pérez', '', '350000', 'USD', 'Zona 15', 'Guatemala', '', 'VLM', '4', '3.5', '2', '320', '400', '2', '2018', '150', 'usada', '', 'Piscina; Garita; Jardín', 'Casa de dos niveles con jardín y sala familiar.', '', '', '', '', '', '', '', '', '', '', ''],
+	['', 'apto-z10', 'Apartamento amueblado en zona 10', 'renta', 'apartamento', 'disponible', 'Juan Pérez', '', '1,500', 'USD', 'Zona 10', 'Guatemala', '', '', '2', '2', '1', '95', '', '', '2020', '250', '', '', 'Gimnasio | Elevador', 'Apartamento con vista y balcón.', 'https://www.youtube.com/watch?v=XXXXXXXXXXX', '', '', '', '', '', '', '', '', '', ''],
+	['', 'casa-lago-atitlan', 'Casa frente al lago en Panajachel', 'vacacional', 'casa', 'disponible', '', '+502 5555 0001', '', 'USD', '', 'Panajachel', '', '', '3', '2', '2', '', '', '1', '', '', '', '', 'Piscina; Muelle; Wifi', 'Casa con vista al lago para fines de semana.', '', '100', '130', '20', '40', '150', '2', '6', 'https://www.airbnb.com/calendar/ical/XXXX.ics', '', '']
 ];

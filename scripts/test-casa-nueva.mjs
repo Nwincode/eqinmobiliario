@@ -29,6 +29,23 @@ t('una casa en venta completa pasa; el asesor es el que atiende al dueño', () =
 	// La marca de agua (marca: true) no la decide quien manda.
 	assert.ok(r.casa.fotos.every((f) => !('marca' in f)));
 });
+t('condición (opcional, solo en venta) y fecha de entrega (opcional, solo en preventa)', () => {
+	const anio = new Date().getFullYear() + 1;
+	const pre = revisar(venta({ condicion: 'preventa', entrega: `${anio}-03` }));
+	assert.deepEqual(pre.errores, []);
+	assert.deepEqual([pre.casa.condicion, pre.casa.entrega], ['preventa', `${anio}-03`]);
+	assert.deepEqual(revisar(venta()).errores, [], 'sin condición también pasa');
+	assert.equal('condicion' in revisar(venta()).casa, false);
+	const usada = revisar(venta({ condicion: 'usada', entrega: `${anio}-03` }));
+	assert.equal(usada.casa.condicion, 'usada');
+	assert.equal('entrega' in usada.casa, false, 'la entrega solo va con preventa');
+	assert.deepEqual(campos(revisar(venta({ condicion: 'remodelada' }))), ['condicion']);
+	assert.deepEqual(campos(revisar(venta({ condicion: 'preventa', entrega: '03/2027' }))), ['entrega']);
+	assert.deepEqual(campos(revisar(venta({ condicion: 'preventa', entrega: `${anio}-13` }))), ['entrega']);
+	const renta = revisar(venta({ operacion: 'renta', condicion: 'nueva' }));
+	assert.equal('condicion' in renta.casa, false, 'en renta no se guarda');
+	assert.ok(datosParaServidor({ condicion: 'nueva', entrega: '2027-03' }).entrega, 'la ficha la manda al servidor');
+});
 t('municipio de la lista con su departamento; zona obligatoria solo en la capital', () => {
 	assert.deepEqual([revisar(venta()).casa.ciudad, revisar(venta()).casa.departamento], ['Guatemala', 'Guatemala']);
 	const antigua = revisar(venta({ ciudad: 'antigua', zona: '' }));

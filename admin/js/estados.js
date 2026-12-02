@@ -69,6 +69,8 @@ export const CONDICIONES = [['nueva', 'Nueva', 'New'], ['usada', 'Usada', 'Resal
 export const condicionTexto = (v, lang = 'es') => (CONDICIONES.find(([x]) => x === v) || [])[lang === 'en' ? 2 : 1] || '';
 // La de una casa: solo en venta (una que pasó a renta conserva el dato guardado, pero ya no cuenta).
 export const condicionDe = (p) => (p && p.operacion === 'venta' && condicionTexto(p.condicion) ? p.condicion : '');
+// El mes de entrega de una preventa («2027-03»), o ''.
+export const entregaDe = (p) => (condicionDe(p) === 'preventa' && /^\d{4}-(0[1-9]|1[0-2])$/.test(String(p.entrega || '')) ? p.entrega : '');
 // Qué estados y qué tipos de inmueble aplican a cada operación: una venta no queda «Rentada», una renta no queda
 // «Vendida», y una casa por noche ni se vende ni recibe ofertas (sus fechas se reservan una por una) ni es un
 // terreno, una oficina, un local o una bodega.

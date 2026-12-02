@@ -7,7 +7,7 @@
 // redes (V.tieneContacto, el filtro del chat), fotos solo de la carpeta de esta casa en nuestro almacenamiento.
 // Pruebas: scripts/test-casa-nueva.mjs.
 import { texto, numero, deLista, mapa, amenidades, fotoLimpia, fotoDeLaCasa, sinContacto, HORAS, MAX_FOTOS } from './mi-casa.js';
-import { TIPOS, OPERACIONES, tipoAplica } from './estados.js';
+import { TIPOS, OPERACIONES, tipoAplica, CONDICIONES } from './estados.js';
 import { vacacionalPublico } from './cambios-casa.js';
 import { DEPARTAMENTOS, municipioDe, esMunicipio, pideZona, nombreRepetido } from './lugares.js';
 import { VALORES_CANCELACION } from './cancelacion.js';
@@ -20,6 +20,14 @@ export const MIN_FOTOS = 5;
 export const MAX_TARIFAS = 10;
 const ANIO_MAX = new Date().getFullYear() + 5;
 
+// Mes de entrega de una preventa: «AAAA-MM», de este año a 10 más (vacío vale).
+const mesEntrega = (v) => {
+	const t = String(v ?? '').trim();
+	if (!t) return { valor: '' };
+	const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(t);
+	const anio = new Date().getFullYear();
+	return m && +m[1] >= anio - 1 && +m[1] <= anio + 10 ? { valor: t } : { error: 'elige el mes y el año' };
+};
 const obligatorio = (revisar, falta) => (v) => (v === '' || v === null || v === undefined ? { error: falta } : revisar(v));
 const positivo = (max, paso, falta) => (v) => {
 	const r = numero(max, paso)(v);
@@ -75,6 +83,9 @@ export const CAMPOS_NUEVA = [
 	{ campo: 'anioConstruccion', etiqueta: 'Año de construcción', revisar: (v) => (v === '' || v == null || Number(v) === 0 ? { valor: 0 } : entero(1800, ANIO_MAX)(v)) },
 	{ campo: 'mantenimiento', etiqueta: 'Mantenimiento al mes', para: OTRA, revisar: numero(1000000, 0.01) },
 	{ campo: 'amenidades', etiqueta: 'Amenidades', revisar: (v) => amenidades(v ?? []) },
+	// En venta, opcionales: la condición y, en preventa, el mes de entrega («2027-03»). revisarCasaNueva quita lo que no aplica.
+	{ campo: 'condicion', etiqueta: 'Condición', para: OTRA, revisar: deLista(['', ...CONDICIONES.map(([v]) => v)]) },
+	{ campo: 'entrega', etiqueta: 'Fecha de entrega', para: OTRA, revisar: mesEntrega },
 	{ campo: 'socio.precioBase', etiqueta: 'Precio por noche', para: NOCHE, donde: 'socio', ruta: 'precioBase', revisar: positivo(50000, 0.01, 'escribe tu precio por noche') },
 	{ campo: 'socio.precioFinde', etiqueta: 'Precio en fin de semana', para: NOCHE, donde: 'socio', ruta: 'precioFinde', revisar: numero(50000, 0.01) },
 	{ campo: 'socio.tarifas', etiqueta: 'Precios por fechas', para: NOCHE, donde: 'socio', ruta: 'tarifas', revisar: tarifas },
@@ -125,6 +136,9 @@ export function revisarCasaNueva({ datos = {}, casaId, bucket, origenes, dueno =
 		poner(destino, def.ruta || def.campo, r.valor);
 	}
 	if (casa.tipo && casa.operacion && !tipoAplica(casa.tipo, casa.operacion)) falla('tipo', 'Tipo', 'una casa por noche es casa, apartamento o finca');
+	// La condición es de una venta; la entrega, de una preventa. Vacías o sin aplicar, no se guardan.
+	if (casa.operacion !== 'venta' || !casa.condicion) delete casa.condicion;
+	if (casa.condicion !== 'preventa' || !casa.entrega) delete casa.entrega;
 	// El municipio, de la lista: se guarda con su nombre de la tabla y su departamento.
 	if (casa.ciudad && !esMunicipio(casa.ciudad, casa.departamento)) {
 		const m = !casa.departamento && nombreRepetido(casa.ciudad) ? null : municipioDe(casa.ciudad, casa.departamento);
