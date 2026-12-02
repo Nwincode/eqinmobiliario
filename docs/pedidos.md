@@ -131,3 +131,4 @@
 - [x] 2026-12-01 «quiero que me enseñes com usaras las busqueda normal y la avanzada?» → recorrido con 6 capturas (celular y computadora) y los pasos de un cliente.
 - [~] 2026-12-01 «Sí, programalo, lo recomendado» → en curso: buscador sencillo + avanzado tal cual la maqueta, campo Condición, zonas solo con casas, cuenta de la empresa en el panel (Ver lo que debo y estado de cuenta). Respaldo: main antes = 115711e.
 - [x] 2026-12-01 «oye tengo pendientes ocntigo, recuerdame los pendientes si no te respondo lo que quieres por favor.» → lista de sus pendientes dada; regla en CLAUDE.md (§3): se los recuerdo al final si no responde.
+- [x] 2026-12-01 «ok dame las instrucciones que necesitas que haga.» → pasos dados: «Datos de antes» en Publicar, verificación en dos pasos con Google Authenticator, 5 decisiones de sí/no; reglas y cuenta, cuando avise.
