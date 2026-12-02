@@ -156,3 +156,4 @@
 - [x] 2026-12-02 «que tengo pendiente para ti?» → lista dada: aprobar Preguntas (4 [completar]), cuenta de la empresa, llave de la IA, encender «Armar la página» cuando esté lista.
 - [~] 2026-12-02 «eso debo de verificar en la pagina ? la ia te daré la de deepseek tengo tokens disponibles.» → sí, en el panel (dónde está cada uno). DeepSeek: todo usa Claude hoy (comprobantes con foto, traducción, buscador, preguntas); 3 opciones + Otra, recomendado seguir con Claude; espera su elección.
 - [~] 2026-12-02 «Es para prueba deepseek, no quiero gastar más dinero si tengo token en pruebas» → propuesto: interruptor de proveedor (DeepSeek en pruebas para buscador y preguntas; traducción y comprobantes esperan a Claude; pasar a Claude = una variable en Netlify); 3 opciones + Otra, espera su elección.
+- [x] 2026-12-02 «Hay pendientes ?» → lista dada: elegir la IA de pruebas (DeepSeek), preguntas, cuenta de la empresa, encender la página de preguntas.
