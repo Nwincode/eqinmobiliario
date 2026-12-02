@@ -2036,6 +2036,15 @@ body:has(.sticky-actions:not([hidden])) #toasts { bottom: 4.5rem !important; }
 	padding-left: 0;
 	padding-right: 0;
 }
+/* Etiqueta con ↺ «Volver a lo sugerido» (form.js `porDefecto`): el toque de 44 px no agranda la fila de la etiqueta. */
+.campo-etiqueta {
+	display: flex;
+	align-items: center;
+	gap: .25rem;
+	margin-bottom: .35rem;
+}
+.campo-etiqueta .form-label { margin-bottom: 0; }
+.btn-restaurar { margin: -12px 0; color: var(--adm-primary); }
 
 /* ===== Cotización ===== */
 /* Cotización de servicios (admin/js/views/cotizacion.js). Solo clases cot-. */
@@ -3839,3 +3848,6 @@ input[type="password"]::-ms-clear { display: none; }
 @media (max-width: 1199.98px) {
 	.pq-adm-con-ficha > .pq-adm-col { display: none; }
 }
+
+/* «Tu página VIP» en la ficha (properties.js `enlaceVip`): la dirección se corta con «…» y los botones quedan en su fila. */
+.enlace-vip > .text-truncate { min-width: 0; }
