@@ -445,6 +445,14 @@
 	font-variant-numeric: tabular-nums;
 }
 
+/* Búsqueda por frase (IA, solo encendida en Contenido): el campo y su botón en una fila; la línea de abajo dice la regla
+   o, si la IA no pudo, el error. */
+.ia-fila { display: flex; gap: 8px; }
+/* Dos líneas: el ejemplo del campo se lee completo también a 390 px. Enter busca (js/site.js), no salta de línea. */
+.listing-filters .ia-fila .form-control { flex: 1 1 auto; min-width: 0; height: auto; padding: 12px 16px; line-height: 20px; resize: none; }
+.ia-fila .btn-ico { flex: none; }
+.filtro-nota.ia-error { color: var(--eq-danger); }
+
 /* Mínimos con ícono: cama, baño, carro. Una línea de 390 px y de la columna de 352 px. */
 .filtro-min {
 	display: flex;

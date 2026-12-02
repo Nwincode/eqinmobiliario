@@ -1,6 +1,7 @@
 // netlify/lib/firestore-escritura.mjs simulado (scripts/simulado/cargador.mjs): todo se escribe junto al terminar.
 import { S, leer, hijos, escribir } from './base.mjs';
-export const escrituraConfigurada = () => true;
+// `S.sinEscritura`: como una función sin la cuenta de escritura.
+export const escrituraConfigurada = () => !S.sinEscritura;
 export const idNuevo = () => `id${String(++S.ids).padStart(6, '0')}`;
 export async function transaccion(trabajo) {
 	if (S.escrituraFalla) throw new Error('Error 503 al escribir');
