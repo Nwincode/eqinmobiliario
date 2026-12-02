@@ -123,3 +123,4 @@
 - [x] 2026-11-28 «No te apresuro, solo quiero saber tiempo de terminar estimado» → estimado 1 a 1,5 h para el instructivo (sin comprobar: depende de las capturas y la revisión).
 - [x] 2026-11-28 «Usa capturas que ya hayas sacado.» → indicado al que arma el instructivo: solo capturas existentes; donde no haya, ícono o diagrama.
 - [x] 2026-11-28 «No si no hay esa captura sacala» → corregido: se usan las existentes y las que falten se sacan en la copia de prueba.
+- [~] 2026-12-01 «lo declara el cliente el iva e inguat, el dueño guarda el dinero ya que se lo dan a él, nosotros no recibimos dinero. se deposita a la cuenta de la empresa pero deja el espacio para configurarlo.» → en curso: el instructivo se rehace con las 3 respuestas (la copia anterior se borró al reiniciarse la máquina); su fuente queda ahora en docs/instructivo/ para no perderla. Cuenta de la empresa: espacio en blanco para llenar.
