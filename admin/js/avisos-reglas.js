@@ -42,7 +42,7 @@ function textoExclusiva(dias) {
 }
 
 // Entradas (cada lista ya trae solo lo que esa persona puede ver):
-//  solicitudes: [{ leadId, codigo, nombre, casa, creado, estado, alerta, equipo }]   alerta: '' | 'tarde' | 'mora' | 'bloqueada'; equipo: la confirma el administrador
+//  solicitudes: [{ leadId, codigo, nombre, casa, fechas, creado, estado, alerta, equipo }]   fechas: «16 – 18 nov» (varias del mismo cliente se distinguen)   alerta: '' | 'tarde' | 'mora' | 'bloqueada'; equipo: la confirma el administrador
 //  mensajes:    [{ codigo, nombre, casa, fecha }]                           chats cuyo último mensaje es del cliente
 //  fotos:       [{ leadId, codigo, nombre, casa, mensaje, fecha, marca, n }] fotos del cliente ocultas al socio (la más nueva)
 //  comprobantes:[{ codigo, socio, casa, fecha }]                            pago a EQ subido, sin marcar pagado
@@ -63,7 +63,7 @@ export function armarAvisos({ solicitudes = [], mensajes = [], fotos = [], compr
 				// Cotizada por debajo del precio de la casa (s.equipo): el socio no la confirma, le toca al administrador.
 				clave: `solicitud_${s.codigo}`, tipo: 'solicitud', icono: 'icon-calendar', href: enlaceSolicitud(s.codigo), fecha: s.creado, urgente: s.alerta === 'tarde' || Boolean(s.equipo),
 				titulo: s.equipo ? `Te toca confirmar la solicitud de ${s.nombre || 'un cliente'}` : `${s.nombre || 'Un cliente'} pide reservar`,
-				detalle: [s.casa, s.equipo ? 'se le cotizó menos que el precio de la casa' : '', s.alerta === 'tarde' ? 'sin responder' : '', conMensaje.has(s.codigo) ? 'te escribió' : ''].filter(Boolean).join(' · ')
+				detalle: [s.casa, s.fechas, s.equipo ? 'se le cotizó menos que el precio de la casa' : '', s.alerta === 'tarde' ? 'sin responder' : '', conMensaje.has(s.codigo) ? 'te escribió' : ''].filter(Boolean).join(' · ')
 			});
 		}
 		if (s.alerta === 'mora') out.push({

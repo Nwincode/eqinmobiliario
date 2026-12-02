@@ -8,7 +8,7 @@ import { db, doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, 
 import { h, showError } from './ui.js';
 import { armarAvisos, clavesPorRevisar, claveListo, hace, pedidosPorAtender } from './avisos-reglas.js';
 import { bajoElPlan, conDatosDelChat, chatAbierto } from './reservas-calculo.js';
-import { enMs, primerNombre } from './formato.js';
+import { enMs, primerNombre, fechasReserva } from './formato.js';
 import { fotosOcultas } from './hilo.js';
 
 const V = window.EQVacacional;
@@ -77,7 +77,7 @@ async function leerFuentes() {
 		const deHoy = chats.filter((c) => suyas.has(c.propertyId));
 		return {
 			solicitudes: deHoy.filter((c) => !c.estado && String(c.llegada || '') >= hoy).map((c) => ({
-				leadId: c.leadId, codigo: c.codigo, nombre: primerNombre(c.nombre), casa: c.propertyTitulo, creado: ms(c.createdAt), estado: 'pendiente',
+				leadId: c.leadId, codigo: c.codigo, nombre: primerNombre(c.nombre), casa: c.propertyTitulo, fechas: fechasReserva(c), creado: ms(c.createdAt), estado: 'pendiente',
 				alerta: V.alertaSolicitud('pendiente', ms(c.createdAt), c, null, null, ahora)
 			})),
 			mensajes: await sinResponder(deHoy),
@@ -125,7 +125,7 @@ async function leerFuentes() {
 		solicitudes: leads.map((l) => {
 			const est = l.solicitud?.estado || 'pendiente';
 			return {
-				leadId: l.id, codigo: l.reserva.codigo, nombre: l.nombre, casa: l.propertyTitulo || casa[l.propertyId]?.titulo, creado: ms(l.createdAt),
+				leadId: l.id, codigo: l.reserva.codigo, nombre: l.nombre, casa: l.propertyTitulo || casa[l.propertyId]?.titulo, fechas: fechasReserva(l.reserva), creado: ms(l.createdAt),
 				// Una solicitud sin responder cuya llegada ya pasó ya no se puede atender: no avisa.
 				estado: est === 'pendiente' && String(l.reserva.llegada || '') < hoy ? 'vieja' : est,
 				equipo: bajoElPlan(montos[l.id]),

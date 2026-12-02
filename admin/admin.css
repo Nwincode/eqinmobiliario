@@ -36,6 +36,12 @@ body {
    invisible arriba y abajo, encima de lo que haya: lo de al lado no es tocable). */
 .enlace-toque { position: relative; }
 .enlace-toque::before { content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2)) 0; }
+/* Lo mismo para lo que se ve chico y se toca con el dedo: la píldora de «Publicar», el ✕ de los avisos y ventanas, las
+   casillas e interruptores y el «ver más» de una tarjeta (Solicitudes): 44 px de toque sin agrandar su fila. */
+.publish-pill, .btn-close, .form-check-input, details.small > summary { position: relative; }
+.publish-pill::before, .btn-close::before, .form-check-input::before, details.small > summary::before {
+	content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2));
+}
 .btn-light {
 	background-color: var(--adm-surface);
 	border-color: var(--adm-border);

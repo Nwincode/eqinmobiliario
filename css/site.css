@@ -1522,7 +1522,6 @@ h2.heading::after,
 	background: var(--eq-dark);
 	color: #fff;
 }
-.ficha-contador,
 .ficha-flecha {
 	display: none;
 }
@@ -1900,24 +1899,27 @@ body.sin-barra-ficha .ficha-barra {
 		border-radius: 0;
 		background: transparent;
 	}
-	/* Foto completa, sin recorte: lo que sobra queda como franja oscura */
-	.ficha-foto img {
-		object-fit: contain;
-	}
+	/* La foto llena su espacio (sin franjas oscuras); completa se ve al tocarla. Cuántas hay lo dice «Ver las N fotos». */
 	.ficha-flecha {
 		display: inline-flex;
 	}
 	.ficha-ver-todas {
-		display: none;
-	}
-	.ficha-contador {
-		display: block;
+		right: 12px;
+		bottom: 12px;
+		padding: 8px 12px;
 	}
 	.ficha .prop-facts {
 		grid-template-columns: 1fr;
 	}
 	.ficha-amenidades {
 		column-gap: 16px;
+	}
+	/* En celular, la mitad de espacio entre secciones: la ficha medía más de 7 pantallas. */
+	.ficha-bloque {
+		padding: 20px 0;
+	}
+	.ficha-bloque h2 {
+		margin-bottom: 12px;
 	}
 	/* Las reglas de la casa son frases: en celular, una por línea. */
 	.ficha-nota .ficha-amenidades {
@@ -2745,9 +2747,6 @@ a:hover > .eq-ic-fin,
 	background: var(--eq-primary-soft);
 	color: var(--eq-primary);
 }
-.ficha-precio.ficha-precio-cerrada {
-	color: var(--eq-danger);
-}
 /* Sello sobre las fotos: que se note «Vendida» / «Rentada» sin bajar hasta el aviso. */
 .ficha-sello {
 	position: absolute;
@@ -3398,9 +3397,6 @@ a:hover > .eq-ic-fin,
 @media (max-width: 575.98px) {
 	.vac-card.lead-card {
 		padding: 20px 14px;
-	}
-	.vac-dia-precio {
-		font-size: 8px;
 	}
 }
 

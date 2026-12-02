@@ -231,6 +231,7 @@ export async function render(container, [codigo] = []) {
 					evasion ? badge('Revisar: fechas bloqueadas', 'danger') : null,
 					yaOcupada ? badge('Esas fechas ya tienen otra reserva', 'warning') : null,
 					cruce ? badge(`Se cruza con otra solicitud: ${cruce}`, 'warning') : null,
+					// Le toca al administrador: la etiqueta, por qué y su plazo (abajo), y su tarjeta va primero (orden).
 					teToca(l) ? badge('Te toca confirmar', 'danger') : null,
 					yaPaso ? badge('La fecha de llegada ya pasó', 'warning') : null,
 					((x) => (x ? badge(`Posible repetida de ${x}`, 'warning') : null))(repetidaDe(l)),
@@ -245,6 +246,8 @@ export async function render(container, [codigo] = []) {
 			h('div', { class: 'small' }, `Cliente paga ${money(r.total, r.moneda)} con impuestos`,
 				c ? h('span', { class: 'd-block d-md-inline' }, h('span', { class: 'd-none d-md-inline' }, ' · '), `${admin ? 'Socio' : 'Tu parte'} ${money(c.costoSocio, mon)} · Comisión ${money(c.ganancia, mon)}`) : null),
 			com ? lineaComision(com, nivel) : null,
+			teToca(l) ? h('div', { class: 'small text-danger' }, h('span', { class: 'icon-exclamation-triangle me-1', 'aria-hidden': 'true' }),
+				`${TEXTO_CONFIRMA_EQUIPO}${conPlazo(ms(l.createdAt)) ? `: confírmala antes del ${formatDate(new Date(venceRespuesta(ms(l.createdAt))))} o se cierra sola` : ''}.`) : null,
 			noConfirma ? h('div', { class: 'small text-danger' }, h('span', { class: 'icon-exclamation-triangle me-1', 'aria-hidden': 'true' }), noConfirma) : null,
 			// La revisión del comprobante con la IA: solo un aviso (nunca decide); la de la foto que está vigente. Lo que el socio
 			// no ve lo dice estadoDeFoto (hilo.js), lo mismo que decide /api/foto: al socio, que el equipo la revisa; al equipo, por
@@ -385,15 +388,8 @@ export async function render(container, [codigo] = []) {
 			h('span', { class: 'flex-grow-1' }, 'Faltan tus datos de pago: sin ellos no puedes confirmar una reserva, porque el cliente no sabría a dónde pagar.'),
 			equipo ? h('a', { class: 'btn btn-sm btn-outline-primary', target: '_blank', rel: 'noopener', href: whatsappUrl(equipo.whatsapp, 'Hola, te envío mis datos de pago para las reservas (banco, tipo y número de cuenta, a nombre de quién): ') },
 				h('span', { class: 'icon-whatsapp me-1', 'aria-hidden': 'true' }), 'Enviar mis datos') : null) : null);
-	// Por hacer del administrador: las que le tocan a él, con su plazo de 24 h (después se cierran solas).
-	const suyas = leads.filter(teToca);
-	const porHacer = suyas.length ? h('div', { class: 'alert alert-danger d-flex align-items-baseline gap-2', role: 'alert' }, h('span', { class: 'icon-exclamation-triangle', 'aria-hidden': 'true' }),
-		h('span', { class: 'flex-grow-1' }, `Te toca confirmar (${TEXTO_CONFIRMA_EQUIPO.toLowerCase()}): `,
-			suyas.map((l, i) => [i ? ', ' : '', h('a', { class: 'enlace-toque', href: `#/solicitudes/${encodeURIComponent(l.reserva.codigo)}` }, l.reserva.codigo),
-				conPlazo(ms(l.createdAt)) ? ` (vence ${formatDate(new Date(venceRespuesta(ms(l.createdAt))))})` : '']))) : null;
 	mount(container,
 		pageHeader('Solicitudes'),
-		porHacer,
 		avisoPago,
 		indicador,
 		variosChats.length ? h('div', { class: 'alert alert-warning d-flex gap-2', role: 'alert' }, h('span', { class: 'icon-exclamation-triangle mt-1', 'aria-hidden': 'true' }),

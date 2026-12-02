@@ -368,7 +368,7 @@ function footer(ctx) {
 				${links.map(([url, texto]) => `<a href="${esc(url)}">${esc(texto)}</a>`).join('')}
 			</nav>
 			<div class="pie-botones">${botones}</div>
-			<p class="pie-legal">${datos.length ? `${datos.join(' · ')} · ` : ''}&copy; ${new Date().getFullYear()} ${EMPRESA}${site.footer.mostrarCredito === false ? '' : ` · ${t.plantilla} <a href="https://untree.co" rel="noopener">Untree.co</a>`}</p>
+			<p class="pie-legal">${datos.length ? `${datos.join(' · ')} · ` : ''}&copy; ${new Date().getFullYear()} ${EMPRESA}</p>
 		</div>
 	</footer>`;
 }
@@ -422,7 +422,9 @@ function layout(ctx, page, body) {
 <body${bodyAttrs}>
 	${page.sinRastreo ? '' : trackingBody(ctx.site)}
 	${page.bare ? '' : nav(ctx, page.path)}
+	<main>
 	${body}
+	</main>
 	${page.bare ? '' : footer(ctx)}
 	${page.sinFlotante ? '' : whatsappFloat(ctx, page.waMensaje, page.waReserva)}
 	${page.sinPreguntas ? '' : preguntasPanel(ctx, page.preguntasNoche)}
@@ -614,7 +616,10 @@ export function homePage(ctx) {
 	const t = tr(ctx);
 	const r = rt(ctx);
 	const destacadas = ctx.properties.filter((p) => p.destacada);
-	const slider = destacadas.length ? destacadas : ctx.properties.slice(0, 8);
+	// Sin destacadas, las primeras del listado; con 1 o 2, la fila de 3 se completa con las siguientes (mismo orden de
+	// Propiedades: build.mjs), sin hueco.
+	const slider = !destacadas.length ? ctx.properties.slice(0, 8)
+		: destacadas.length >= 3 ? destacadas : [...destacadas, ...ctx.properties.filter((p) => !p.destacada)].slice(0, 3);
 	const heroImgs = (s.hero.imagenes || []).filter(Boolean);
 	const orgLd = {
 		'@context': 'https://schema.org',
@@ -1114,7 +1119,8 @@ function factsList(p) {
 	const rows = [
 		['building', t.fTipo, tipoLabel(p)],
 		['tag', t.fOperacion, opNombre(p, t)],
-		['info-circle', t.fEstado, estadoLabel(p)],
+		// Vendida o rentada ya lo dicen el sello de la foto y el aviso.
+		['info-circle', t.fEstado, estadoDe(p).visibilidad === 'cerrada' ? '' : estadoLabel(p)],
 		['certificate', t.fCondicion, [condicionTexto(condicionDe(p), lng(p)), entregaDe(p) && fmt(t.entregaMes, { mes: mesEntrega(entregaDe(p), lng(p)) })].filter(Boolean).join(' · ')],
 		['layers', t.fNiveles, p.niveles],
 		['calendar', t.fAnio, p.anioConstruccion],
@@ -1470,7 +1476,6 @@ export function propertyPage(ctx, p) {
 	</section>
 	${cerrada ? `<span class="ficha-sello">${ic('key')}${esc(estadoLabel(p))}</span>` : ''}
 	${fotos.length > 1 ? `<button type="button" class="ficha-ver-todas" data-index="0">${ic('camera')}${fmt(t.verFotosN, { n: fotos.length })}</button>
-	<span class="foto-contador ficha-contador" aria-hidden="true">1 / ${fotos.length}</span>
 	<button type="button" class="eq-flecha eq-flecha-sobre eq-flecha-prev ficha-flecha" aria-label="${t.anteriorFoto}">${chevron(FLECHA_PREV)}</button>
 	<button type="button" class="eq-flecha eq-flecha-sobre eq-flecha-next ficha-flecha" aria-label="${t.siguienteFoto}">${chevron(FLECHA_NEXT)}</button>` : ''}
 	</div>
@@ -1494,14 +1499,13 @@ export function propertyPage(ctx, p) {
 					</div>
 				</aside>`;
 
+	// Migas cortas: sin el título (el h1 lo dice justo abajo); completas en los datos para Google (breadcrumbLd).
 	const body = `
 	${galeria}
 	<div class="ficha">
 		<div class="container">
 			<nav aria-label="breadcrumb" class="ficha-migas">
-				<ol class="breadcrumb">${crumbs.map((c, i) => i === crumbs.length - 1
-					? `<li class="breadcrumb-item active" aria-current="page">${esc(c.name)}</li>`
-					: `<li class="breadcrumb-item"><a href="${esc(c.url)}">${i === 0 ? ic('home') : ''}${esc(c.name)}</a></li>`).join('')}</ol>
+				<ol class="breadcrumb">${crumbs.slice(0, -1).map((c, i) => `<li class="breadcrumb-item"><a href="${esc(c.url)}">${i === 0 ? ic('home') : ''}${esc(c.name)}</a></li>`).join('')}</ol>
 			</nav>
 			${aviso}
 			<div class="row justify-content-between${esVac ? ' ficha-vac' : ''}">
@@ -1510,7 +1514,7 @@ export function propertyPage(ctx, p) {
 						<p class="ficha-tipo">${esc(tipoLabel(p))}${cerrada ? '' : ` · ${enOperacion(p, t)}${estadoLabel(p) && p.estado && p.estado !== 'disponible' ? ` · ${esc(estadoLabel(p))}` : ''}`}</p>
 						<h1 class="ficha-titulo">${esc(p.titulo)}</h1>
 						${lugar ? `<p class="ficha-lugar">${ic('map-marker')}${zona && lugar.startsWith(p.zona) ? `<a href="${zona.url}">${esc(p.zona)}</a>${esc(lugar.slice(p.zona.length))}` : esc(lugar)}</p>` : ''}
-						${cerrada ? `<p class="ficha-precio ficha-precio-cerrada">${esc(estadoLabel(p))}</p>` : esVac ? `<div class="ficha-precio-fila"><p class="ficha-precio">${esc(price(p))}${precioAntes(p)}</p>${notaFinde(p, t)}<span class="ficha-precio-nota">${t.vacImpuestosCorto}</span></div>` : `<p class="ficha-precio">${esc(price(p))}${precioAntes(p)}</p>`}
+						${cerrada ? '' : esVac ? `<div class="ficha-precio-fila"><p class="ficha-precio">${esc(price(p))}${precioAntes(p)}</p>${notaFinde(p, t)}<span class="ficha-precio-nota">${t.vacImpuestosCorto}</span></div>` : `<p class="ficha-precio">${esc(price(p))}${precioAntes(p)}</p>`}
 					</header>
 					${datosClave.length ? `<ul class="ficha-datos" data-n="${datosClave.length}">${datosClave.map(([v, k, i]) => `<li>${ic(i)}<strong>${esc(v)}</strong><span>${k}</span></li>`).join('')}</ul>` : ''}
 					${esVac ? `</div>

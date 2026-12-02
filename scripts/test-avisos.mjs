@@ -19,6 +19,11 @@ prueba('una solicitud sin responder avisa; con mensaje del cliente, un solo avis
 	assert.equal(a[0].urgente, false);
 });
 
+prueba('varias solicitudes del mismo cliente se distinguen por sus fechas', () => {
+	const a = armarAvisos({ ahora: AHORA, solicitudes: ['16 – 18 nov', '2 – 5 dic'].map((fechas, i) => ({ codigo: `EQ-${i}`, nombre: 'Sol', casa: 'Casa Playa', fechas, creado: AHORA - H, estado: 'pendiente', alerta: '' })) });
+	assert.deepEqual(a.map((x) => x.detalle).sort(), ['Casa Playa · 16 – 18 nov', 'Casa Playa · 2 – 5 dic']);
+});
+
 prueba('sin responder a tiempo va primero y en rojo', () => {
 	const a = armarAvisos({ ahora: AHORA,
 		solicitudes: [{ codigo: 'EQ-2', nombre: 'Luis', creado: AHORA - 5 * H, estado: 'pendiente', alerta: 'tarde' }],
