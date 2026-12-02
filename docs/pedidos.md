@@ -148,3 +148,4 @@
 - [x] 2026-12-02 «No me has dado las reglas» → enviados los dos archivos (firestore.rules y storage.rules de main) con los pasos; tras unir Preguntas se vuelve a publicar firestore.rules.
 - [-] 2026-12-02 «This session's worker process was restarted. If your previous turn was already complete, take no action and wait for the next event. Otherwise, continue from where you left off.» → aviso del sistema, no es un pedido.
 - [x] 2026-12-02 «Continua» → sigue la corrección de Preguntas (agente en curso).
+- [x] 2026-12-02 «ya publiqué las reglas, revisa» → comprobado: reglas/r10 responde 404 (las nuevas están publicadas); la cuenta de la empresa ya se puede guardar. Storage sin comprobar desde fuera. Preguntas traerá r11.
