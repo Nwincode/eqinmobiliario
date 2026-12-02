@@ -846,7 +846,7 @@ function buscadorListado(ctx, { list, operacion, tipo, hayVacacional }) {
 		.map(([es, ing]) => chip('amenidades', [slugify(es), `${ic(iconoTexto(es, 'check'))}${esc(en ? ing : es)}`], 'checkbox'));
 	const chev = '<svg class="filtro-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5.5 9.5 12 16l6.5-6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 	const n = plural(list.length, t.propiedad, t.propiedadesN);
-	const avanzada = `<form class="listing-filters buscador" id="listing-filters" role="search" aria-label="${t.busquedaAvanzada}">
+	const avanzada = `<form class="listing-filters buscador" id="listing-filters" autocomplete="off" role="search" aria-label="${t.busquedaAvanzada}">
 				<div class="filtros-cabeza"><h2 class="filtros-titulo">${t.busquedaAvanzada}</h2><button type="button" class="btn btn-outline-secondary btn-ico" id="filtros-cerrar" aria-label="${t.cerrarFiltros}">${ic('close')}</button></div>
 				${grupo(t.ubicacion, `<div class="filtro-pila"><select class="form-select" name="dep" aria-label="${t.departamento}"></select><div class="filtro-par filtro-lugar" id="mun-zona" hidden><select class="form-select" name="mun" aria-label="${t.municipio}"></select><select class="form-select" name="zona" aria-label="${t.zona}"></select></div></div>`)}
 				${grupo(t.operacion, grupoChips('operacion', [['', t.todas], ...ops].map(([v, x, ti]) => [v, esc(x), ti])))}
@@ -855,13 +855,13 @@ function buscadorListado(ctx, { list, operacion, tipo, hayVacacional }) {
 				<fieldset class="filtro-grupo"><legend class="visually-hidden">${t.fHabitaciones}, ${t.fBanos}, ${t.fParqueos}</legend><div class="filtro-pila">${minimo('habitaciones', 'bed', t.fHabitaciones)}${minimo('banos', 'bath', t.fBanos)}${minimo('parqueos', 'car', t.fParqueos)}</div></fieldset>
 				<details class="filtro-mas"><summary>${t.masFiltros} <span id="mas-n"></span>${chev}</summary><div class="filtro-mas-cuerpo">
 					<div><label class="form-label" for="f-q">${t.residencial}</label><input class="form-control" id="f-q" name="q" type="search" autocomplete="off" placeholder="${t.residencial}"></div>
-					${grupo(t.areaM2, `${grupoChips('area', [['construccion', esc(t.fConstruccion)], ['terreno', esc(t.fTerreno)]])}<div class="filtro-par"><input class="form-control" name="amin" inputmode="numeric" autocomplete="off" placeholder="${t.minimo}" aria-label="${t.areaM2} · ${t.minimo}"><input class="form-control" name="amax" inputmode="numeric" autocomplete="off" placeholder="${t.maximo}" aria-label="${t.areaM2} · ${t.maximo}"></div>`)}
+					${grupo(t.areaM2, `${grupoChips('area', [['construccion', esc(t.fConstruccion)], ['terreno', esc(t.fTerreno)]])}<div class="filtro-par"><input class="form-control" name="amin" inputmode="decimal" autocomplete="off" placeholder="${t.minimo}" aria-label="${t.areaM2} · ${t.minimo}"><input class="form-control" name="amax" inputmode="decimal" autocomplete="off" placeholder="${t.maximo}" aria-label="${t.areaM2} · ${t.maximo}"></div>`)}
 					${condicionEnBuscador(list, operacion) ? grupo(t.fCondicion, grupoChips('condicion', [['', t.todas], ...CONDICIONES.map(([v, es, ing]) => [v, en ? ing : es])].map(([v, x]) => [v, esc(x)]))) : ''}
 					${amenidades.length ? grupo(t.amenidades, `<div class="chips" id="amenidades">${amenidades.slice(0, MAS_A_LA_VISTA).join('')}${amenidades.length > MAS_A_LA_VISTA ? `<span class="chips-resto" hidden>${amenidades.slice(MAS_A_LA_VISTA).join('')}</span><button type="button" class="btn btn-link chips-ver" id="ver-todas">${esc(fmt(t.verTodasN, { n: amenidades.length }))}</button>` : ''}</div>`) : ''}
 				</div></details>
 				<div class="filtros-pie"><button type="reset" class="btn btn-link">${t.limpiar}</button><button type="submit" class="btn btn-primary" id="listing-ver">${t.jsVer} ${n}</button></div>
 			</form>`;
-	const simple = `<form class="busqueda-simple" id="busqueda-simple" role="search" aria-label="${t.buscarPropiedades}">
+	const simple = `<form class="busqueda-simple" id="busqueda-simple" autocomplete="off" role="search" aria-label="${t.buscarPropiedades}">
 				<div class="bs-fila"><div class="bs-lugar">${ic('map-marker')}<input class="form-control" id="bs-lugar" type="search" autocomplete="off" placeholder="${t.lugarPh}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bs-sugerencias" aria-label="${t.lugar}"><ul class="bs-sugerencias" id="bs-sugerencias" role="listbox" aria-label="${t.lugar}" hidden></ul></div>
 				<button type="submit" class="btn btn-primary bs-buscar" aria-label="${t.buscar}" title="${t.buscar}">${ic('search')}</button></div>
 				<div class="bs-fila2"><select class="form-select" name="operacion" aria-label="${t.operacion}"><option value="">${t.operacion}</option>${ops.map(([v, x]) => `<option value="${v}">${esc(x)}</option>`).join('')}</select>

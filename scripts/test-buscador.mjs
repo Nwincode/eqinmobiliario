@@ -59,8 +59,8 @@ t('pasa: área de construcción o de terreno; sin área no pasa un máximo', () 
 t('pasa: frase sin tildes, condición y todas las amenidades pedidas', () => {
 	assert.ok(pasa(casa(), con({ q: 'San Isídro' })));
 	assert.ok(!pasa(casa(), con({ q: 'cumbres' })));
-	assert.ok(pasa(casa({ condicion: 'nueva' }), con({ condicion: 'nueva' })));
-	assert.ok(!pasa(casa(), con({ condicion: 'nueva' })));
+	assert.ok(pasa(casa({ condicion: 'nueva' }), con({ operacion: 'venta', condicion: 'nueva' })));
+	assert.ok(!pasa(casa(), con({ operacion: 'venta', condicion: 'nueva' })));
 	const c = casa({ amenidades: ['piscina', 'jardin'] });
 	assert.ok(pasa(c, con({ amenidades: ['piscina'] })));
 	assert.ok(!pasa(c, con({ amenidades: ['piscina', 'gimnasio'] })));
@@ -99,6 +99,20 @@ t('dirección con lugares que no son de la página (o escritos para romper): se 
 	// Una dirección de antes con la zona sola toma su municipio.
 	const vieja = estadoDeUrl('?zona=Zona+16', {}, lugares);
 	assert.deepEqual([vieja.dep, vieja.mun, vieja.zona], ['Guatemala', 'Guatemala', 'Zona 16']);
+});
+
+t('condición: solo cuenta en venta (no filtra, no sale como filtro puesto ni va en la dirección con otra operación)', () => {
+	const nueva = casa({ condicion: 'nueva' }), sin = casa({ operacion: 'renta' });
+	assert.ok(pasa(sin, con({ operacion: 'renta', condicion: 'nueva' })), 'en renta no filtra');
+	assert.ok(pasa(sin, con({ condicion: 'nueva' })), 'en «todas» tampoco');
+	assert.ok(!pasa(casa(), con({ operacion: 'venta', condicion: 'nueva' })) && pasa(nueva, con({ operacion: 'venta', condicion: 'nueva' })));
+	assert.deepEqual(activos(con({ operacion: 'renta', condicion: 'nueva' })).map((x) => x.k), ['operacion']);
+	assert.equal(estadoDeUrl('?condicion=nueva').condicion, '');
+	assert.equal(estadoDeUrl('?condicion=nueva', { operacion: 'renta' }).condicion, '');
+	assert.equal(estadoDeUrl('?condicion=nueva', { operacion: 'venta' }).condicion, 'nueva');
+	// Venta con «Nueva» y luego Renta: la dirección de la página de renta no la lleva.
+	assert.equal(new URLSearchParams(urlDeEstado(con({ operacion: 'renta', condicion: 'nueva' }), { operacion: 'renta' })).get('condicion'), null);
+	assert.equal(new URLSearchParams(urlDeEstado(con({ operacion: 'venta', condicion: 'nueva' }))).get('condicion'), 'nueva');
 });
 
 t('área: «Construcción» elegida con el tipo Terreno se queda en la dirección', () => {

@@ -756,14 +756,18 @@
 		pintar();
 		// Al volver atrás, el navegador pone en los campos lo que tenían (o trae la página de su memoria, bfcache): el
 		// estado se vuelve a leer de la dirección y se pinta todo con él (que el «Tipo» no diga otra cosa que los filtros).
-		window.addEventListener('pageshow', function () {
+		// Solo al volver de la memoria del navegador (e.persisted): en una carga normal ya se pintó, y lo que el visitante
+		// esté escribiendo no se toca. (Los dos formularios van con autocomplete="off": el navegador no les repone valores.)
+		window.addEventListener('pageshow', function (e) {
+			if (!e.persisted) return;
 			s = B.estadoDeUrl(location.search, fijos, D.lugares);
 			page = Math.max(1, parseInt(new URLSearchParams(location.search).get('pagina'), 10) || 1);
 			hoja(false);
 			cerrarSug();
-			lugarIn.value = B.lugarNombre(s);
-			sf.max.value = cifra(s.max);
-			['min', 'max', 'amin', 'amax'].forEach(function (k) { f[k].value = cifra(s[k]); });
+			var foco = document.activeElement;
+			if (lugarIn !== foco) lugarIn.value = B.lugarNombre(s);
+			if (sf.max !== foco) sf.max.value = cifra(s.max);
+			['min', 'max', 'amin', 'amax'].forEach(function (k) { if (f[k] !== foco) f[k].value = cifra(s[k]); });
 			aForm();
 			pintar();
 		});

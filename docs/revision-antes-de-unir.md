@@ -192,6 +192,7 @@ Lo que toca dinero, datos de clientes o reglas de seguridad lleva además una se
 
 | Error que pasó | Revisión |
 |---|---|
+| La condición elegida en el listado de venta pasaba a la página de renta (`?condicion=nueva`): 0 resultados, un filtro puesto y «Más filtros (1)» sin nada que quitar. | Un filtro que solo existe en una página (o una operación) no cuenta fuera de ella: una sola regla (`condicionDe` en `admin/js/buscador.js`) para filtrar, mostrarlo y escribirlo en la dirección; probar la dirección con ese filtro en las otras páginas. |
 | Al volver atrás a un listado, el navegador ponía en los campos lo que tenían antes y el «Tipo» decía otra cosa que los filtros. | Una pantalla con estado en la dirección lo vuelve a leer en `pageshow` (también la que trae el navegador de su memoria) y repinta los campos desde ahí. |
 | Una dirección escrita a mano (`?dep=constructor`) rompía el buscador: se buscaba la llave en un objeto. | Lo que viene de la dirección se busca solo entre las llaves propias (`hasOwnProperty`) y lo que no está en los datos se descarta; probar con `constructor`, `__proto__` y `toString`. |
 | Tablas más anchas que la página. | Captura a 390 px y 1280 px; ningún scroll de lado. |

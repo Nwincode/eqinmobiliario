@@ -24,6 +24,10 @@ const textoNumero = (v) => (numero(v) ? String(numero(v)) : '');
 // El tipo terreno o finca mide el terreno; los demás, la construcción.
 export const areaDeTipo = (tipo) => (tipo === 'terreno' || tipo === 'finca' ? 'terreno' : 'construccion');
 
+// La condición (nueva, usada, preventa) es de una venta: con otra operación no cuenta (ni filtra, ni sale como filtro
+// puesto, ni va en la dirección). Una sola regla para pasa, activos, estadoDeUrl y urlDeEstado.
+export const condicionDe = (s) => (s.operacion === 'venta' ? s.condicion || '' : '');
+
 // Un monto escrito en una moneda, pasado a la otra al cambio único (formato.js TIPO_CAMBIO), sin centavos.
 export const cambiarMoneda = (v, a) => (numero(v) ? String(Math.round(a === 'GTQ' ? numero(v) * TIPO_CAMBIO : numero(v) / TIPO_CAMBIO)) : '');
 
@@ -43,7 +47,7 @@ export function pasa(c, s) {
 		&& (precio >= min || !precio) && precio <= max
 		&& MINIMOS.every((k) => !s[k] || (Number(c[k]) || 0) >= Number(s[k]))
 		&& (!s.amin || area >= numero(s.amin)) && (!s.amax || (area > 0 && area <= numero(s.amax)))
-		&& (!s.condicion || c.condicion === s.condicion)
+		&& (!condicionDe(s) || c.condicion === condicionDe(s))
 		&& (s.amenidades || []).every((a) => (c.amenidades || []).includes(a));
 }
 
@@ -100,7 +104,7 @@ export function activos(s) {
 	if (s.min || s.max) r.push({ k: 'precio', cambio: { min: '', max: '' } });
 	if (s.q) r.push({ k: 'q', cambio: { q: '' }, mas: true });
 	if (s.amin || s.amax) r.push({ k: 'area', cambio: { amin: '', amax: '', area: areaDeTipo(s.tipo) }, mas: true });
-	if (s.condicion) r.push({ k: 'condicion', cambio: { condicion: '' }, mas: true });
+	if (condicionDe(s)) r.push({ k: 'condicion', cambio: { condicion: '' }, mas: true });
 	for (const a of s.amenidades || []) r.push({ k: 'amenidad', valor: a, cambio: { amenidades: s.amenidades.filter((x) => x !== a) }, mas: true });
 	return r;
 }
@@ -139,6 +143,7 @@ export function estadoDeUrl(busqueda, fijos = {}, lugares = null) {
 		if (s.zona && !zonasDe(lugares, s.dep, s.mun).includes(s.zona) && s.zona !== fijos.zona) s.zona = '';
 	}
 	if (!p.get('area')) s.area = areaDeTipo(s.tipo);
+	s.condicion = condicionDe(s);
 	return s;
 }
 
@@ -150,6 +155,7 @@ export function urlDeEstado(s, fijos = {}, pagina = 1) {
 		if (!v || (k !== 'area' && v === String(VACIO[k])) || fijo(k) === v) continue;
 		// El área solo cuenta con una medida escrita, y si no es la que ya dice el tipo.
 		if (k === 'area') { if ((s.amin || s.amax) && v !== areaDeTipo(s.tipo)) p.set(k, v); continue; }
+		if (k === 'condicion' && !condicionDe(s)) continue;
 		// La moneda solo con un precio escrito.
 		if (k === 'moneda' && !(s.min || s.max)) continue;
 		p.set(k, v);
