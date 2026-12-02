@@ -38,6 +38,7 @@ export function tarjetaCobro() {
 		const guardar = h('button', { type: 'button', class: 'btn btn-primary' }, 'Guardar');
 		const m = modal({
 			title: 'Cuenta para las comisiones',
+			size: 'modal-lg', // Banco, Tipo y Moneda en una fila sin cortar su texto
 			body: [h('p', { class: 'small text-muted' }, 'Los socios la ven en «Ver lo que debo» y en su estado de cuenta del mes.'), form.el],
 			footer: [h('button', { type: 'button', class: 'btn btn-light', 'data-bs-dismiss': 'modal' }, 'Cancelar'), guardar]
 		});

@@ -870,7 +870,7 @@ function buscadorListado(ctx, { list, operacion, tipo, hayVacacional }) {
 			</form>`;
 	const simple = `<form class="busqueda-simple" id="busqueda-simple" role="search" aria-label="${t.buscarPropiedades}">
 				<div class="bs-fila"><div class="bs-lugar">${ic('map-marker')}<input class="form-control" id="bs-lugar" type="search" autocomplete="off" placeholder="${t.lugarPh}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bs-sugerencias" aria-label="${t.lugar}"><ul class="bs-sugerencias" id="bs-sugerencias" role="listbox" aria-label="${t.lugar}" hidden></ul></div>
-				<button type="submit" class="btn btn-primary bs-buscar" aria-label="${t.buscar}">${ic('search')}<span class="btn-texto d-none d-md-inline">${t.buscar}</span></button></div>
+				<button type="submit" class="btn btn-primary bs-buscar" aria-label="${t.buscar}" title="${t.buscar}">${ic('search')}</button></div>
 				<div class="bs-fila2"><select class="form-select" name="operacion" aria-label="${t.operacion}"><option value="">${t.operacion}</option>${ops.map(([v, x]) => `<option value="${v}">${esc(x)}</option>`).join('')}</select>
 				<select class="form-select" name="tipo" aria-label="${t.tipo}"><option value="">${t.tipo}</option>${tipos.map((tp) => `<option value="${esc(tp)}">${esc(tipoNombre(tp))}</option>`).join('')}</select>
 				<div class="campo-moneda"><select class="moneda-prefijo" name="moneda" aria-label="${t.moneda}">${monedas}</select><input class="form-control" name="max" inputmode="numeric" autocomplete="off" placeholder="${t.maximo}" aria-label="${t.precioMax}"></div></div>
