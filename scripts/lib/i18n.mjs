@@ -146,6 +146,8 @@ const ES = {
 	masVip: 'Más propiedades VIP', propiedadExclusiva: 'Propiedad exclusiva', hablarAsesor: 'Hablar con un asesor', agendarPrivada: 'Agendar visita privada',
 	laPropiedad: 'La propiedad', unica: 'Lo que la hace única', galeria: 'Galería', verFoto: 'Ver foto',
 	galeriaFotos: 'Galería de fotos', cerrar: 'Cerrar',
+	// «Preguntas» (el «?» del sitio y su panel; js/site.js)
+	pqTitulo: 'Preguntas', pqNota: 'Respuestas escritas por nuestro equipo.', pqEscribe: 'Escribe tu pregunta', pqPreguntar: 'Preguntar', pqVolver: 'Volver', pqTodas: 'Ver todas las preguntas', pqSirvio: '¿Te sirvió?', pqSi: 'Sí', pqNo: 'No', pqNada: 'No tenemos esa respuesta todavía.',
 	vipContactoTexto: 'Déjanos tus datos y un asesor te contactará para coordinar una visita, presencial o por videollamada.',
 	msgWaVip: 'Hola, me interesa la propiedad exclusiva "{titulo}" ({url}).',
 	// Blog y páginas
@@ -297,6 +299,7 @@ const EN = {
 	masVip: 'More luxury homes', propiedadExclusiva: 'Exclusive listing', hablarAsesor: 'Talk to an advisor', agendarPrivada: 'Book a private tour',
 	laPropiedad: 'The home', unica: 'Why it stands out', galeria: 'Gallery', verFoto: 'View photo',
 	galeriaFotos: 'Photo gallery', cerrar: 'Close',
+	pqTitulo: 'Questions', pqNota: 'Answers written by our team.', pqEscribe: 'Type your question', pqPreguntar: 'Ask', pqVolver: 'Back', pqTodas: 'See all questions', pqSirvio: 'Did this help?', pqSi: 'Yes', pqNo: 'No', pqNada: 'We don\'t have that answer yet.',
 	vipContactoTexto: 'Leave your details and an advisor will arrange an in-person or live video tour at a time that works for you, including from the US.',
 	msgWaVip: 'Hi, I\'m interested in the luxury listing "{titulo}" ({url}).',
 	blog: 'Blog', blogPronto: 'Articles about buying property in Guatemala are coming soon.',
@@ -329,6 +332,7 @@ export const GRUPOS_TEXTOS = [
 	['Mensajes de WhatsApp', ['msgInteres', 'msgAsesor', 'msgWaFicha', 'msgWaCerrada', 'msgWaVip', 'jsSoy', 'jsVisita', 'jsTel']],
 	['Listados y búsqueda', ['busquedaAvanzada', 'lugar', 'lugarPh', 'departamento', 'todosDepartamentos', 'municipio', 'municipioDe', 'sinResultadosGrupo', 'precio', 'moneda', 'minimo', 'maximo', 'masFiltros', 'residencial', 'iaFrase', 'iaFrasePh', 'iaBuscar', 'iaNota', 'iaError', 'areaM2', 'fCondicion', 'entregaMes', 'verTodasN', 'quitar', 'desde', 'hasta', 'filtrosPuestos', 'vacacionalCorto', 'operacion', 'todas', 'todos', 'venta', 'renta', 'vacacional', 'tipo', 'zona', 'ordenar', 'recientes', 'precioAsc', 'precioDesc', 'precioMax', 'limpiar', 'propiedad', 'propiedadesN', 'sinResultados', 'listadoVacio', 'verTodasPropiedades', 'cuentanos', 'teAyudamos', 'noEncuentras', 'cerrarFiltros', 'jsVer', 'jsUna', 'jsVarias']],
 	['Ficha de propiedad', ['verFotosN', 'caracteristicas', 'anteriorFoto', 'siguienteFoto', 'descripcion', 'amenidades', 'video', 'ubicacion', 'agendaVisita', 'agendarVisita', 'llamar', 'quieroInfo', 'similares', 'fTipo', 'fOperacion', 'fEstado', 'fHabitaciones', 'fBanos', 'fParqueos', 'fConstruccion', 'fTerreno', 'fNiveles', 'fAnio', 'fMantenimiento', 'fUbicacion', 'fPrecioM2', 'fCodigo', 'compartir', 'compartirWa', 'compartirFb', 'copiarEnlace']],
+	['Preguntas', ['pqTitulo', 'pqNota', 'pqEscribe', 'pqPreguntar', 'pqVolver', 'pqTodas', 'pqSirvio', 'pqSi', 'pqNo', 'pqNada']],
 	['Propiedad vendida o no disponible', ['avisoVendida', 'avisoRentada', 'avisoCerradaTexto', 'verSimilares', 'buscasParecida', 'noDisponibleTitulo', 'noDisponibleTexto']],
 	['Calculadora de cuota', ['calcTitulo', 'enganche', 'tasa', 'anios', 'calcNota', 'jsCuota', 'jsAlMes', 'jsEnganche', 'jsPrestamo']],
 	['Calculadora de renta', ['rentaTitulo', 'rentaIntro', 'rentaPrecio', 'rentaMensual', 'rentaMoneda', 'rentaUso', 'rentaRegimen', 'rentaRegPequeno', 'rentaRegGeneral', 'rentaRegNinguno', 'rentaLimitePeq', 'rentaHabitacional', 'rentaMixto', 'rentaComercial', 'rentaSugerida', 'rentaSupuestos', 'rentaVacancia', 'rentaGastos', 'rentaPlazoContrato', 'rentaPlazoAnio', 'rentaPlazoAnios', 'rentaNetoMensual', 'rentaRendNeto', 'rentaRendBruto', 'rentaEscenarios', 'rentaEscRenta', 'rentaEscNeto', 'rentaEscRend', 'rentaMenos10', 'rentaActual', 'rentaMas10', 'rentaVacio', 'rentaDesgloseTitulo', 'rentaDBruta', 'rentaDVacancia', 'rentaDEfectivo', 'rentaDGastos', 'rentaDIusi', 'rentaDComision', 'rentaDExento', 'rentaDIsr', 'rentaDIvaPeq', 'rentaDIvaGen', 'rentaDNeto', 'rentaDNetoMes', 'rentaIva', 'rentaNota', 'rentaAviso', 'rentaCta', 'rentaListo', 'rentaResumen', 'rentaPagTitulo', 'rentaPagMeta', 'rentaPagDesc', 'rentaPagLead', 'rentaPagForm', 'rentaPagFormTexto', 'rentaLink']],

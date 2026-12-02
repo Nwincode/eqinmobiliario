@@ -1499,6 +1499,41 @@ await espera('equipo sí escribe en una cancelada', crear('admin1', msj(), m('eq
 	await espera('un asesor lista los informes', consulta('asesor7', 'seoSemanal'), false);
 	await espera('el administrador crea un informe', crear('admin1', 'seoSemanal/2026-11-23', { fecha: '2026-11-23' }), false);
 }
+// Preguntas frecuentes (Contenido → Preguntas frecuentes): el público lee solo las aprobadas; escribe el administrador;
+// sin respuesta o con «[completar: …]» no se aprueba. «¿Te sirvió?»: solo el servidor lo escribe; lo lee el administrador.
+{
+	const q = (x = {}) => ({ grupo: 'noche', pregunta: '¿Cómo pago?', respuesta: 'Al propietario.', preguntaEn: 'How do I pay?', respuestaEn: 'To the owner.', destacada: 1, orden: 1, aprobada: false, ...x });
+	const escribir = (quien, ruta, o) => fetch(`${H}/${ruta}`, { method: 'PATCH', headers: cab(quien), body: JSON.stringify({ fields: campos(o) }) }).then((r) => r.status);
+	await espera('el administrador crea una pregunta sin aprobar', escribir('admin1', 'preguntas/p1', q()), true);
+	await espera('el administrador la aprueba (tiene respuesta)', escribir('admin1', 'preguntas/p1', q({ aprobada: true })), true);
+	await espera('el administrador crea un borrador sin respuesta', escribir('admin1', 'preguntas/p2', q({ respuesta: '', aprobada: false })), true);
+	await espera('aprobar una sin respuesta', escribir('admin1', 'preguntas/p2', q({ respuesta: '  ', aprobada: true })), false);
+	await espera('aprobar una con «[completar: …]»', escribir('admin1', 'preguntas/p3', q({ respuesta: 'Estamos en [completar: dirección].', aprobada: true })), false);
+	await espera('aprobar una con «[Completar» en otro renglón', escribir('admin1', 'preguntas/p3', q({ respuesta: 'Sí.\n[Completar: cuánto]', aprobada: true })), false);
+	await espera('una pregunta con un campo de más', escribir('admin1', 'preguntas/p4', q({ votos: 99 })), false);
+	await espera('una pregunta de otro grupo', escribir('admin1', 'preguntas/p4', q({ grupo: 'otro' })), false);
+	await espera('una respuesta de más de 2,000 letras', escribir('admin1', 'preguntas/p4', q({ respuesta: 'x'.repeat(2001) })), false);
+	await espera('una pregunta vacía', escribir('admin1', 'preguntas/p4', q({ pregunta: '' })), false);
+	await espera('un asesor escribe una pregunta', escribir('asesor7', 'preguntas/p5', q()), false);
+	await espera('un socio escribe una pregunta', escribir('socio1', 'preguntas/p5', q()), false);
+	await espera('anónimo escribe una pregunta', escribir(null, 'preguntas/p5', q()), false);
+	await espera('anónimo lee una aprobada', leer(null, 'preguntas/p1'), true);
+	await espera('anónimo lee un borrador', leer(null, 'preguntas/p2'), false);
+	await espera('anónimo lista las aprobadas (como el build)', consulta(null, 'preguntas', 'aprobada', true), true);
+	await espera('anónimo lista todas', consulta(null, 'preguntas'), false);
+	await espera('un asesor lee un borrador (control)', leer('asesor7', 'preguntas/p2'), true);
+	await espera('el administrador borra una pregunta', fetch(`${H}/preguntas/p2`, { method: 'DELETE', headers: cab('admin1') }).then((r) => r.status), true);
+	await espera('un asesor borra una pregunta', fetch(`${H}/preguntas/p1`, { method: 'DELETE', headers: cab('asesor7') }).then((r) => r.status), false);
+	await poner('votosPreguntas/p1', { si: 3, no: 1 });
+	await espera('el administrador lee los votos (control)', leer('admin1', 'votosPreguntas/p1'), true);
+	await espera('anónimo lee los votos', leer(null, 'votosPreguntas/p1'), false);
+	await espera('un asesor lee los votos', leer('asesor7', 'votosPreguntas/p1'), false);
+	await espera('anónimo escribe un voto', escribir(null, 'votosPreguntas/p1', { si: 100 }), false);
+	await espera('el administrador escribe un voto', escribir('admin1', 'votosPreguntas/p1', { si: 100 }), false);
+	await espera('el administrador marca que puso el borrador', crear('admin1', 'meta/preguntas', { sembradas: true }), true);
+	await espera('un asesor lee la marca', leer('asesor7', 'meta/preguntas'), false);
+	await espera('el administrador cambia la marca (no se vuelve a sembrar)', escribir('admin1', 'meta/preguntas', { sembradas: false }), false);
+}
 console.log(`\n${n - fallas} de ${n} correctos`);
 if (fallas) process.exit(1);
 

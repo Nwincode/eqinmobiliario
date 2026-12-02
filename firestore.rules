@@ -501,6 +501,32 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Preguntas frecuentes (Contenido → Preguntas frecuentes; admin/js/preguntas.js). El público (el build y el «?» del
+    // sitio) lee solo las aprobadas; escribe el administrador. Una sin respuesta o con un hueco «[completar: …]» del
+    // borrador no se aprueba. Los topes de cada texto: los de admin/js/preguntas.js (MAX_PREGUNTA, MAX_RESPUESTA).
+    function preguntaValida(d) {
+      return d.keys().hasOnly(['grupo', 'pregunta', 'respuesta', 'preguntaEn', 'respuestaEn', 'destacada', 'orden', 'aprobada', 'updatedAt'])
+        && d.grupo in ['noche', 'comprar', 'publicar', 'empresa']
+        && isNonEmptyString(d.pregunta, 200) && isShortString(d.get('respuesta', ''), 2000)
+        && isShortString(d.get('preguntaEn', ''), 200) && isShortString(d.get('respuestaEn', ''), 2000)
+        && d.get('destacada', 0) is number && d.get('orden', 0) is number
+        && d.aprobada is bool
+        && (d.aprobada == false || (d.get('respuesta', '').trim().size() > 0 && !d.respuesta.lower().matches('(?s).*\\[completar.*')));
+    }
+    match /preguntas/{id} {
+      allow read: if resource.data.aprobada == true || isStaff();
+      allow create, update: if isAdmin() && preguntaValida(request.resource.data);
+      allow delete: if isAdmin();
+    }
+    // «¿Te sirvió?» de cada respuesta: lo cuenta el servidor (netlify/functions/pregunta.mjs, cuenta de escritura) y lo
+    // lee el administrador. Y la marca de que las preguntas del borrador ya se pusieron (el panel lo hace una sola vez).
+    match /votosPreguntas/{id} {
+      allow read: if isAdmin();
+    }
+    match /meta/preguntas {
+      allow read, create: if isAdmin();
+    }
+
     // Requerimientos de clientes (búsquedas guardadas por los asesores).
     match /requerimientos/{id} {
       allow read: if isAdmin()

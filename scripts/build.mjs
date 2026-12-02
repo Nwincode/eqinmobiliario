@@ -24,6 +24,7 @@ import { separarCasas, casaReparada, ajustesSanos, fichasEnSitemap, revisarCatal
 import { escrituraConfigurada, transaccion } from '../netlify/lib/firestore-escritura.mjs';
 import { urlPagina, redireccionesPaginas } from '../admin/js/rutas.js';
 import { huellaDelPanel } from './lib/huella-panel.mjs';
+import { publicas, contenidoFaq } from '../admin/js/preguntas.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // DIST_DIR: otra carpeta de salida (las pruebas generan un sitio de ejemplo sin tocar dist/).
@@ -53,7 +54,8 @@ async function loadData(config) {
 		agents: seed.agents.filter((a) => a.activo),
 		testimonials: seed.testimonials.filter((t) => t.activo),
 		pages: seed.pages.filter((p) => p.publicado),
-		posts: (seed.posts || []).filter((p) => p.publicado)
+		posts: (seed.posts || []).filter((p) => p.publicado),
+		preguntas: (seed.preguntas || []).filter((q) => q.aprobada === true)
 	});
 
 		// DATOS=seed: generar con el archivo de ejemplo aunque Firebase esté configurado (pruebas, sin red).
@@ -66,20 +68,23 @@ async function loadData(config) {
 	// Sin «plan B»: si la nube no responde o no tiene settings/site, el build falla y Netlify deja publicado
 	// el sitio anterior. Publicar el archivo de ejemplo borraría las casas reales del sitio y de Google.
 	// (Para generar con el ejemplo: DATOS=seed.)
-	const [settings, properties, agents, testimonials, pages, posts] = await Promise.all([
+	const [settings, properties, agents, testimonials, pages, posts, preguntas] = await Promise.all([
 		db.getDoc('settings/site'),
 		db.queryTrue('properties', 'publicado'),
 		db.queryTrue('agents', 'activo'),
 		db.queryTrue('testimonials', 'activo'),
 		db.queryTrue('pages', 'publicado'),
-		db.queryTrue('posts', 'publicado')
+		db.queryTrue('posts', 'publicado'),
+		// Las preguntas aprobadas (Contenido → Preguntas frecuentes). Si no se pueden leer (p. ej. las reglas nuevas aún no
+		// están publicadas), se publica sin ellas: el «?» no sale y las páginas de preguntas quedan como están.
+		db.queryTrue('preguntas', 'aprobada').catch((err) => { console.warn(`  ⚠ No se leyeron las preguntas aprobadas (${err.message.slice(0, 120)}): se publica sin el «?».`); return []; })
 	]);
 	// «Importar datos iniciales» (Publicar, en el panel) solo sirve con la base vacía: con casas guardadas no se ofrece.
 	if (!settings) throw new Error(`Firestore no tiene settings/site: no se publica (el sitio anterior sigue en línea). ${properties.length
 		? `Hay ${properties.length} propiedades publicadas: no importes datos iniciales. Abre Contenido en el panel y guarda para volver a crear los textos del sitio.`
 		: 'Si la base está vacía de verdad, importa los datos iniciales desde Publicar, en el panel, o usa DATOS=seed.'}`);
 	console.log(`· Datos leídos de Firestore (${fb.projectId})`);
-	return { source: 'firestore', settings, properties, agents, testimonials, pages, posts, defaults };
+	return { source: 'firestore', settings, properties, agents, testimonials, pages, posts, preguntas, defaults };
 }
 
 function toMillis(v) {
@@ -682,6 +687,16 @@ async function main() {
 	// El horario se escribe una vez, en español; el de inglés sale de él (un `en.contacto.horario` viejo se ignora).
 	if (siteEn) siteEn.contacto = { ...siteEn.contacto, horario: horarioEn(site.contacto.horario) };
 	const pagesEn = enActivo ? normalizePages(data.pagesEn, '/en') : [];
+	// «Preguntas»: las aprobadas de cada idioma (admin/js/preguntas.js), con el contacto y las redes de Contenido puestos.
+	// Con una aprobada o más, la página de preguntas frecuentes de ese idioma se arma con ellas (su introducción se queda);
+	// sin ninguna, queda como está (el texto de Páginas).
+	const preguntasDe = (lang, lista, paginas, slug) => {
+		const faq = paginas.find((x) => x.slug === slug);
+		if (faq && lista.length) Object.assign(faq, { contenido: contenidoFaq(faq.contenido, lista), _preguntas: lista });
+		return { lista, ia: Boolean(site.ia && site.ia.respuestasPreguntas), todas: faq ? faq.url : '' };
+	};
+	const preguntasEs = preguntasDe('es', publicas(data.preguntas || [], site, 'es'), pages, 'preguntas-frecuentes');
+	const preguntasEn = enActivo ? preguntasDe('en', publicas(data.preguntas || [], site, 'en'), pagesEn, 'faq') : { lista: [] };
 	// Listados y páginas de aterrizaje de los dos idiomas (scripts/lib/landings.mjs). Se planean antes de escribir
 	// nada: de ellos dependen los enlaces de todas las páginas (menú, pie, migas, enlaces del blog).
 	// Las casas de prueba tienen su ficha (sin indexar) pero no salen en listados, portada ni «similares».
@@ -715,6 +730,7 @@ async function main() {
 		altLang: enActivo ? (ruta) => altMap.get(ruta) || '/en/' : null,
 		plan: planEs,
 		enlaces,
+		preguntas: preguntasEs,
 		// Horario del JSON-LD de la portada, de lo escrito en Contenido (en español, también para /en/); si no se
 		// entiende, el que confirmó el dueño: lunes a sábado de 9:00 a 18:00.
 		horarioLd: horarioSchema(site.contacto.horario) || HORARIO_POR_DEFECTO,
@@ -811,7 +827,8 @@ async function main() {
 			testimonials: ctx.testimonials.filter((tm) => tm.en && tm.en.texto).map((tm) => ({ ...tm, texto: tm.en.texto, rol: tm.en.rol || '' })),
 			pages: pagesEn,
 			posts: postsEn,
-			plan: planEn
+			plan: planEn,
+			preguntas: preguntasEn
 		};
 		ctxEn.agentsById = Object.fromEntries(ctxEn.agents.map((a) => [a.id, a]));
 		await writePage('/en/', T.homePage(ctxEn));
@@ -891,6 +908,10 @@ async function main() {
 	await writeFile(path.join(DIST, 'feeds', 'meta-inmuebles.xml'), catalogos.meta);
 	await writeFile(path.join(DIST, 'feeds', 'kyero.xml'), catalogos.kyero);
 	await writeFile(path.join(DIST, 'feeds', 'propiedades.json'), catalogos.json);
+	// Las respuestas aprobadas que muestra el «?» (js/site.js), por idioma: solo id, pregunta y respuesta.
+	for (const [lang, P] of [['es', preguntasEs], ['en', preguntasEn]]) {
+		await writeFile(path.join(DIST, 'feeds', `preguntas-${lang}.json`), JSON.stringify(P.lista.map(({ id, p, r }) => ({ id, p, r }))));
+	}
 	// Lo que Publicar, en el panel, muestra como «no se ve en el sitio».
 	await writeFile(path.join(DIST, 'feeds', 'omitidas.json'), JSON.stringify({ casas: [
 		...omitidas.map((p) => ({ id: p.id, titulo: String(p.titulo || p.id), motivo: p._omitida.motivo, url: p._omitida.url || '' })),

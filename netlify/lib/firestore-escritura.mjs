@@ -156,11 +156,13 @@ export async function escribirLote(ops) {
 // n = 0 solo lee) y deja su `vence` (fecha: la política de vida de Firestore borra el documento después); con `marca`,
 // también crea ese documento solo si no existe (contar cosas distintas: si ya existía, no se suma nada y devuelve null).
 // Devuelve los valores después de sumar, en el orden de `sumas`. Si la base falla, lanza.
+// `campo` de cada suma: el contador (`n` si no se dice; «¿Te sirvió?» suma a `si` o `no`). Sin `vence`, no caduca.
 export async function sumar(sumas, vence, marca = '') {
 	const token = await googleToken(SCOPE_DATOS, cuentaEscritura());
+	const conVence = vence ? { fields: aCampos({ vence }) } : { fields: {} };
 	const writes = [
-		...(marca ? [{ update: { name: `${RAIZ}/${marca}`, fields: aCampos({ vence }) }, currentDocument: { exists: false } }] : []),
-		...sumas.map(({ ruta, n }) => ({ update: { name: `${RAIZ}/${ruta}`, fields: aCampos({ vence }) }, updateMask: { fieldPaths: ['vence'] }, updateTransforms: [{ fieldPath: 'n', increment: { integerValue: String(n) } }] }))
+		...(marca ? [{ update: { name: `${RAIZ}/${marca}`, ...conVence }, currentDocument: { exists: false } }] : []),
+		...sumas.map(({ ruta, n, campo = 'n' }) => ({ update: { name: `${RAIZ}/${ruta}`, ...conVence }, updateMask: { fieldPaths: vence ? ['vence'] : [] }, updateTransforms: [{ fieldPath: campo, increment: { integerValue: String(n) } }] }))
 	];
 	try {
 		const r = await pedir(token, `${BASE}:commit`, { writes }, Date.now() + 3000);
