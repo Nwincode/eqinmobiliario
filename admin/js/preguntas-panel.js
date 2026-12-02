@@ -15,8 +15,11 @@ const ico = (cls) => h('span', { class: cls, 'aria-hidden': 'true' });
 const orden = (a, b) => GRUPOS.findIndex((g) => g.id === a.grupo) - GRUPOS.findIndex((g) => g.id === b.grupo) || (a.orden || 0) - (b.orden || 0);
 
 // Las del borrador, sin aprobar, una sola vez (la marca meta/preguntas no se vuelve a escribir: las reglas solo la crean).
+// Sin marca, pone el borrador; con marca, solo si queda alguna «[completar» sin aprobar (el servidor la rellena si el
+// borrador ya trae la respuesta: netlify/functions/sembrar-preguntas.mjs).
 async function sembrar() {
-	if ((await getDoc(doc(db, 'meta', 'preguntas'))).exists()) return;
+	if ((await getDoc(doc(db, 'meta', 'preguntas'))).exists()
+		&& !(await getDocs(collection(db, 'preguntas'))).docs.some((x) => !x.data().aprobada && String(x.data().respuesta || '').includes('[completar'))) return;
 	const r = await fetch('/api/sembrar-preguntas', { method: 'POST', headers: { Authorization: `Bearer ${await session.user.getIdToken()}` } });
 	if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'No se pudieron poner las preguntas del borrador.');
 }

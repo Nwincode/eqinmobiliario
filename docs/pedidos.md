@@ -161,3 +161,4 @@
 - [~] 2026-12-02 «Dando respuesta a tu pregunta, tenemos empresas…» (dictado de las 4 preguntas) → textos en español e inglés entregados para pegar; 2 dudas: de quién es el régimen de IVA y la comisión de renta anual (un mes por año).
 - [x] 2026-12-02 «factura como regimen general, dejalo con el 5.6%. Estandar.» → texto 2 con 5.6 % fijo (5 % + IVA, régimen general); vuelve a preguntarse la comisión de renta anual.
 - [x] 2026-12-02 «No, o sea, por vender 5,6%. Por renta es una renta mensual por cadz año de contrato, ¿sí? Ambas facturadas por el régimen general. La renta vacacional, el porcentaje, o sea, hay un porcentaje que yo te dictaminé de que es la ganancia de la empresa, comprendes?» → texto 2 final: venta 5.6 %, renta un mes por año de contrato, vacacional 20 % sobre el precio del propietario (js/calc-vacacional.js MARGEN); todo facturado en régimen general.
+- [ ] 2026-12-02 «colocalos tu por favor. no tengo tiempo el día de hoy»

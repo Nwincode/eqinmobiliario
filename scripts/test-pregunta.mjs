@@ -15,22 +15,46 @@ const seed = JSON.parse(readFileSync(new URL('../netlify/lib/preguntas-borrador.
 const seedPublico = JSON.parse(readFileSync(new URL('../data/seed.json', import.meta.url), 'utf8'));
 const corpus = JSON.parse(readFileSync(new URL('./corpus-pregunta.json', import.meta.url), 'utf8'));
 const site = { contacto: { telefono: '+502 5913-1276', email: 'hola@ejemplo.gt', horario: 'Lunes a sábado, 9:00 a 18:00' }, redes: { instagram: 'https://instagram.com/x', facebook: 'https://facebook.com/x' } };
-// Para probar: todas las del borrador que tienen respuesta, aprobadas.
-const aprobadas = seed.preguntas.map((q) => ({ ...q, aprobada: !faltaRespuesta(q.respuesta) }));
+// Para probar: las del borrador aprobadas, menos dos que quedan como borrador (no van ni al sitio ni a la IA).
+const BORRADORES = ['hacen-avaluos', 'me-dan-factura'];
+const aprobadas = seed.preguntas.map((q) => ({ ...q, aprobada: !faltaRespuesta(q.respuesta) && !BORRADORES.includes(q.id) }));
 
 let n = 0;
 const t = async (nombre, fn) => { limpiar(); S.pedidosIA = []; S.ia = null; S.iaStop = null; await fn(); n++; console.log('✓', nombre); };
 
-await t('borrador: 50 preguntas, ninguna aprobada; las de «[completar: …]» no se pueden aprobar', () => {
+await t('borrador: 50 preguntas, ninguna aprobada; las 4 dictadas ya tienen respuesta; «[completar: …]» no se puede aprobar', () => {
 	assert.equal(seed.preguntas.length, 50);
 	assert.ok(!('preguntas' in seedPublico), 'el borrador no va en data/seed.json (se publica en /data/seed.json)');
 	assert.ok(seed.preguntas.every((q) => q.aprobada === false));
 	assert.equal(new Set(seed.preguntas.map((q) => q.id)).size, 50, 'ids únicos');
 	assert.ok(seed.preguntas.every((q) => /^[a-z0-9-]{1,60}$/.test(q.id) && ['noche', 'comprar', 'publicar', 'empresa'].includes(q.grupo)));
-	assert.equal(seed.preguntas.filter((q) => faltaRespuesta(q.respuesta)).length, 4);
+	assert.equal(seed.preguntas.filter((q) => faltaRespuesta(q.respuesta) || faltaRespuesta(q.respuestaEn)).length, 0);
+	assert.deepEqual(seed.preguntas.filter((q) => q.rellenar).map((q) => q.id).sort(), ['cuanto-cobran-de-comision-por-vender-o', 'donde-esta-su-oficina-puedo-visitarlos', 'hacen-avaluos', 'me-dan-factura']);
 	assert.equal(publicas(seed.preguntas, site).length, 0, 'sin aprobar, nada sale en el sitio');
 	assert.match(revisarPregunta({ pregunta: '¿x?', respuesta: 'Estamos en [completar: dirección].', aprobada: true }), /no se puede aprobar/);
 	assert.equal(revisarPregunta({ pregunta: '¿x?', respuesta: '', aprobada: false }), '');
+});
+
+await t('sembrar: la primera vez pone las 50; ya puestas, solo rellena las dictadas que siguen sin aprobar y con «[completar»', async () => {
+	const { default: sembrar } = await import('../netlify/functions/sembrar-preguntas.mjs');
+	const post = () => sembrar(new Request('http://x/api/sembrar-preguntas', { method: 'POST' }));
+	S.staff = { uid: 'a', admin: true };
+	assert.deepEqual(await (await post()).json(), { sembradas: 50 });
+	assert.equal(leer('preguntas/hacen-avaluos').respuesta, seed.preguntas.find((q) => q.id === 'hacen-avaluos').respuesta);
+	assert.ok(!('rellenar' in leer('preguntas/hacen-avaluos')), 'la marca del borrador no se guarda');
+	// Como quedaron en la base antes del dictado: una sigue igual, otra ya la escribió el dueño, otra ya está aprobada.
+	poner('preguntas/hacen-avaluos', { ...leer('preguntas/hacen-avaluos'), respuesta: '[completar: sí o no]', respuestaEn: '[to complete]' });
+	poner('preguntas/me-dan-factura', { ...leer('preguntas/me-dan-factura'), respuesta: 'La mía.' });
+	poner('preguntas/donde-esta-su-oficina-puedo-visitarlos', { ...leer('preguntas/donde-esta-su-oficina-puedo-visitarlos'), respuesta: 'Estamos en [completar: dirección].', aprobada: true });
+	poner('preguntas/como-reservo-una-casa-por-noche', { ...leer('preguntas/como-reservo-una-casa-por-noche'), respuesta: '[completar] otra' });
+	assert.deepEqual(await (await post()).json(), { sembradas: 1 });
+	assert.match(leer('preguntas/hacen-avaluos').respuesta, /^Sí\. Por medio de empresas asociadas/);
+	assert.match(leer('preguntas/hacen-avaluos').respuestaEn, /^Yes\./);
+	assert.equal(leer('preguntas/me-dan-factura').respuesta, 'La mía.');
+	assert.match(leer('preguntas/donde-esta-su-oficina-puedo-visitarlos').respuesta, /\[completar/);
+	assert.equal(leer('preguntas/como-reservo-una-casa-por-noche').respuesta, '[completar] otra', 'solo las marcadas en el borrador');
+	S.staff = { uid: 'b', admin: false };
+	assert.equal((await post()).status, 403);
 });
 
 await t('al publicar: contacto, horario y redes de Contenido; sin el dato, esa respuesta no sale', () => {
@@ -54,7 +78,7 @@ await t('lo que falta en Contenido para una respuesta; el formato de Markdown se
 
 await t('aprobadas: en el orden de los grupos; en inglés solo las que tienen su inglés; un documento roto no sale', () => {
 	const es = publicas([...aprobadas, { id: 'rota', aprobada: true, pregunta: 7 }, { id: 'larga', aprobada: true, grupo: 'noche', pregunta: '¿x?', respuesta: 'y'.repeat(2001) }], site);
-	assert.equal(es.length, 46 - 0);
+	assert.equal(es.length, 50 - BORRADORES.length);
 	assert.deepEqual([...new Set(es.map((q) => q.g))], ['noche', 'comprar', 'publicar', 'empresa']);
 	assert.ok(es.every((q) => Object.keys(q).join() === 'id,g,p,r,d'));
 	const en = publicas([...aprobadas, { id: 'sin-en', grupo: 'noche', aprobada: true, pregunta: '¿x?', respuesta: 'Sí.' }], site, 'en');
