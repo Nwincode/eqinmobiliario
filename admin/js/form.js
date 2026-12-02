@@ -252,10 +252,13 @@ export function renderForm(schema, data, options = {}) {
 	// Selectores cuyas opciones dependen del estado: van primero, porque pueden cambiar un valor del que depende un «when».
 	const vivos = [];
 	const anchos = [];
+	// Campos con `porDefecto(estado)`: el vacío se llena una vez, la primera vez que el campo se ve (ver renderField).
+	const llenar = [];
 	const etiquetas = [];
 	const obligatorio = (field) => (typeof field.required === 'function' ? field.required(state) : Boolean(field.required));
 	const anchoDe = (field) => (typeof field.cols === 'function' ? field.cols(state) : field.cols) || 12;
 	const refresh = () => {
+		llenar.forEach((f) => f());
 		vivos.forEach((pintar) => pintar());
 		anchos.forEach(({ el, field }) => { el.className = el.className.replace(/\bcol-md-\d+/, `col-md-${anchoDe(field)}`); });
 		etiquetas.forEach((pintar) => pintar());
@@ -665,9 +668,31 @@ export function renderForm(schema, data, options = {}) {
 
 		if (field.required) required.push({ field, target, control: field.type === 'email' ? control.querySelector('input') : control });
 		const wrapper = fieldWrapper(field, control);
+		if (field.porDefecto && target === state) conPorDefecto(field, wrapper, get);
 		if (field.when) conditionals.push({ el: wrapper, when: field.when });
 		if (field.ref) field.ref(field.type === 'email' ? control.querySelector('input') : control);
 		return wrapper;
+	}
+
+	// `porDefecto(estado)`: lo sugerido para un campo de texto o de etiquetas (p. ej. los textos VIP). Vacío, se llena solo
+	// la primera vez que el campo se ve (lo ya escrito se queda; si después se borra, queda vacío) y ↺, junto a la
+	// etiqueta, vuelve a lo sugerido cuando lo escrito es distinto.
+	function conPorDefecto(field, wrapper, get) {
+		const sugerido = () => clonar(field.porDefecto(state) ?? '');
+		const poner = () => { setPath(state, field.name, sugerido()); pintores.get(field.name)?.(); };
+		let visto = false;
+		llenar.push(() => {
+			if (visto || (field.when && !field.when(state))) return;
+			visto = true;
+			if (vacio(get())) poner();
+		});
+		const label = wrapper.querySelector(':scope > label');
+		const boton = h('button', { type: 'button', class: 'btn btn-link btn-toque btn-icono btn-restaurar', title: 'Volver a lo sugerido',
+			'aria-label': `${field.label}: volver a lo sugerido`, onclick: () => { poner(); refresh(); } }, h('span', { class: 'icon-undo', 'aria-hidden': 'true' }));
+		const fila = h('div', { class: 'campo-etiqueta' });
+		label.replaceWith(fila);
+		fila.append(label, boton);
+		etiquetas.push(() => { const s = sugerido(); boton.hidden = vacio(s) || JSON.stringify(get() ?? '') === JSON.stringify(s); });
 	}
 
 	const pendingDeletes = [];

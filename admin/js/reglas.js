@@ -288,6 +288,23 @@ function descripcion({ propiedad: p, notas = '' }) {
 	};
 }
 
+// Textos de la página VIP que salen solos: la ficha los pone en los campos vacíos y con ↺ se vuelve a ellos. El titular
+// es el título; el subtítulo, los datos de la casa (sin el precio, que la portada muestra justo debajo); los puntos clave,
+// lo que el título dice después de «con» y la dirección cuando es una frase («A 13 minutos de Antigua»), no un lugar.
+const mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+export function vipSugerido(p) {
+	const titulo = String(p.titulo || '').trim();
+	const subtitular = [
+		n(p.habitaciones) && plural(n(p.habitaciones), 'habitación', 'habitaciones'),
+		n(p.banos) && plural(n(p.banos), 'baño', 'baños'),
+		n(p.m2Construccion) && `${n(p.m2Construccion)} m²`
+	].filter(Boolean).join(' · ');
+	const con = titulo.match(/,?\s+con\s+(.+)$/i)?.[1];
+	const dir = String(p.direccion || '').split(',')[0].trim();
+	const puntosClave = [con, dir && !direccionEsLugar(dir) ? dir : ''].filter(Boolean).map((x) => mayuscula(x.trim()));
+	return { titular: titulo, subtitular, puntosClave: [...new Set(puntosClave)] };
+}
+
 function amenidadesDe(texto) {
 	const t = sinAcentos(texto);
 	const LISTA = [

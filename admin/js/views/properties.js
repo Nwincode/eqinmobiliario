@@ -11,7 +11,7 @@ import { campoCalendarioEq } from '../calendario-eq.js';
 import { seoPreviewField, stripMd } from '../seo.js';
 import { autoSeoTitle, autoSeoDescripcion, huespedesDe, recortar, resumenSeo } from '../seo-auto.js';
 import { pedirIA } from '../ia.js';
-import { tituloEn, tituloEnViejo, enCorregido } from '../reglas.js';
+import { tituloEn, tituloEnViejo, enCorregido, vipSugerido } from '../reglas.js';
 import { updateDoc, SITIO } from '../firebase.js';
 import { ESTADOS_PROPIEDAD, amenidadesPara, amenidadesEnDe, precioVisible, textosConPrecioOculto, mascotasUnaVez, estadosPara, tipoAplica, incoherencia, OPERACIONES, TIPOS, operacionDe, estadoDe, visibilidadDe, CONDICIONES, entregaValida, MSG_ENTREGA } from '../estados.js';
 import { generarCodigo, normalizarCodigo, siglasCondominio, opcionesSiglas, PLANTILLA } from '../importar.js';
@@ -524,7 +524,7 @@ export async function render(container, [id]) {
 		const motivo = motivoVisibilidad(p);
 		const nombre = p.titulo || 'la propiedad';
 		const enSitio = p.publicado && p.slug;
-		const enlaceWa = enSitio && whatsappUrl('', `${p.titulo || 'Propiedad'} — ${formatPrice(precioVisible(p), p.moneda, p.operacion)}\n${SITIO}${publicUrl(p)}`);
+		const enlaceWa = enSitio && whatsappUrl('', mensajeCasa(p));
 		const cambiarEstado = async () => {
 			// Solo los estados que aplican a su operación (incoherencia): una casa por noche no queda «Vendida».
 			const opciones = estadosPara(p.operacion || 'venta');
@@ -931,6 +931,31 @@ export async function render(container, [id]) {
 			: emptyState('Aún no hay propiedades.', h('a', { href: '#/propiedades/nuevo', class: 'btn btn-primary' }, 'Crear la primera')));
 }
 
+// Lo que se manda por WhatsApp de una casa: título, precio (el que se ve) y su enlace. Lo usan el menú ⋮ de Propiedades y
+// «Tu página VIP» de la ficha.
+const mensajeCasa = (p) => `${p.titulo || 'Propiedad'} — ${formatPrice(precioVisible(p), p.moneda, p.operacion)}\n${SITIO}${publicUrl(p)}`;
+
+// «Tu página VIP» en la ficha: la dirección con Copiar, Abrir y WhatsApp, cuando lo guardado ya es VIP, visible y con la
+// misma URL. Si no (casa nueva, recién marcada VIP o URL cambiada), dice dónde quedará y cuándo sale.
+function enlaceVip(el, d, guardada) {
+	const lista = Boolean(guardada?.publicado && guardada.vip && guardada.slug && guardada.slug === d.slug);
+	const url = `${SITIO}${publicUrl(lista ? guardada : { ...d, vip: true })}`;
+	const clave = `${lista}|${url}`;
+	if (el.dataset.clave === clave) return;
+	el.dataset.clave = clave;
+	const texto = h('span', { class: 'text-truncate small' }, url.replace(/^https?:\/\//, ''));
+	if (!lista) {
+		el.replaceChildren(h('div', { class: 'small text-muted' }, `Al guardar${d.publicado ? '' : ' con «Visible en la página»'}, queda en ${url.replace(/^https?:\/\//, '')}. ${trasGuardar()}`));
+		return;
+	}
+	el.replaceChildren(h('div', { class: 'd-flex align-items-center gap-1 enlace-vip' }, texto,
+		iconoBtn('icon-copy', 'Copiar el enlace', { class: 'btn-toque btn-icono btn btn-link', onclick: async () => {
+			try { await navigator.clipboard.writeText(url); toast('Enlace copiado.'); } catch { toast(url); }
+		} }),
+		iconoBtn('icon-external-link', 'Abrir la página VIP', { class: 'btn-toque btn-icono btn btn-link', href: url, target: '_blank', rel: 'noopener' }),
+		iconoBtn('icon-whatsapp', 'Mandar por WhatsApp', { class: 'btn-toque btn-icono btn btn-link', href: whatsappUrl('', mensajeCasa(guardada)), target: '_blank', rel: 'noopener' })));
+}
+
 // `paraSocio`: la misma ficha para el socio que sube su casa nueva («Mis propiedades» → «Agregar casa»): sin lo del equipo
 // (paraElSocio). { colaborador }: el colaborador elige el asesor de su casa en venta o renta.
 // `inventario`: las casas que ve quien edita (para sugerir zonas y siglas ya usadas).
@@ -1126,11 +1151,13 @@ function camposDeLaFicha(agentOpts, isNew, socioOpts, ajeno = false, casaId = ''
 		{ name: 'cierre.precioFinal', label: 'Precio final', type: 'number', min: 0, step: 0.01, cols: 4, when: conCierre, help: 'Vacío = el precio publicado.' },
 
 		{ type: 'section', label: 'Landing page VIP', help: 'Se publica en /vip/… y queda completa aunque no escribas nada aquí: usa el título, la primera foto, los datos, la descripción y las amenidades de la casa.', when: vip },
-		{ name: 'vipLanding.titular', label: 'Titular', cols: 6, when: vip, placeholder: 'Vacío = el título de la casa' },
+		{ type: 'custom', label: 'Tu página VIP', when: vip, update: (el, d) => enlaceVip(el, d, inventario.find((p) => p.id === casaId)) },
+		// Vacíos, se llenan solos con lo de la casa (reglas.js `vipSugerido`); ↺ vuelve a lo sugerido.
+		{ name: 'vipLanding.titular', label: 'Titular', cols: 6, when: vip, placeholder: 'Vacío = el título de la casa', porDefecto: (d) => vipSugerido(d).titular },
 		{ name: 'vipLanding.ctaTexto', label: 'Texto del botón', cols: 6, when: vip, placeholder: 'Vacío = «Agendar visita privada»' },
-		{ name: 'vipLanding.subtitular', label: 'Subtítulo (opcional)', type: 'textarea', rows: 2, when: vip, help: 'Si lo dejas vacío no sale: la página ya muestra los datos, la descripción y las amenidades.' },
+		{ name: 'vipLanding.subtitular', label: 'Subtítulo (opcional)', type: 'textarea', rows: 2, when: vip, porDefecto: (d) => vipSugerido(d).subtitular, help: 'Si lo dejas vacío no sale.' },
 		{ name: 'vipLanding.portada', label: 'Imagen de portada (opcional)', type: 'image', marca: true, when: vip, help: 'Si no eliges una, se usa la primera foto de la galería.' },
-		{ name: 'vipLanding.puntosClave', label: 'Puntos clave (opcional)', type: 'tags', when: vip, placeholder: 'Vista panorámica, acabados importados… (Enter para agregar)', help: 'Lo que más vende, en frases cortas. Lo que ya está en las amenidades no se repite aquí; si queda vacío, no sale.' },
+		{ name: 'vipLanding.puntosClave', label: 'Puntos clave (opcional)', type: 'tags', when: vip, porDefecto: (d) => vipSugerido(d).puntosClave, placeholder: 'Vista panorámica, acabados importados… (Enter para agregar)', help: 'Lo que más vende, en frases cortas. Lo que ya está en las amenidades no se repite aquí; si queda vacío, no sale.' },
 		// Mientras esté marcada se ve, aunque la casa deje de ser VIP: así se puede desmarcar (el precio sigue oculto).
 		{ name: 'vipLanding.ocultarPrecio', label: 'Ocultar precio ("Precio a consultar")', type: 'checkbox', when: (d) => vip(d) || Boolean(d.vipLanding?.ocultarPrecio && !esVacacional(d)) },
 
