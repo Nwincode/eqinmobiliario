@@ -185,8 +185,10 @@ export function zonasGuardadas(props = [], lugar = {}) {
 
 // Opciones del campo Zona según el municipio: arriba las del inventario (con cuántas casas), después las zonas de la
 // capital y los sectores del departamento de Guatemala. Lo guardado en esta casa siempre está.
-export function opcionesZona(lugar = {}, props = []) {
+// `soloInventario`: solo las que usan las casas de `props` (el buscador del sitio, con las publicadas: lugaresPublicados).
+export function opcionesZona(lugar = {}, props = [], { soloInventario = false } = {}) {
 	const usadas = zonasGuardadas(props, lugar);
+	if (soloInventario) return usadas.length ? [['En tu inventario', usadas.map(([z, n]) => ({ texto: z, nota: plural(n) }))]] : [];
 	const ya = new Set(usadas.map(([z]) => sinTildes(z)));
 	const actual = String(lugar.zona || '').trim();
 	const grupos = [];
@@ -195,6 +197,39 @@ export function opcionesZona(lugar = {}, props = []) {
 	const fijas = [...(esCapital(lugar) ? ZONAS_CAPITAL : []), ...(departamentoDe(lugar) === 'Guatemala' && lugar.ciudad ? SECTORES : [])].filter((z) => !ya.has(sinTildes(z)));
 	if (fijas.length) grupos.push([usadas.length ? 'Las demás' : '', fijas.map((z) => ({ texto: z }))]);
 	return grupos;
+}
+
+// Dónde está una casa para el buscador del sitio: { departamento, municipio, zona }, con el municipio de la tabla
+// («Ciudad de Guatemala» → Guatemala) y el departamento de departamentoDe. La tarjeta (scripts/lib/templates.mjs
+// propertyCard) y la lista de lugares (lugaresPublicados) usan esta misma, así siempre coinciden.
+export function lugarBuscador(p = {}) {
+	const departamento = departamentoDe(p);
+	const m = municipioDe(p.ciudad, departamento);
+	// Un municipio que no es de ese departamento (o que no está en la tabla) no se sabe cuál es: queda solo el departamento.
+	return { departamento, municipio: m && m.departamento === departamento ? m.municipio : '', zona: String(p.zona || '').trim() };
+}
+
+// Los lugares de las casas publicadas, para el buscador del sitio: { departamento: { municipio: [zonas] } }, solo los que
+// tienen casas (no los 340 municipios). Zonas: solo las que usan sus casas (opcionesZona con `soloInventario`); fuera
+// de la capital, solo con 2 o más (con una sola, elegir zona no cambia nada). La zona que es el mismo municipio (la que
+// pone unificarZonas a una casa sin aldea) no es una zona.
+export function lugaresPublicados(props = []) {
+	const arbol = {};
+	for (const p of props) {
+		const l = lugarBuscador(p);
+		if (!l.departamento) continue;
+		arbol[l.departamento] ||= {};
+		if (l.municipio) arbol[l.departamento][l.municipio] = [];
+	}
+	const orden = (a, b) => a.localeCompare(b, 'es', { numeric: true });
+	return Object.fromEntries(Object.keys(arbol).sort(orden).map((dep) => [dep, Object.fromEntries(Object.keys(arbol[dep]).sort(orden).map((mun) => {
+		const lugar = { ciudad: mun, departamento: dep };
+		// Con el municipio de la tabla: «antigua» escrito a mano es Antigua Guatemala.
+		const suyas = props.filter((p) => { const l = lugarBuscador(p); return l.departamento === dep && l.municipio === mun; }).map((p) => ({ ...p, ...lugar }));
+		const zonas = opcionesZona(lugar, suyas, { soloInventario: true }).flatMap(([, ops]) => ops.map((o) => o.texto))
+			.filter((z) => sinTildes(z) !== sinTildes(mun)).sort(orden);
+		return [mun, esCapital(lugar) || zonas.length > 1 ? zonas : []];
+	}))]));
 }
 
 // La zona es obligatoria donde el municipio se divide en zonas (la capital, Mixco y Villa Nueva); en otro municipio, la

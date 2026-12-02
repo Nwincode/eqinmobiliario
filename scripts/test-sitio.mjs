@@ -131,7 +131,9 @@ test('poco contenido: zona con 1 propiedad existe sin indexar; con 3 o más se i
 
 test('zona × tipo × operación cuelga de la página de tipo, con migas y canonical', () => {
 	const h = de('/casas-en-venta/zona-16/');
-	assert.match(h, /<h1 class="heading">Casas en venta en Zona 16<\/h1>/);
+	// Con buscador, el h1 va en la barra del listado (en computadora no hay portada; en el celular la portada solo lo muestra).
+	assert.match(h, /<h1 class="listado-titulo">Casas en venta en Zona 16<\/h1>/);
+	assert.match(h, /<p class="heading" aria-hidden="true">Casas en venta en Zona 16<\/p>/);
 	assert.match(h, /href="\/casas-en-venta\/"/);
 	assert.ok(sitemap.has('/casas-en-venta/zona-16/'));
 	// Apartamentos en venta en zona 10 sería igual a «venta en zona 10»: no se genera.
@@ -264,7 +266,29 @@ test('precios de las tarjetas en US$ (un tipo de cambio): Q 970,000 queda debajo
 	const precios = [...h.matchAll(/class="property-item"[^>]*data-precio="(\d+)"/g)].map((m) => Number(m[1]));
 	assert.ok(precios.includes(Math.round(970000 / TIPO_CAMBIO)), 'la casa de Q 970,000 no está en US$');
 	assert.ok(!precios.includes(970000) && !precios.includes(2500000), 'quedan precios en quetzales');
-	assert.match(h, /Precio mínimo \(US\$\)<\/label>/);
+	// El buscador: precio con su moneda (US$ o Q) dentro del campo y el tipo de cambio dicho una vez.
+	assert.match(h, /<select class="moneda-prefijo" name="moneda-min"/);
+	assert.match(h, /1 US\$ = Q 7\.70/);
+});
+
+test('buscador del listado: datos de cada tarjeta, solo los lugares con casas, canonical sin la búsqueda', () => {
+	for (const u of ['/propiedades/', '/en/properties/']) {
+		const h = de(u);
+		assert.match(h, /id="busqueda-simple"/);
+		assert.match(h, /id="listing-filters"/);
+		assert.equal((h.match(/<h1\b/g) || []).length, 1, `${u}: un solo h1`);
+		assert.doesNotMatch(/<link rel="canonical" href="([^"]*)"/.exec(h)[1], /\?/);
+		const datos = JSON.parse(/<script type="application\/json" id="buscador-datos">([^<]*)<\/script>/.exec(h)[1]);
+		// Solo los departamentos con casas (no los 22) y en la capital solo las zonas que usan.
+		assert.ok(Object.keys(datos.lugares).length < 5, Object.keys(datos.lugares).join());
+		assert.ok(!datos.lugares.Guatemala.Guatemala.includes('Zona 2'));
+		assert.ok(datos.lugares.Guatemala.Guatemala.includes('Zona 16'));
+		const tarjeta = /class="property-item"[^>]*data-departamento="Guatemala" data-ciudad="Guatemala"[^>]*data-amenidades="([^"]*)"/.exec(h);
+		assert.ok(tarjeta, `${u}: la tarjeta no lleva su lugar ni sus amenidades`);
+		assert.match(tarjeta[1], /garita-de-seguridad/, 'las amenidades van por su clave común, también en inglés');
+	}
+	// La portada y «similares» no cargan lo que solo usa el buscador.
+	assert.doesNotMatch(de('/'), /data-departamento=/);
 });
 
 test('«Más recientes» (el orden de los listados y de la portada): destacadas primero y después la más nueva, no por título', () => {

@@ -279,28 +279,7 @@
 	display: none;
 }
 
-/* Listado con filtros */
-.listing-filters {
-	background: var(--eq-white);
-	padding: 20px;
-	border-radius: var(--eq-radius);
-	box-shadow: 0 10px 30px -20px color-mix(in srgb, var(--eq-dark) 30%, transparent);
-	margin-top: -80px;
-	position: relative;
-	z-index: 3;
-}
-.listing-filters .form-control,
-.listing-filters .form-select {
-	height: var(--eq-btn-height);
-}
-.listing-filters .form-label {
-	float: none;
-	text-align: left;
-	font-size: 12px;
-	font-weight: 600;
-	color: var(--eq-ink);
-	margin-bottom: .25rem;
-}
+/* Pastillas (chips): opciones que se tocan con el dedo y filtros puestos. 44 px de alto. */
 .chips {
 	display: flex;
 	flex-wrap: wrap;
@@ -311,7 +290,8 @@
 	opacity: 0;
 }
 .chips label > span,
-.chips a {
+.chips a,
+.chips button {
 	display: inline-flex;
 	align-items: center;
 	min-height: 44px;
@@ -321,10 +301,23 @@
 	font-size: 14px;
 	cursor: pointer;
 }
+.chips label > span { min-width: 44px; justify-content: center; }
 .chips a {
 	color: var(--eq-dark);
 	text-decoration: none;
 }
+.chips button {
+	background: var(--eq-white);
+	color: var(--eq-dark);
+	font: inherit;
+	font-size: 14px;
+}
+/* En el buscador (sus pastillas y los filtros puestos): 12 px de lado (así «Todas 1+ … 4+» cabe en una línea de
+   390 px) y el ícono a 16 px y a 4 px de su texto. Las demás pastillas del sitio siguen con 16 px. */
+.buscador .chips label > span,
+.chips-activos button { gap: 4px; padding: 0 12px; }
+.buscador .chips .eq-ic,
+.chips-activos .eq-ic { font-size: 16px; }
 .chips a:hover {
 	border-color: var(--eq-primary);
 	color: var(--eq-primary);
@@ -338,6 +331,9 @@
 	outline: 2px solid var(--eq-focus);
 	outline-offset: 2px;
 }
+
+/* Listado con buscador (scripts/lib/templates.mjs buscadorListado, js/site.js): búsqueda sencilla siempre arriba de los
+   resultados y «Búsqueda avanzada»: hoja abajo en el celular, panel de 400 px a la derecha en computadora. */
 .filtros-cabeza,
 .filtros-pie,
 .listing-barra {
@@ -371,6 +367,210 @@
 	opacity: 0;
 	cursor: pointer;
 }
+.listado { display: flex; flex-direction: column; }
+
+/* El formulario: una columna de grupos. Etiqueta a 4 px de su control; 8 px entre controles; 16 px entre grupos. */
+.listing-filters {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	background: var(--eq-white);
+}
+.listing-filters .form-control,
+.listing-filters .form-select {
+	height: var(--eq-btn-height);
+}
+.buscador fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.buscador .form-label {
+	display: block;
+	float: none;
+	width: auto;
+	padding: 0;
+	margin: 0 0 4px;
+	text-align: left;
+	font-size: 12px;
+	line-height: 16px;
+	font-weight: 600;
+	color: var(--eq-ink);
+}
+.filtro-pila { display: flex; flex-direction: column; gap: 8px; }
+.filtro-par {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+.filtro-par[hidden] { display: none; }
+.filtro-par.uno { grid-template-columns: 1fr; }
+.filtro-par .form-control { font-variant-numeric: tabular-nums; }
+.buscador .form-select { text-overflow: ellipsis; }
+
+/* Precio: la moneda es un prefijo dentro del campo (toque de 44 px), no una fila aparte. */
+.campo-moneda { position: relative; }
+.campo-moneda .moneda-prefijo {
+	position: absolute;
+	inset: 2px auto 2px 2px;
+	width: 64px;
+	padding: 0 0 0 12px;
+	appearance: none;
+	border: 0;
+	border-right: 1px solid var(--eq-line);
+	border-radius: var(--eq-radius) 0 0 var(--eq-radius);
+	background: none;
+	color: var(--eq-ink);
+	font: inherit;
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+}
+.campo-moneda .form-control { padding-left: 76px; }
+/* La flecha del prefijo: dice que la moneda se cambia ahí. Dibujo en máscara, color del tema. */
+.campo-moneda::after {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: 48px;
+	width: 8px;
+	height: 8px;
+	margin-top: -4px;
+	background: var(--eq-ink);
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M0 2h8L4 7z'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M0 2h8L4 7z'/%3E%3C/svg%3E") center / contain no-repeat;
+	pointer-events: none;
+}
+.filtro-nota {
+	margin: 4px 0 0;
+	font-size: 12px;
+	line-height: 16px;
+	color: var(--eq-ink);
+	font-variant-numeric: tabular-nums;
+}
+
+/* Mínimos con ícono: cama, baño, carro. Una línea de 390 px y de la columna de 352 px. */
+.filtro-min {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.filtro-min > .eq-ic {
+	flex: 0 0 24px;
+	font-size: 20px;
+	line-height: 20px;
+	text-align: center;
+	color: var(--eq-ink);
+}
+.filtro-min .chips { flex-wrap: nowrap; gap: 4px; }
+.filtro-min .chips label > span { font-variant-numeric: tabular-nums; }
+
+/* «Más filtros (N)»: la fila plegable de siempre (como «Anteriores (N)»). */
+.filtro-mas { border-top: 1px solid var(--eq-line); }
+.filtro-mas > summary {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-height: 44px;
+	cursor: pointer;
+	list-style: none;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--eq-primary);
+}
+.filtro-mas > summary::-webkit-details-marker { display: none; }
+.filtro-mas > summary:focus-visible { outline: 2px solid var(--eq-focus); outline-offset: 2px; }
+.filtro-chev { margin-left: auto; flex: none; transition: transform .15s ease; }
+.filtro-mas[open] > summary .filtro-chev { transform: rotate(180deg); }
+.filtro-mas-cuerpo { display: flex; flex-direction: column; gap: 16px; padding: 4px 0 8px; }
+.chips-resto { display: contents; }
+.chips-resto[hidden] { display: none; }
+.chips .chips-ver { min-height: 44px; padding: 0 8px; border: 0; background: none; font-size: 14px; }
+
+/* Botón «Búsqueda avanzada» con cuántos filtros hay puestos: ícono en celular; ícono y texto en computadora. */
+.btn-avanzada { position: relative; }
+.btn-avanzada .btn-texto { display: none; }
+.filtros-num {
+	position: absolute;
+	top: -8px;
+	right: -8px;
+	min-width: 20px;
+	height: 20px;
+	padding: 0 4px;
+	border-radius: 10px;
+	background: var(--eq-primary);
+	color: var(--eq-white);
+	font-size: 12px;
+	line-height: 20px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+.filtros-num[hidden] { display: none; }
+
+/* Filtros puestos sobre los resultados: cada uno se quita con su X. */
+.chips-activos { margin: -12px 0 16px; }
+.chips-activos:empty { display: none; }
+.chips-activos button { border-color: var(--eq-primary); color: var(--eq-primary); font-variant-numeric: tabular-nums; }
+.chips-activos button .icon-close { font-size: 12px; margin-left: 4px; }
+.chips-activos .btn-link { min-height: 44px; padding: 0 8px; border: 0; background: none; font-size: 14px; }
+
+/* Búsqueda sencilla (siempre a la vista): dos filas en el celular, una en computadora. */
+.busqueda-simple { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.bs-fila { display: flex; gap: 8px; min-width: 0; }
+.bs-fila2 { display: grid; grid-template-columns: minmax(0, 118px) minmax(0, 1fr) minmax(0, 136px); gap: 8px; }
+.busqueda-simple .form-control,
+.busqueda-simple .form-select { height: var(--eq-btn-height); min-width: 0; }
+.busqueda-simple .form-select { text-overflow: ellipsis; padding-left: 12px; padding-right: 24px; background-position: right 6px center; }
+.busqueda-simple .campo-moneda .moneda-prefijo { width: 56px; padding-left: 8px; }
+.busqueda-simple .campo-moneda::after { left: 40px; }
+.busqueda-simple .campo-moneda .form-control { padding-left: 64px; padding-right: 8px; }
+.bs-buscar { flex: none; }
+/* Lugar con sugerencias: departamento, municipio o zona, con cuántas hay. */
+.bs-lugar { position: relative; flex: 1 1 auto; min-width: 0; }
+.bs-lugar .form-control { padding-left: 40px; }
+.bs-lugar > .icon-map-marker { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--eq-ink); font-size: 16px; pointer-events: none; }
+.bs-sugerencias {
+	position: absolute;
+	z-index: 20;
+	top: calc(100% + 4px);
+	left: 0;
+	right: 0;
+	margin: 0;
+	padding: 4px 0;
+	list-style: none;
+	background: var(--eq-white);
+	border: 1px solid var(--eq-line);
+	border-radius: var(--eq-radius);
+	box-shadow: var(--adm-shadow);
+}
+.bs-sugerencias[hidden] { display: none; }
+.bs-sugerencias li {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 44px;
+	padding: 4px 12px;
+	cursor: pointer;
+	font-size: 14px;
+	line-height: 20px;
+}
+.bs-sugerencias li[aria-selected="true"],
+.bs-sugerencias li:hover { background: var(--eq-primary-soft); }
+.bs-sugerencias .eq-ic { flex: 0 0 16px; color: var(--eq-ink); }
+.bs-sug-nombre { font-weight: 600; color: var(--eq-dark); white-space: nowrap; }
+.bs-sug-donde { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; color: var(--eq-ink); }
+.bs-sug-n { margin-left: auto; font-size: 12px; color: var(--eq-ink); font-variant-numeric: tabular-nums; }
+.bs-sug-cero .bs-sug-nombre { font-weight: 400; color: var(--eq-ink); }
+
+/* La hoja de «Búsqueda avanzada»: cabeza y pie fijos mientras baja. */
+.buscador .filtros-cabeza {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	margin: 0 -12px;
+	padding: 8px 12px;
+	background: var(--eq-white);
+	border-bottom: 1px solid var(--eq-line);
+}
+.filtros-titulo { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; color: var(--eq-dark); }
+.buscador .filtros-pie { margin: 0 -12px; padding: 12px; position: sticky; bottom: 0; background: var(--eq-white); border-top: 1px solid var(--eq-line); }
+
 @media (max-width: 767.98px) {
 	/* Portada corta: solo el título, para llegar rápido a las propiedades. */
 	body[data-listing] .hero.page-inner,
@@ -394,7 +594,21 @@
 	.listing-barra {
 		margin-bottom: 12px;
 	}
-	/* Filtros en panel inferior */
+	/* En el celular el título se ve en la portada; el h1 sigue en la barra para Google y los lectores de pantalla. */
+	.listado-titulo {
+		position: absolute !important;
+		width: 1px !important;
+		height: 1px !important;
+		padding: 0 !important;
+		margin: -1px !important;
+		overflow: hidden !important;
+		clip: rect(0, 0, 0, 0) !important;
+		white-space: nowrap !important;
+		border: 0 !important;
+	}
+	.busqueda-simple { order: -1; }
+	.chips-activos { margin: 0 0 12px; }
+	/* Búsqueda avanzada en hoja inferior */
 	.listing-filters {
 		position: fixed;
 		inset: auto 0 0;
@@ -402,7 +616,7 @@
 		margin: 0;
 		max-height: 88vh;
 		overflow-y: auto;
-		padding: 8px 12px 0;
+		padding: 0 12px;
 		border-radius: 16px 16px 0 0;
 		transform: translateY(100%);
 		visibility: hidden;
@@ -413,16 +627,51 @@
 		visibility: visible;
 		box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--eq-dark) 55%, transparent);
 	}
-	.filtros-pie {
-		position: sticky;
-		bottom: 0;
-		background: var(--eq-white);
-		padding-block: 12px;
-		border-top: 1px solid var(--eq-line);
-	}
 	.filtros-pie .btn-primary {
 		flex-grow: 1;
 	}
+}
+
+@media (min-width: 768px) {
+	/* Sin portada: el título va en la barra del listado. */
+	body[data-buscador] .hero.page-inner { display: none; }
+	body[data-buscador] .hero.page-inner + .section { padding-top: 112px; }
+	.listing-filters {
+		position: fixed;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 1050;
+		width: 400px;
+		margin: 0;
+		padding: 0 24px;
+		overflow-y: auto;
+		transform: translateX(100%);
+		visibility: hidden;
+		transition: transform .25s, visibility .25s;
+	}
+	.listing-filters.abierto {
+		transform: none;
+		visibility: visible;
+		box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--eq-dark) 55%, transparent);
+	}
+	.buscador .filtros-cabeza,
+	.buscador .filtros-pie { margin: 0 -24px; padding-left: 24px; padding-right: 24px; }
+	.buscador .filtros-pie { display: flex; margin-top: auto; }
+	/* Búsqueda sencilla en una fila. */
+	.busqueda-simple { flex-direction: row; margin-bottom: 24px; }
+	.bs-fila, .bs-fila2 { display: contents; }
+	.bs-lugar { flex: 1 1 auto; }
+	.bs-fila2 > * { flex: 0 0 168px; }
+	.bs-fila2 > .campo-moneda { flex-basis: 208px; }
+	.bs-buscar { order: 9; }
+	/* botones.css (después de este) fija el ancho de .btn-ico: aquí, con más peso, el botón lleva su texto. */
+	.listing-barra .btn-avanzada { width: auto; padding: 0 16px; white-space: nowrap; }
+	.btn-avanzada .btn-texto { display: inline; }
+	/* Título compacto en la misma línea que el número y los botones. */
+	.listing-barra { gap: 12px; }
+	.listado-titulo { margin: 0; font-size: 28px; line-height: 32px; font-weight: 700; color: var(--eq-dark); }
+	.listing-barra .listado-titulo + p { color: var(--eq-ink); font-variant-numeric: tabular-nums; }
 }
 .custom-pagination a {
 	cursor: pointer;
@@ -727,12 +976,6 @@ body {
 }
 
 /* Búsqueda inteligente */
-.ia-search {
-	border-bottom: 1px solid #eee;
-	padding-bottom: 14px;
-	margin-bottom: 6px;
-}
-
 .content-note {
 	border-left: 3px solid var(--eq-primary);
 	background: var(--eq-primary-soft);

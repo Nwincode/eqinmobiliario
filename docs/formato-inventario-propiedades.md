@@ -46,6 +46,7 @@ importador también la descarga («Plantilla»).
 | habitaciones · banos · parqueos | no | números (medio baño = `0.5`) |
 | m2_construccion · m2_terreno | no | números en m² (varas² × 0.6987) |
 | niveles · anio_construccion · mantenimiento | no | números; mantenimiento al mes, en la moneda del precio |
+| condicion · fecha_entrega | no (solo venta) | `nueva` · `usada` · `preventa`; en preventa, el mes de entrega: `2027-03` |
 | amenidades | no | separadas por `;` ej. `Piscina; Garita de seguridad; Jardín` |
 | descripcion | sí | 2–5 párrafos en español; se traduce sola al inglés |
 | video | no | enlace de YouTube o Vimeo |

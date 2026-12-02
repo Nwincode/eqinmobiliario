@@ -5,7 +5,7 @@ import './simulado/activar.mjs';
 import assert from 'node:assert/strict';
 import { S, limpiar, poner, leer, hijos } from './simulado/base.mjs';
 
-const { fotoCasa, fotoPropietario, fotoPermisos, igual, renglon, diferencias } = await import('../admin/js/bitacora.js');
+const { fotoCasa, fotoPropietario, fotoPermisos, fotoCobro, igual, renglon, diferencias } = await import('../admin/js/bitacora.js');
 const { anotarEnTx } = await import('../netlify/lib/bitacora.mjs');
 const { transaccion } = await import('../netlify/lib/firestore-escritura.mjs');
 const { avisarCambiosDePago } = await import('../netlify/lib/avisos-pago.mjs');
@@ -33,6 +33,9 @@ await t('renglón: null sin cambio; «avisado» solo si cambian los datos de pag
 	const r = renglon({ tipo: 'propietario', objeto: 'p1', antes: fotoPropietario({ datosPago: 'A' }), despues: fotoPropietario({ datosPago: 'B' }) });
 	assert.equal(r.avisado, false);
 	assert.ok(!('avisado' in renglon({ tipo: 'propietario', objeto: 'p1', antes: fotoPropietario({}), despues: fotoPropietario({ permisos: { precios: false } }) })));
+	// La cuenta de la empresa para las comisiones: con aviso al equipo, como los datos de pago de un socio.
+	assert.equal(renglon({ tipo: 'cobro', objeto: 'cobro', antes: fotoCobro({}), despues: fotoCobro({ datosPago: 'Banco' }) }).avisado, false);
+	assert.equal(renglon({ tipo: 'cobro', objeto: 'cobro', antes: fotoCobro({ datosPago: 'A', pago: {} }), despues: fotoCobro({ datosPago: 'A' }) }), null);
 	assert.ok(!('casa' in r));
 });
 

@@ -42,6 +42,7 @@ const SAFELIST = {
 		/^arrow-collapse$/, /^site-nav-wrap$/, /^copied$/, /^fade$/, /^is-wide$/, /^text-(success|danger)$/,
 		/^sticky/, /^dropdown/, /^has-children$/, /^icofont-close$/, /^is-invalid$/, /^invalid-feedback$/, /^d-block$/, /^eq-aviso-breve$/, /^eq-compartir/, /^btn-success$/, /^sin-barra-ficha$/,
 		/^btn-(link|sm|outline-primary)$/, /^p-0$/, /^align-baseline$/, /^ms-2$/, // botones que arman js/site.js y js/reserva-chat.js
+		/^bs-sug/, /^icon-(map-marker|home|globe|close|bed|bath|car)$/, // sugerencias y filtros puestos del buscador (js/site.js)
 		/^renta-d-/, // calc-renta-ui.js arma estas clases con «renta-d-» + tipo de fila
 		/^vac-/, // js/vacacional.js arma el calendario y el desglose
 		/^hilo-/, /^icon-(calendar-plus-o|check-circle|money|ban|lock|reply|exclamation-circle|camera|info-circle)$/], // el hilo del chat (admin/js/hilo.js) arma sus piezas y sus íconos
@@ -52,7 +53,7 @@ const SAFELIST = {
 
 // Los formatos de admin/js/formato.js que usa js/site.js, como window.EQFormato: la misma regla que el panel y
 // el generador (correo válido, precio de una propiedad, US$ para comparar precios), sin una segunda copia.
-export const FORMATO_NAVEGADOR = ['correoValido', 'sugerenciaCorreo', 'telefonoValido', 'unirTelefono', 'montoPrecio', 'dineroCorto', 'enUSD', 'rangoDias', 'diaLargo', 'diaDeChat', 'horaChat'];
+export const FORMATO_NAVEGADOR = ['correoValido', 'sugerenciaCorreo', 'telefonoValido', 'unirTelefono', 'montoPrecio', 'dineroCorto', 'enUSD', 'miles', 'rangoDias', 'diaLargo', 'diaDeChat', 'horaChat'];
 // Un módulo del panel como variable global del navegador (`globalName`), con solo lo que se exporta aquí.
 async function paraElNavegador(root, modulo, nombres, globalName) {
 	const r = await build({
@@ -62,6 +63,10 @@ async function paraElNavegador(root, modulo, nombres, globalName) {
 	return r.outputFiles[0].text;
 }
 const formatoParaElNavegador = (root) => paraElNavegador(root, './admin/js/formato.js', FORMATO_NAVEGADOR, 'EQFormato');
+// El buscador de los listados (admin/js/buscador.js: estado, dirección, qué casas pasan, sugerencias de lugar) como
+// window.EQBuscador: la misma pieza que prueba scripts/test-buscador.mjs.
+const buscadorParaElNavegador = (root) => paraElNavegador(root, './admin/js/buscador.js',
+	['vacio', 'numero', 'areaDeTipo', 'cambiarMoneda', 'pasa', 'conCambio', 'contar', 'hayLugar', 'zonasDe', 'lugarNombre', 'lugarCorto', 'sugerir', 'activos', 'estadoDeUrl', 'urlDeEstado', 'pideOtraPagina'], 'EQBuscador');
 // La foto del comprobante que el huésped adjunta en el chat sale como las del panel (girada, reducida, WebP):
 // admin/js/imagen.js como window.EQImagen, solo en el paquete de renta vacacional (js/reserva-chat.js).
 const imagenParaElNavegador = (root) => paraElNavegador(root, './admin/js/imagen.js', ['procesarImagen'], 'EQImagen');
@@ -141,7 +146,7 @@ export async function buildAssets({ root, dist }) {
 	});
 	const minCss = (await transform(await fuenteIconos(root, purged.css), { loader: 'css', minify: true })).code;
 
-	const js = [await formatoParaElNavegador(root), ...(await Promise.all(JS_FILES.map((f) => readFile(path.join(root, f), 'utf8'))))].join(';\n');
+	const js = [await formatoParaElNavegador(root), await buscadorParaElNavegador(root), ...(await Promise.all(JS_FILES.map((f) => readFile(path.join(root, f), 'utf8'))))].join(';\n');
 	const minJs = (await transform(js, { loader: 'js', minify: true, target: 'es2017' })).code;
 
 	const rentaJs = (await Promise.all(RENTA_FILES.map((f) => readFile(path.join(root, f), 'utf8')))).join(';\n');

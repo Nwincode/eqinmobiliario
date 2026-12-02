@@ -49,6 +49,9 @@ export function textoPago(p) {
 	].join('\n');
 }
 
+// El texto en una línea, con «·» entre renglones (correos y el aviso «Deposita en» de Solicitudes).
+export const pagoEnLinea = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean).join(' · ');
+
 // Lo que se guarda en la ficha según lo que se escribió: { pago, datosPago } o { error }.
 //  - partes completas: las partes y su texto;
 //  - partes vacías: si la ficha tenía partes, se borran (y el texto); si no, el texto de antes queda como está.
@@ -58,4 +61,27 @@ export function pagoPorGuardar(partes, { pagoAntes = null, textoAntes = '' } = {
 	if (error) return { error };
 	const pago = limpiarPago(partes);
 	return { pago, datosPago: textoPago(pago) };
+}
+
+// Campos de la cuenta para un formulario del panel (admin/js/form.js): la ficha del socio (views/propietarios.js, solo el
+// administrador) y la cuenta de la empresa para las comisiones (admin/js/cuenta-cobro.js, sin título ni nota). Sin «Otro»:
+// Banco | Tipo | Moneda y abajo Número | A nombre de. Con «Otro»: Banco | Nombre del banco y abajo los cuatro. Unos de
+// antes en texto libre se ven en una nota hasta que se llenen los campos (al guardar sin llenarlos, quedan como están).
+export function camposPago(conNoche) {
+	const otro = (d) => d.pago?.banco === 'Otro';
+	const conPago = (d) => conNoche(d);
+	return [
+		{ type: 'section', label: 'Datos de pago', when: conPago, help: 'El cliente los recibe en el chat al confirmar. Cada cambio queda anotado y le llega al equipo por correo.' },
+		{ type: 'custom', when: (d) => conPago(d) && !d.pago?.banco && Boolean(String(d.datosPago || '').trim()), update: (el, d) => {
+			el.className = 'alert alert-info small mb-0';
+			el.style.whiteSpace = 'pre-line';
+			el.textContent = `Datos de antes, en texto libre:\n${d.datosPago}\nSiguen así hasta que llenes los campos.`;
+		} },
+		{ name: 'pago.banco', label: 'Banco', type: 'select', options: [['', 'Elige el banco'], ...BANCOS.map((b) => [b, b])], cols: 6, colsCelular: 12, when: conPago },
+		{ name: 'pago.bancoOtro', label: 'Nombre del banco', maxlength: 60, cols: 6, when: (d) => conPago(d) && otro(d) },
+		{ name: 'pago.tipoCuenta', label: 'Tipo de cuenta', type: 'select', options: TIPOS_CUENTA, default: 'Monetaria', cols: (d) => (otro(d) ? 2 : 3), when: conPago },
+		{ name: 'pago.moneda', label: 'Moneda', type: 'select', options: MONEDAS_CUENTA, default: 'GTQ', cols: (d) => (otro(d) ? 2 : 3), when: conPago },
+		{ name: 'pago.cuenta', label: 'Número de cuenta', maxlength: 40, cols: (d) => (otro(d) ? 3 : 6), colsCelular: 12, placeholder: '123-456789-0', when: conPago },
+		{ name: 'pago.titular', label: 'A nombre de', maxlength: 120, cols: (d) => (otro(d) ? 5 : 6), when: conPago }
+	];
 }

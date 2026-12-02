@@ -40,6 +40,21 @@ t('Municipio del CSV: con el nombre de la tabla y su departamento; uno repetido 
 	assert.deepEqual([fila('San José').ciudad, fila('San José').departamento], ['San José', undefined]);
 	assert.deepEqual([fila('Narnia').ciudad, fila('Narnia').departamento], ['Narnia', undefined]);
 });
+t('Condición y fecha de entrega del CSV: nueva/usada/preventa (con sinónimos) y el mes en varias formas', () => {
+	const fila = (condicion, fecha_entrega = '') => filaAPropiedad({ titulo: 'Casa de prueba', operacion: 'venta', condicion, fecha_entrega }, { opciones, duenos });
+	assert.equal(fila('Preventa').datos.condicion, 'preventa');
+	assert.equal(fila('usado').datos.condicion, 'usada');
+	assert.equal(fila('A estrenar').datos.condicion, 'nueva');
+	assert.match(fila('remodelada').errores.join(), /Condición no válida/);
+	for (const f of ['2027-03', '03/2027', '3-2027', 'mar 2027', 'Marzo de 2027']) assert.equal(fila('preventa', f).datos.entrega, '2027-03', f);
+	assert.match(fila('preventa', 'pronto').errores.join(), /Fecha de entrega no válida/);
+	// El mismo rango de la ficha y de la casa nueva del socio (estados.js entregaValida): del año pasado a 10 adelante.
+	const anio = new Date().getFullYear();
+	assert.equal(fila('preventa', `${anio - 1}-12`).datos.entrega, `${anio - 1}-12`);
+	assert.match(fila('preventa', `${anio - 2}-12`).errores.join(), /Fecha de entrega no válida/);
+	assert.match(fila('preventa', `${anio + 11}-01`).errores.join(), /Fecha de entrega no válida/);
+	assert.equal(fila('').datos.condicion, undefined);
+});
 t('Guardada desde Excel en español (punto y coma, acentos en Windows-1252): se lee igual', () => {
 	const excel = PLANTILLA.replace('Casa frente al lago', 'Casa frente al lago Atitlán').split('\n')
 		.map((l) => l.split(',').map((c) => (c.includes(';') ? `"${c}"` : c)).join(';')).join('\r\n'); // como lo guarda Excel
