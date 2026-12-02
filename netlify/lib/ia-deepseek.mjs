@@ -33,21 +33,26 @@ export function respuestaDeDeepSeek(r) {
 
 export function clienteDeepSeek(llave = () => process.env.DEEPSEEK_API_KEY, pedir = fetch) {
 	const create = async (params, { timeout = 25_000 } = {}) => {
-		let r;
+		// El plazo vale para todo: DeepSeek puede mandar el 200 y tardar en el cuerpo. Un cuerpo que no es JSON es un error
+		// de la API (502), no del servidor.
+		const plazo = AbortSignal.timeout(timeout);
+		const fallo = (err) => {
+			if (err instanceof Anthropic.APIError) return err;
+			if (err?.name === 'TimeoutError' || err?.name === 'AbortError' || plazo.aborted) return new Anthropic.APIConnectionTimeoutError();
+			if (err instanceof SyntaxError) return new Anthropic.APIError(502, undefined, 'DeepSeek: respuesta que no es JSON', undefined);
+			return new Anthropic.APIConnectionError({ message: 'DeepSeek no respondió.', cause: err });
+		};
 		try {
-			r = await pedir(URL_DEEPSEEK, {
-				method: 'POST', signal: AbortSignal.timeout(timeout),
+			const r = await pedir(URL_DEEPSEEK, {
+				method: 'POST', signal: plazo,
 				headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${llave()}` },
 				body: JSON.stringify(pedidoDeepSeek(params))
 			});
-		} catch (err) {
-			if (err?.name === 'TimeoutError' || err?.name === 'AbortError') throw new Anthropic.APIConnectionTimeoutError();
-			throw new Anthropic.APIConnectionError({ message: 'DeepSeek no respondió.', cause: err });
-		}
-		if (r.status === 429) throw new Anthropic.RateLimitError(429, undefined, 'DeepSeek: límite', undefined);
-		if (r.status === 401 || r.status === 403) throw new Anthropic.AuthenticationError(r.status, undefined, 'DeepSeek: llave', undefined);
-		if (!r.ok) throw new Anthropic.APIError(r.status, undefined, `DeepSeek: ${r.status}`, undefined);
-		return respuestaDeDeepSeek(await r.json());
+			if (r.status === 429) throw new Anthropic.RateLimitError(429, undefined, 'DeepSeek: límite', undefined);
+			if (r.status === 401) throw new Anthropic.AuthenticationError(401, undefined, 'DeepSeek: llave', undefined);
+			if (!r.ok) throw new Anthropic.APIError(r.status, undefined, `DeepSeek: ${r.status}`, undefined);
+			return respuestaDeDeepSeek(await r.json());
+		} catch (err) { throw fallo(err); }
 	};
 	return { beta: { messages: { create } } };
 }

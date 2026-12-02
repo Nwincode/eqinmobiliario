@@ -14,8 +14,8 @@ export const iaConfigurada = () => Boolean(process.env.ANTHROPIC_API_KEY);
 //   para elegir de una lista; se enciende solo si pasa npm run test:ia-frase con la IA de verdad (si no llega al 90 %,
 //   se vuelve a MODEL). Haiku 5.5 no acepta `fallbacks` (buscar-frase.mjs conRespaldo los quita).
 // Se lee al cargar la función: un cambio de variable en Netlify vale desde la próxima publicación.
-export const PROVEEDOR_FRASE = process.env.IA_PROVEEDOR === 'deepseek' ? 'deepseek' : 'anthropic';
-export const MODEL_FRASE = PROVEEDOR_FRASE === 'deepseek' ? process.env.IA_MODELO_DEEPSEEK || 'deepseek-chat' : 'claude-haiku-5-5';
+export const PROVEEDOR_FRASE = String(process.env.IA_PROVEEDOR || '').trim().toLowerCase() === 'deepseek' ? 'deepseek' : 'anthropic';
+export const MODEL_FRASE = PROVEEDOR_FRASE === 'deepseek' ? String(process.env.IA_MODELO_DEEPSEEK || '').trim() || 'deepseek-chat' : 'claude-haiku-5-5';
 export const clientFrase = PROVEEDOR_FRASE === 'deepseek' ? clienteDeepSeek() : client;
 export const iaFraseConfigurada = () => Boolean(PROVEEDOR_FRASE === 'deepseek' ? process.env.DEEPSEEK_API_KEY : process.env.ANTHROPIC_API_KEY);
 export { Anthropic };

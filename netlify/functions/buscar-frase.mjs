@@ -101,7 +101,8 @@ export default async (req, context) => {
 	} catch (err) {
 		if (err instanceof Anthropic.APIConnectionTimeoutError) return json(504, ERROR);
 		if (err instanceof Anthropic.RateLimitError) return json(429, ERROR);
-		if (err instanceof Anthropic.APIError) return json(502, ERROR);
+		// Llave mala, saldo agotado o modelo que ya no existe: que quede en el registro de Netlify (sin el texto de la IA).
+		if (err instanceof Anthropic.APIError) { console.error(`Buscar frase (IA ${MODEL_FRASE}):`, err.status || '', err.constructor.name); return json(502, ERROR); }
 		console.error('Buscar frase:', err);
 		return json(500, ERROR);
 	}

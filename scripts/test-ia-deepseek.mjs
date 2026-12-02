@@ -42,13 +42,20 @@ await t('cliente: a la URL de DeepSeek con la llave; lo que responda pasa por sa
 	assert.equal(sanear(JSON.parse(otro.content[0].text), lista), null);
 });
 
-await t('errores con las clases de Anthropic: plazo → timeout, 429 → límite, 401 → llave, 500 → APIError', async () => {
+await t('errores con las clases de Anthropic: plazo (también en el cuerpo) → timeout, cuerpo no JSON → 502, 429 → límite, 401 → llave, 500 → APIError', async () => {
 	const con = (fn) => clienteDeepSeek(() => 'x', fn).beta.messages.create(params, { timeout: 1000 });
 	await assert.rejects(con(async () => { const e = new Error('t'); e.name = 'TimeoutError'; throw e; }), Anthropic.APIConnectionTimeoutError);
 	await assert.rejects(con(async () => resp(429, {})), Anthropic.RateLimitError);
 	await assert.rejects(con(async () => resp(401, {})), Anthropic.AuthenticationError);
 	await assert.rejects(con(async () => resp(500, {})), (e) => e instanceof Anthropic.APIError && e.status === 500);
 	await assert.rejects(con(async () => { throw new Error('sin red'); }), Anthropic.APIError);
+	// El 200 llega y el cuerpo tarda (DeepSeek manda líneas en blanco mientras espera): también es plazo.
+	// (como fetch de verdad, el cuerpo se corta con la señal del plazo)
+	const lento = async (url, op) => new Response(new ReadableStream({ start(c) { op.signal.addEventListener('abort', () => c.error(op.signal.reason)); } }), { status: 200 });
+	const vivo = setTimeout(() => {}, 1000); // el reloj de AbortSignal.timeout no mantiene vivo a node
+	await assert.rejects(clienteDeepSeek(() => 'x', lento).beta.messages.create(params, { timeout: 50 }), Anthropic.APIConnectionTimeoutError);
+	clearTimeout(vivo);
+	await assert.rejects(con(async () => new Response('<html>caído</html>', { status: 200 })), (e) => e instanceof Anthropic.APIError && e.status === 502);
 });
 
 console.log(`${n} pruebas de DeepSeek pasan.`);
