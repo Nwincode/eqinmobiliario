@@ -69,6 +69,14 @@ export const CONDICIONES = [['nueva', 'Nueva', 'New'], ['usada', 'Usada', 'Resal
 export const condicionTexto = (v, lang = 'es') => (CONDICIONES.find(([x]) => x === v) || [])[lang === 'en' ? 2 : 1] || '';
 // La de una casa: solo en venta (una que pasó a renta conserva el dato guardado, pero ya no cuenta).
 export const condicionDe = (p) => (p && p.operacion === 'venta' && condicionTexto(p.condicion) ? p.condicion : '');
+// El mes de entrega de una preventa: «AAAA-MM», del año pasado a 10 años adelante. Una sola revisión para la ficha del
+// panel, la casa nueva del socio (y el servidor) y el importador. Vacío vale (es opcional).
+export const MSG_ENTREGA = 'Escribe el mes y el año, por ejemplo 2027-03 (del año pasado a 10 años adelante).';
+export function entregaValida(v, hoy = new Date()) {
+	const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(String(v ?? '').trim());
+	const anio = hoy.getFullYear();
+	return Boolean(m) && +m[1] >= anio - 1 && +m[1] <= anio + 10;
+}
 // El mes de entrega de una preventa («2027-03»), o ''.
 export const entregaDe = (p) => (condicionDe(p) === 'preventa' && /^\d{4}-(0[1-9]|1[0-2])$/.test(String(p.entrega || '')) ? p.entrega : '');
 // Qué estados y qué tipos de inmueble aplican a cada operación: una venta no queda «Rentada», una renta no queda

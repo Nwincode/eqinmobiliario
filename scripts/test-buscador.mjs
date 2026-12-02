@@ -36,6 +36,17 @@ t('pasa: precio en Q o US$ al cambio único; sin precio no lo descarta un mínim
 	assert.equal(cambiarMoneda('', 'USD'), '');
 });
 
+t('pasa: el límite exacto deja la casa, en Q y en US$, mínimo y máximo (el mismo redondeo de la tarjeta)', () => {
+	// La tarjeta lleva el precio en US$ redondeado (templates.mjs propertyCard: Math.round(enUSD)).
+	const tarjeta = (monto, moneda) => casa({ precio: Math.round(moneda === 'GTQ' ? monto / TIPO_CAMBIO : monto) });
+	for (const [monto, moneda] of [[1250000, 'GTQ'], [999999, 'GTQ'], [162338, 'USD'], [285000, 'USD']]) {
+		assert.ok(pasa(tarjeta(monto, moneda), con({ max: String(monto), moneda })), `hasta ${moneda} ${monto}`);
+		assert.ok(pasa(tarjeta(monto, moneda), con({ min: String(monto), moneda })), `desde ${moneda} ${monto}`);
+	}
+	assert.ok(!pasa(tarjeta(1250000, 'GTQ'), con({ max: '1240000', moneda: 'GTQ' })));
+	assert.ok(!pasa(tarjeta(285000, 'USD'), con({ min: '285001' })));
+});
+
 t('pasa: área de construcción o de terreno; sin área no pasa un máximo', () => {
 	assert.ok(pasa(casa(), con({ amin: '200', amax: '260' })));
 	assert.ok(!pasa(casa(), con({ area: 'terreno', amax: '260' })));
@@ -71,6 +82,31 @@ t('dirección: ida y vuelta, sin lo de siempre ni lo que la página ya trae', ()
 	assert.equal(viejo.q, 'jardin'); assert.equal(viejo.zona, 'Zona 10'); assert.equal(viejo.habitaciones, '');
 	assert.equal(viejo.min, '100000'); assert.equal(viejo.orden, 'recientes'); assert.equal(viejo.moneda, 'USD');
 	assert.equal(estadoDeUrl('?tipo=terreno').area, 'terreno');
+});
+
+t('dirección con lugares que no son de la página (o escritos para romper): se descartan', () => {
+	const lugares = { Guatemala: { Guatemala: ['Zona 10', 'Zona 16'], Mixco: [] } };
+	for (const qs of ['?dep=constructor&mun=name', '?dep=__proto__&mun=toString&zona=valueOf', '?dep=Guatemala&mun=constructor', '?dep=Petén&mun=Flores']) {
+		const s = estadoDeUrl(qs, {}, lugares);
+		assert.deepEqual([s.dep, s.mun, s.zona].filter(Boolean).length <= 1 && !['constructor', '__proto__', 'Petén'].includes(s.dep), true, qs);
+		assert.ok(!['name', 'toString', 'constructor', 'Flores'].includes(s.mun), qs);
+	}
+	assert.deepEqual(zonasDe(lugares, 'constructor', 'name'), []);
+	assert.deepEqual(zonasDe({}, 'Guatemala', 'Guatemala'), []);
+	assert.deepEqual(sugerir(lugares, [], vacio(), 'constructor'), []);
+	const zona = estadoDeUrl('?dep=Guatemala&mun=Guatemala&zona=Zona+99', {}, lugares);
+	assert.equal(zona.zona, '');
+	// Una dirección de antes con la zona sola toma su municipio.
+	const vieja = estadoDeUrl('?zona=Zona+16', {}, lugares);
+	assert.deepEqual([vieja.dep, vieja.mun, vieja.zona], ['Guatemala', 'Guatemala', 'Zona 16']);
+});
+
+t('área: «Construcción» elegida con el tipo Terreno se queda en la dirección', () => {
+	const s = con({ tipo: 'terreno', area: 'construccion', amin: '100' });
+	assert.equal(new URLSearchParams(urlDeEstado(s)).get('area'), 'construccion');
+	assert.equal(estadoDeUrl(urlDeEstado(s)).area, 'construccion');
+	assert.equal(new URLSearchParams(urlDeEstado(con({ tipo: 'terreno', area: 'terreno', amin: '100' }))).get('area'), null, 'la que ya dice el tipo no se repite');
+	assert.equal(new URLSearchParams(urlDeEstado(con({ area: 'construccion', amin: '100' }))).get('area'), null);
 });
 
 t('página con operación, tipo o zona: lo suyo viene puesto y pedir otra cosa lleva a otra página', () => {

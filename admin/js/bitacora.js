@@ -8,6 +8,7 @@
 //  - permisos: los interruptores de todos los socios (settings/permisosSocios).
 //  - permisosSocio: lo que resulta para un socio (permisosSocios/{id}: lo de todos, lo suyo y el atraso de su comisión).
 //  - reserva: «Revisé Airbnb…» (revisadoAMano) al confirmar sin poder leer el calendario.
+//  - cobro: la cuenta de la empresa donde los socios depositan las comisiones (settings/cobro; con correo al equipo).
 // Las fotos usan los mismos valores por omisión que las reglas: si se cambia una, se cambian las dos.
 import { PERMISOS } from './permisos-socio.js';
 
@@ -19,6 +20,7 @@ export const fotoCasa = (p = {}, s = {}) => ({
 	precioBase: de(s, 'precioBase', 0), precioFinde: de(s, 'precioFinde', 0), tarifas: de(s, 'tarifas', []), margen: de(s, 'margen', MARGEN_POR_OMISION)
 });
 export const fotoPropietario = (d = {}) => ({ datosPago: de(d, 'datosPago', ''), permisos: de(d, 'permisos', {}) });
+export const fotoCobro = (d = {}) => ({ datosPago: de(d, 'datosPago', '') });
 export const fotoPermisos = (d = {}) => ({ precios: de(d, 'precios', true), fechas: de(d, 'fechas', true), casa: de(d, 'casa', true), inmuebles: de(d, 'inmuebles', true) });
 
 // Igualdad de valores como la de las reglas (mapas sin importar el orden de sus llaves; 5 y 5.0 iguales).
@@ -36,7 +38,7 @@ export function igual(a, b) {
 // `avisado: false` cuando cambian los datos de pago: el servidor manda el correo al equipo y lo marca.
 export function renglon({ tipo, objeto, casa = '', antes, despues }) {
 	if (igual(antes, despues)) return null;
-	return { tipo, objeto, ...(casa ? { casa } : {}), antes, despues, ...(tipo === 'propietario' && antes.datosPago !== despues.datosPago ? { avisado: false } : {}) };
+	return { tipo, objeto, ...(casa ? { casa } : {}), antes, despues, ...(['propietario', 'cobro'].includes(tipo) && antes.datosPago !== despues.datosPago ? { avisado: false } : {}) };
 }
 
 // Quién hizo el cambio, por su nombre en el panel (users/{quien}, que solo cambia el administrador). El `nombre` guardado

@@ -7,7 +7,7 @@
 // redes (V.tieneContacto, el filtro del chat), fotos solo de la carpeta de esta casa en nuestro almacenamiento.
 // Pruebas: scripts/test-casa-nueva.mjs.
 import { texto, numero, deLista, mapa, amenidades, fotoLimpia, fotoDeLaCasa, sinContacto, HORAS, MAX_FOTOS } from './mi-casa.js';
-import { TIPOS, OPERACIONES, tipoAplica, CONDICIONES } from './estados.js';
+import { TIPOS, OPERACIONES, tipoAplica, CONDICIONES, entregaValida } from './estados.js';
 import { vacacionalPublico } from './cambios-casa.js';
 import { DEPARTAMENTOS, municipioDe, esMunicipio, pideZona, nombreRepetido } from './lugares.js';
 import { VALORES_CANCELACION } from './cancelacion.js';
@@ -20,13 +20,10 @@ export const MIN_FOTOS = 5;
 export const MAX_TARIFAS = 10;
 const ANIO_MAX = new Date().getFullYear() + 5;
 
-// Mes de entrega de una preventa: «AAAA-MM», de este año a 10 más (vacío vale).
+// Mes de entrega de una preventa (estados.js entregaValida, la misma de la ficha y el importador). Vacío vale.
 const mesEntrega = (v) => {
 	const t = String(v ?? '').trim();
-	if (!t) return { valor: '' };
-	const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(t);
-	const anio = new Date().getFullYear();
-	return m && +m[1] >= anio - 1 && +m[1] <= anio + 10 ? { valor: t } : { error: 'elige el mes y el año' };
+	return !t ? { valor: '' } : entregaValida(t) ? { valor: t } : { error: 'elige el mes y el año (del año pasado a 10 años adelante)' };
 };
 const obligatorio = (revisar, falta) => (v) => (v === '' || v === null || v === undefined ? { error: falta } : revisar(v));
 const positivo = (max, paso, falta) => (v) => {

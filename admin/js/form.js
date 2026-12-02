@@ -7,6 +7,7 @@
 // options [[valor, título, línea]]).
 // Opciones comunes: name ('a.b' para anidar), label, etiqueta(data) (la etiqueta que se ve, si cambia), help, required (o required(data)), cols (1-12), placeholder, ordenar (list: false sin ↑↓), encabezado (list: false, sin su fila; ✕ en la esquina), colsCelular (12: a lo ancho en el celular),
 // when(data) para mostrar el campo solo en ciertos casos.
+// valido(v) y msgValido (campo de texto): su formato, revisado al salir del campo y al guardar (el mes de entrega).
 import { h, toast, showError, iconoBtn } from './ui.js';
 import { CODIGOS_PAIS, partirTelefono, unirTelefono, correoValido, telefonoValido, sugerenciaCorreo } from './formato.js';
 import { storage, db, ref, uploadBytes, getDownloadURL, getMetadata, deleteObject, collection, getDocs } from './firebase.js';
@@ -649,6 +650,11 @@ export function renderForm(schema, data, options = {}) {
 				if (target === state) pintores.set(field.name, () => { input.value = get() ?? ''; });
 				if (field.onInput) input.addEventListener('input', () => field.onInput(input.value, state));
 				control = input;
+				// `valido(v)` y `msgValido`: un formato propio (el mes de entrega), revisado al salir y al guardar como el correo.
+				if (field.valido) {
+					conFormato.push({ field, target, control: input, inicial: get(), ok: field.valido, msg: field.msgValido || 'Revisa este dato.' });
+					alSalir(input, formatoMal(conFormato.at(-1)));
+				}
 				if (field.type === 'email') {
 					conFormato.push({ field, target, control: input, inicial: get(), ok: correoValido, msg: MSG_CORREO });
 					alSalir(input, formatoMal(conFormato.at(-1)));

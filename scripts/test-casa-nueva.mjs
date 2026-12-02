@@ -42,6 +42,12 @@ t('condición (opcional, solo en venta) y fecha de entrega (opcional, solo en pr
 	assert.deepEqual(campos(revisar(venta({ condicion: 'remodelada' }))), ['condicion']);
 	assert.deepEqual(campos(revisar(venta({ condicion: 'preventa', entrega: '03/2027' }))), ['entrega']);
 	assert.deepEqual(campos(revisar(venta({ condicion: 'preventa', entrega: `${anio}-13` }))), ['entrega']);
+	// La misma revisión de la ficha y del importador (estados.js entregaValida): del año pasado a 10 años adelante.
+	assert.deepEqual(revisar(venta({ condicion: 'preventa', entrega: `${anio - 2}-12` })).errores, []);
+	assert.deepEqual(campos(revisar(venta({ condicion: 'preventa', entrega: `${anio - 3}-12` }))), ['entrega']);
+	assert.deepEqual(campos(revisar(venta({ condicion: 'preventa', entrega: `${anio + 10}-01` }))), ['entrega']);
+	const ficha = readFileSync(new URL('../admin/js/views/properties.js', import.meta.url), 'utf8');
+	assert.match(ficha, /name: 'entrega'[^\n]*valido: \(v\) => entregaValida\(v\)/, 'la ficha revisa con la misma pieza');
 	const renta = revisar(venta({ operacion: 'renta', condicion: 'nueva' }));
 	assert.equal('condicion' in renta.casa, false, 'en renta no se guarda');
 	assert.ok(datosParaServidor({ condicion: 'nueva', entrega: '2027-03' }).entrega, 'la ficha la manda al servidor');

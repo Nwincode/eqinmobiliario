@@ -85,6 +85,9 @@ service cloud.firestore {
     function fotoPropietario(d) {
       return { 'datosPago': d.get('datosPago', ''), 'permisos': d.get('permisos', {}) };
     }
+    function fotoCobro(d) {
+      return { 'datosPago': d.get('datosPago', '') };
+    }
     function fotoPermisos(d) {
       return { 'precios': d.get('precios', true), 'fechas': d.get('fechas', true), 'casa': d.get('casa', true), 'inmuebles': d.get('inmuebles', true) };
     }
@@ -259,9 +262,13 @@ service cloud.firestore {
 
     // Cuenta de la empresa donde los socios depositan las comisiones (admin/js/cuenta-cobro.js): la leen los socios y el
     // administrador; la cambia solo el administrador. No va en settings/site, que es público.
+    // Cada cambio va con su renglón en la bitácora en el mismo lote (anotado: tipo «cobro»), y el servidor avisa al
+    // equipo por correo (netlify/lib/avisos-pago.mjs). No se borra: quitarla es dejarla vacía (también con su renglón).
     match /settings/cobro {
       allow get: if isAdmin() || esSocio();
-      allow write: if isAdmin();
+      allow create, update: if isAdmin()
+        && (fotoCobro(request.resource.data) == fotoCobro(resource == null ? {} : resource.data) || anotado('cobro', 'cobro'));
+      allow delete: if false;
     }
 
     match /settings/private {
@@ -578,6 +585,14 @@ service cloud.firestore {
         && d.despues == fotoPermisos(getAfter(r).data)
         && getAfter(r).data.get('bitacoraId', '') == id;
     }
+    function entradaCobro(id, d) {
+      let r = /databases/$(database)/documents/settings/cobro;
+      return isAdmin() && d.objeto == 'cobro' && !('casa' in d)
+        && d.antes == fotoCobro(exists(r) ? get(r).data : {})
+        && d.despues == fotoCobro(getAfter(r).data)
+        && getAfter(r).data.get('bitacoraId', '') == id
+        && d.get('avisado', true) == false;
+    }
     function entradaReserva(id, d) {
       let r = /databases/$(database)/documents/reservas/$(d.objeto);
       return isAdmin() && !exists(r) && !('avisado' in d)
@@ -602,7 +617,8 @@ service cloud.firestore {
             && entradaPermisos(entrada, request.resource.data, /databases/$(database)/documents/settings/permisosSocios))
           || (request.resource.data.tipo == 'permisosSocio'
             && entradaPermisos(entrada, request.resource.data, /databases/$(database)/documents/permisosSocios/$(request.resource.data.objeto)))
-          || (request.resource.data.tipo == 'reserva' && entradaReserva(entrada, request.resource.data)));
+          || (request.resource.data.tipo == 'reserva' && entradaReserva(entrada, request.resource.data))
+          || (request.resource.data.tipo == 'cobro' && entradaCobro(entrada, request.resource.data)));
       allow update, delete: if false;
     }
     // Comprobante de la comisión: la foto subida a la carpeta de esa reserva (admin/js/views/solicitudes.js). Solo del

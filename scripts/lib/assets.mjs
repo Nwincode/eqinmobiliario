@@ -66,7 +66,7 @@ const formatoParaElNavegador = (root) => paraElNavegador(root, './admin/js/forma
 // El buscador de los listados (admin/js/buscador.js: estado, dirección, qué casas pasan, sugerencias de lugar) como
 // window.EQBuscador: la misma pieza que prueba scripts/test-buscador.mjs.
 const buscadorParaElNavegador = (root) => paraElNavegador(root, './admin/js/buscador.js',
-	['vacio', 'numero', 'areaDeTipo', 'cambiarMoneda', 'pasa', 'conCambio', 'contar', 'zonasDe', 'lugarNombre', 'lugarCorto', 'sugerir', 'activos', 'estadoDeUrl', 'urlDeEstado', 'pideOtraPagina'], 'EQBuscador');
+	['vacio', 'numero', 'areaDeTipo', 'cambiarMoneda', 'pasa', 'conCambio', 'contar', 'hayLugar', 'zonasDe', 'lugarNombre', 'lugarCorto', 'sugerir', 'activos', 'estadoDeUrl', 'urlDeEstado', 'pideOtraPagina'], 'EQBuscador');
 // La foto del comprobante que el huésped adjunta en el chat sale como las del panel (girada, reducida, WebP):
 // admin/js/imagen.js como window.EQImagen, solo en el paquete de renta vacacional (js/reserva-chat.js).
 const imagenParaElNavegador = (root) => paraElNavegador(root, './admin/js/imagen.js', ['procesarImagen'], 'EQImagen');

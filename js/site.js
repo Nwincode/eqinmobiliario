@@ -466,9 +466,12 @@
 		if (fijos.zona) {
 			var unico = function (k) { var v = casas.map(function (c) { return c[k]; }).filter(function (x, i, l) { return l.indexOf(x) === i; }); return v.length === 1 ? v[0] : ''; };
 			var dep = unico('departamento'), mun = dep && unico('ciudad');
-			fijos.lugar = { dep: dep, mun: mun, zona: !mun || B.zonasDe(D.lugares, dep, mun).indexOf(fijos.zona) > -1 ? fijos.zona : '' };
+			// La zona de la página se queda aunque la lista de lugares no la ofrezca (una sola zona en su municipio:
+			// «Km 16.6 Carretera a El Salvador»); salvo la que es el mismo municipio (una casa sin aldea).
+			var mismo = function (a, b) { return String(a).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') === String(b).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+			fijos.lugar = { dep: dep, mun: mun, zona: mun && mismo(fijos.zona, mun) ? '' : fijos.zona };
 		}
-		var s = B.estadoDeUrl(location.search, fijos);
+		var s = B.estadoDeUrl(location.search, fijos, D.lugares);
 		var page = Math.max(1, parseInt(new URLSearchParams(location.search).get('pagina'), 10) || 1);
 		var ultimaBusqueda = '';
 
@@ -486,10 +489,12 @@
 			var par = document.getElementById('mun-zona');
 			par.hidden = !s.dep;
 			if (s.dep) {
-				f.mun.innerHTML = opciones(Object.keys(D.lugares[s.dep] || {}), B.contar(B.conCambio(casas, s, { mun: '', zona: '' }), function (c) { return c.departamento === s.dep && c.ciudad; }), TB.municipio);
+				f.mun.innerHTML = opciones(B.hayLugar(D.lugares, s.dep) ? Object.keys(D.lugares[s.dep]) : [], B.contar(B.conCambio(casas, s, { mun: '', zona: '' }), function (c) { return c.departamento === s.dep && c.ciudad; }), TB.municipio);
 				f.mun.value = s.mun;
 			}
-			var zonas = s.mun ? B.zonasDe(D.lugares, s.dep, s.mun) : [];
+			var zonas = s.mun ? B.zonasDe(D.lugares, s.dep, s.mun).slice() : [];
+			// La zona de la página de una zona, aunque la lista no la traiga.
+			if (s.zona && zonas.indexOf(s.zona) < 0) zonas.push(s.zona);
 			f.zona.hidden = !zonas.length;
 			par.classList.toggle('uno', !zonas.length);
 			if (zonas.length) {
@@ -529,19 +534,20 @@
 			return (s.area === 'terreno' ? TB.fTerreno : TB.fConstruccion) + ' ' + (s.amin && s.amax ? m(s.amin) + '–' + m(s.amax)
 				: s.amin ? TB.desde.toLowerCase() + ' ' + m(s.amin) : TB.hasta.toLowerCase() + ' ' + m(s.amax)) + ' m²';
 		};
+		// Cada filtro puesto: [ícono, texto, nombre para el lector de pantalla].
 		var etiqueta = function (a) {
 			switch (a.k) {
-				case 'lugar': return [ic('map-marker') + esc(B.lugarCorto(s)), ''];
-				case 'operacion': return [esc(D.operaciones[s.operacion] || s.operacion), ''];
-				case 'tipo': return [esc(D.tipos[s.tipo] || s.tipo), ''];
-				case 'habitaciones': return [ic('bed') + s.habitaciones + '+', TB.fHabitaciones];
-				case 'banos': return [ic('bath') + s.banos + '+', TB.fBanos];
-				case 'parqueos': return [ic('car') + s.parqueos + '+', TB.fParqueos];
-				case 'precio': return [esc(s.min && s.max ? precioTexto(s.min) + ' – ' + precioTexto(s.max) : s.min ? TB.desde + ' ' + precioTexto(s.min) : TB.hasta + ' ' + precioTexto(s.max)), ''];
-				case 'q': return ['«' + esc(s.q) + '»', ''];
-				case 'area': return [esc(areaTexto()), ''];
-				case 'condicion': return [esc(D.condiciones[s.condicion] || s.condicion), ''];
-				default: var am = D.amenidades[a.valor] || [a.valor, 'check']; return [ic(am[1]) + esc(am[0]), ''];
+				case 'lugar': return ['map-marker', B.lugarCorto(s), ''];
+				case 'operacion': return ['', (Object.prototype.hasOwnProperty.call(D.operaciones, s.operacion) && D.operaciones[s.operacion]) || s.operacion, ''];
+				case 'tipo': return ['', (Object.prototype.hasOwnProperty.call(D.tipos, s.tipo) && D.tipos[s.tipo]) || s.tipo, ''];
+				case 'habitaciones': return ['bed', s.habitaciones + '+', TB.fHabitaciones];
+				case 'banos': return ['bath', s.banos + '+', TB.fBanos];
+				case 'parqueos': return ['car', s.parqueos + '+', TB.fParqueos];
+				case 'precio': return ['', s.min && s.max ? precioTexto(s.min) + ' – ' + precioTexto(s.max) : s.min ? TB.desde + ' ' + precioTexto(s.min) : TB.hasta + ' ' + precioTexto(s.max), ''];
+				case 'q': return ['', '«' + s.q + '»', ''];
+				case 'area': return ['', areaTexto(), ''];
+				case 'condicion': return ['', (Object.prototype.hasOwnProperty.call(D.condiciones, s.condicion) && D.condiciones[s.condicion]) || s.condicion, ''];
+				default: var am = Object.prototype.hasOwnProperty.call(D.amenidades, a.valor) ? D.amenidades[a.valor] : [a.valor, 'check']; return [am[1], am[0], ''];
 			}
 		};
 		var activos = [];
@@ -570,7 +576,7 @@
 			activos = B.activos(s);
 			chipsEl.innerHTML = activos.map(function (a, i) {
 				var e = etiqueta(a);
-				return '<button type="button" data-i="' + i + '" aria-label="' + esc(TB.quitar + ' ' + (e[1] ? e[1] + ' ' : '') + e[0].replace(/<[^>]+>/g, '')) + '">' + e[0] + ic('close') + '</button>';
+				return '<button type="button" data-i="' + i + '" aria-label="' + esc(TB.quitar + ' ' + (e[2] ? e[2] + ' ' : '') + e[1]) + '">' + (e[0] ? ic(e[0]) : '') + esc(e[1]) + ic('close') + '</button>';
 			}).join('') + (activos.length > 1 ? '<button type="button" class="btn btn-link" data-limpiar>' + esc(TB.limpiar) + '</button>' : '');
 			// El botón dice cuántos filtros hay puestos; «Más filtros», cuántos de los suyos.
 			var badge = document.getElementById('filtros-num');
@@ -625,13 +631,15 @@
 			s.amenidades = Array.prototype.map.call(form.querySelectorAll('input[name=amenidades]:checked'), function (i) { return i.value; });
 			cambio();
 		};
-		// Miles con coma mientras se escribe, sin mover el cursor de su cifra.
+		// Miles con coma mientras se escribe, sin mover el cursor de su cifra. El área admite decimales (120.5 m²).
 		var alEscribir = function (el) {
-			var pos = el.selectionStart, cifras = el.value.slice(0, pos).replace(/\D/g, '').length;
-			var d = el.value.replace(/\D/g, '').slice(0, 12);
-			el.value = d ? F.miles(+d) : '';
+			var decimales = /^a(min|max)$/.test(el.name);
+			var pos = el.selectionStart, cifras = el.value.slice(0, pos).replace(decimales ? /[^\d.]/g : /\D/g, '').length;
+			var limpio = el.value.replace(decimales ? /[^\d.]/g : /\D/g, '');
+			var partes = limpio.split('.'), ent = partes[0].slice(0, 12), dec = decimales && partes.length > 1 ? '.' + partes.slice(1).join('').slice(0, 2) : '';
+			el.value = ent || dec ? (ent ? F.miles(+ent) : '0') + dec : '';
 			var i = 0, k = 0;
-			while (i < el.value.length && k < cifras) { if (/\d/.test(el.value[i])) k++; i++; }
+			while (i < el.value.length && k < cifras) { if (/[\d.]/.test(el.value[i])) k++; i++; }
 			el.setSelectionRange(i, i);
 		};
 		var espera;
@@ -746,6 +754,19 @@
 
 		aForm();
 		pintar();
+		// Al volver atrás, el navegador pone en los campos lo que tenían (o trae la página de su memoria, bfcache): el
+		// estado se vuelve a leer de la dirección y se pinta todo con él (que el «Tipo» no diga otra cosa que los filtros).
+		window.addEventListener('pageshow', function () {
+			s = B.estadoDeUrl(location.search, fijos, D.lugares);
+			page = Math.max(1, parseInt(new URLSearchParams(location.search).get('pagina'), 10) || 1);
+			hoja(false);
+			cerrarSug();
+			lugarIn.value = B.lugarNombre(s);
+			sf.max.value = cifra(s.max);
+			['min', 'max', 'amin', 'amax'].forEach(function (k) { f[k].value = cifra(s[k]); });
+			aForm();
+			pintar();
+		});
 	})();
 
 	// ------------------------------------------------------------ Calculadora de cuota

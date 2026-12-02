@@ -1,7 +1,7 @@
 // Lógica pura de la importación masiva y del código de propiedad.
 // Sin DOM ni Firebase: se puede probar con Node (CSV, números, códigos, zip, fotos).
 import { municipioDe, nombreRepetido } from './lugares.js';
-import { CONDICIONES } from './estados.js';
+import { CONDICIONES, entregaValida } from './estados.js';
 import '../../js/calc-vacacional.js';
 import { sinMarcaCsv } from './formato.js';
 
@@ -221,8 +221,10 @@ export function mesDeEntrega(v) {
 	if (m) [anio, mes] = [+m[1], +m[2]];
 	else if ((m = /^(\d{1,2})[-/.](\d{4})$/.exec(t))) [anio, mes] = [+m[2], +m[1]];
 	else if ((m = /^([a-z]{3})[a-z]*\.?\s+(?:de\s+)?(\d{4})$/.exec(t))) [anio, mes] = [+m[2], MESES_ENTREGA.indexOf(m[1]) + 1];
-	if (!anio || !(mes >= 1 && mes <= 12) || anio < 2000 || anio > 2100) return '';
-	return `${anio}-${String(mes).padStart(2, '0')}`;
+	if (!anio || !(mes >= 1 && mes <= 12)) return '';
+	// El mismo rango de la ficha y de la casa nueva del socio (estados.js entregaValida).
+	const mesAnio = `${anio}-${String(mes).padStart(2, '0')}`;
+	return entregaValida(mesAnio) ? mesAnio : '';
 }
 
 // ---------- Código de propiedad: CONDOMINIO-ZONA-ASESOR-NNN ----------
@@ -385,7 +387,7 @@ export function filaAPropiedad(fila, { opciones, agentes = [], duenos = [] }) {
 	if (txt('fecha_entrega')) {
 		const v = mesDeEntrega(txt('fecha_entrega'));
 		if (v) datos.entrega = v;
-		else errores.push(`Fecha de entrega no válida: «${txt('fecha_entrega')}» (mes y año, ej. 2027-03)`);
+		else errores.push(`Fecha de entrega no válida: «${txt('fecha_entrega')}» (mes y año, ej. 2027-03, del año pasado a 10 años adelante)`);
 	}
 	if (txt('condominio_siglas')) datos.condominioSiglas = normalizarCodigo(txt('condominio_siglas')).replace(/-/g, '');
 	if (txt('amenidades')) datos.amenidades = parseLista(txt('amenidades'));

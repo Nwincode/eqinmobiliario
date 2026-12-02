@@ -295,7 +295,7 @@
 	display: inline-flex;
 	align-items: center;
 	min-height: 44px;
-	padding: 0 12px;
+	padding: 0 16px;
 	border: 1px solid var(--eq-line);
 	border-radius: 22px;
 	font-size: 14px;
@@ -312,9 +312,10 @@
 	font: inherit;
 	font-size: 14px;
 }
-/* En el buscador (amenidades y filtros puestos), el ícono a 16 px y a 4 px de su texto. */
+/* En el buscador (sus pastillas y los filtros puestos): 12 px de lado (así «Todas 1+ … 4+» cabe en una línea de
+   390 px) y el ícono a 16 px y a 4 px de su texto. Las demás pastillas del sitio siguen con 16 px. */
 .buscador .chips label > span,
-.chips-activos button { gap: 4px; }
+.chips-activos button { gap: 4px; padding: 0 12px; }
 .buscador .chips .eq-ic,
 .chips-activos .eq-ic { font-size: 16px; }
 .chips a:hover {

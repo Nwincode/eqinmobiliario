@@ -771,14 +771,6 @@ function porZona(ctx, e = null) {
 
 // ---------------------------------------------------------------- Listado
 
-// Opciones excluyentes como pastillas (radios): se tocan con el dedo sin abrir un desplegable.
-function chips(col, titulo, name, opciones, sel = '') {
-	return `<fieldset class="${col}">
-					<legend class="form-label">${titulo}</legend>
-					<div class="chips">${opciones.map(([v, txt]) => `<label><input type="radio" name="${name}" value="${esc(v)}"${v === sel ? ' checked' : ''}><span>${esc(txt)}</span></label>`).join('')}</div>
-				</fieldset>`;
-}
-
 // Buscador del listado vacacional: fechas y huéspedes; js/vacacional.js oculta las casas ocupadas.
 function vacBuscador(ctx, list) {
 	const t = tr(ctx);
@@ -828,9 +820,10 @@ function bloquePrecios(ctx, precios, zona) {
 // Los lugares: solo los de las casas publicadas (lugares.js `lugaresPublicados`). Lo que cambia con el número de casas
 // (los números de cada lugar, «Ver N propiedades») lo pone js/site.js.
 const MAS_A_LA_VISTA = 6; // amenidades a la vista; las demás, tras «Ver todas (N)»
-export function condicionEnBuscador(props) {
-	// Solo si al menos la mitad de las casas en venta la tienen: si no, el filtro dejaría fuera a casi todas.
-	const venta = props.filter((p) => p.operacion === 'venta');
+// Solo en el listado de venta, y si al menos la mitad de sus casas la tienen: si no, el filtro dejaría fuera a casi todas.
+export function condicionEnBuscador(list, operacion) {
+	if (operacion !== 'venta') return false;
+	const venta = list.filter((p) => p.operacion === 'venta');
 	return venta.length > 0 && venta.filter((p) => condicionDe(p)).length * 2 >= venta.length;
 }
 function buscadorListado(ctx, { list, operacion, tipo, hayVacacional }) {
@@ -863,7 +856,7 @@ function buscadorListado(ctx, { list, operacion, tipo, hayVacacional }) {
 				<details class="filtro-mas"><summary>${t.masFiltros} <span id="mas-n"></span>${chev}</summary><div class="filtro-mas-cuerpo">
 					<div><label class="form-label" for="f-q">${t.residencial}</label><input class="form-control" id="f-q" name="q" type="search" autocomplete="off" placeholder="${t.residencial}"></div>
 					${grupo(t.areaM2, `${grupoChips('area', [['construccion', esc(t.fConstruccion)], ['terreno', esc(t.fTerreno)]])}<div class="filtro-par"><input class="form-control" name="amin" inputmode="numeric" autocomplete="off" placeholder="${t.minimo}" aria-label="${t.areaM2} · ${t.minimo}"><input class="form-control" name="amax" inputmode="numeric" autocomplete="off" placeholder="${t.maximo}" aria-label="${t.areaM2} · ${t.maximo}"></div>`)}
-					${condicionEnBuscador(ctx.properties) ? grupo(t.fCondicion, grupoChips('condicion', [['', t.todas], ...CONDICIONES.map(([v, es, ing]) => [v, en ? ing : es])].map(([v, x]) => [v, esc(x)]))) : ''}
+					${condicionEnBuscador(list, operacion) ? grupo(t.fCondicion, grupoChips('condicion', [['', t.todas], ...CONDICIONES.map(([v, es, ing]) => [v, en ? ing : es])].map(([v, x]) => [v, esc(x)]))) : ''}
 					${amenidades.length ? grupo(t.amenidades, `<div class="chips" id="amenidades">${amenidades.slice(0, MAS_A_LA_VISTA).join('')}${amenidades.length > MAS_A_LA_VISTA ? `<span class="chips-resto" hidden>${amenidades.slice(MAS_A_LA_VISTA).join('')}</span><button type="button" class="btn btn-link chips-ver" id="ver-todas">${esc(fmt(t.verTodasN, { n: amenidades.length }))}</button>` : ''}</div>`) : ''}
 				</div></details>
 				<div class="filtros-pie"><button type="reset" class="btn btn-link">${t.limpiar}</button><button type="submit" class="btn btn-primary" id="listing-ver">${t.jsVer} ${n}</button></div>
@@ -894,8 +887,6 @@ export function listingPage(ctx, { path, title, heading, description, operacion 
 	const t = tr(ctx);
 	const vac = operacion === 'vacacional';
 	const list = ctx.properties.filter((p) => (!operacion || p.operacion === operacion) && (!zona || p.zona === zona) && (!tipo || p.tipo === tipo));
-	const zonas = [...new Set(ctx.properties.map((p) => p.zona).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
-	const tipos = [...new Set(ctx.properties.map((p) => p.tipo).filter(Boolean))];
 	const hayVacacional = ctx.properties.some((p) => p.operacion === 'vacacional');
 	// Migas: inicio → propiedades → operación → tipo, según las páginas de arriba que existen (landings.mjs padres).
 	const arriba = entrada && ctx.plan ? padres(ctx.plan, entrada).map((x) => ({ name: x.pagina === 'todas' ? t.propiedades : (x.opts && x.opts.heading) || t.propiedades, url: x.url }))
@@ -1108,8 +1099,9 @@ const facts = (rows) => `<dl class="prop-facts">${rows.filter(([, , v]) => v).ma
 // Ícono según lo que dice el texto (amenidades y reglas); si nada calza, el genérico que se pida.
 const ICONOS_TEXTO = [
 	// Primero los más específicos (una «vista al lago» no es una piscina; «ropa de cama» no es una cama aparte).
-	// Infantil antes que juego: «Juegos infantiles» son para niños, no una consola.
-	[/c[aá]mara|vigilancia|camera|cctv/, 'video-camera'], [/ni[ñn]o|infantil|cuna|beb[eé]|kid|child|crib/, 'toys'],
+	// Juegos infantiles antes que los niños en general (cuna, bebé: child_friendly) y que los juegos (consola, billar).
+	[/c[aá]mara|vigilancia|camera|cctv/, 'video-camera'],
+	[/juegos? infantil|juegos? (para|de) ni[ñn]os|playground|play area/, 'toys'], [/ni[ñn]o|infantil|cuna|beb[eé]|kid|child|crib/, 'child_friendly'],
 	[/juego|billar|futbolito|ping ?pong|consola|game|pool table/, 'videogame_asset'],
 	// Las de la lista común (admin/js/estados.js AMENIDADES_COMUNES) que no tenían el suyo.
 	[/[aá]rea social|social area/, 'people'], [/estudio|study/, 'laptop'], [/amueblad|furnished/, 'weekend'],

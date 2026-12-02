@@ -32,7 +32,9 @@ export function pasa(c, s) {
 	const q = sinTildes(String(s.q || '').trim());
 	const texto = sinTildes(c.texto);
 	const precio = Number(c.precio) || 0;
-	const min = s.min ? enUSD(numero(s.min), s.moneda) : 0, max = s.max ? enUSD(numero(s.max), s.moneda) : Infinity;
+	// El precio de la tarjeta va en US$ redondeado (templates.mjs propertyCard): el límite escrito se pasa igual, así
+	// «hasta Q 1,250,000» deja la casa de Q 1,250,000.
+	const min = s.min ? Math.round(enUSD(numero(s.min), s.moneda)) : 0, max = s.max ? Math.round(enUSD(numero(s.max), s.moneda)) : Infinity;
 	const area = Number(s.area === 'terreno' ? c.m2t : c.m2c) || 0;
 	return (!q || q.split(/\s+/).every((w) => texto.includes(w)))
 		&& (!s.operacion || c.operacion === s.operacion) && (!s.tipo || c.tipo === s.tipo)
@@ -53,8 +55,12 @@ export function contar(lista, fn) {
 	return n;
 }
 
-// Las zonas de un municipio con casas (las que trae la página: lugaresPublicados).
-export const zonasDe = (lugares, dep, mun) => (lugares?.[dep]?.[mun]) || [];
+// Las zonas de un municipio con casas (las que trae la página: lugaresPublicados). Solo llaves propias: un lugar escrito
+// a mano en la dirección («constructor») no es una.
+// (hasOwnProperty y no Object.hasOwn: el sitio corre también en Safari de antes de 2022.)
+const propio = (o, k) => Boolean(o) && typeof o === 'object' && typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+export const hayLugar = (lugares, dep, mun = '') => propio(lugares, dep) && (!mun || propio(lugares[dep], mun));
+export const zonasDe = (lugares, dep, mun) => (hayLugar(lugares, dep, mun) && mun && Array.isArray(lugares[dep][mun]) ? lugares[dep][mun] : []);
 
 // El lugar elegido, como se escribe en el campo: «Zona 10, Guatemala», «Antigua Guatemala, Sacatepéquez», «Petén».
 export const lugarNombre = (s) => (s.zona ? [s.zona, s.mun].filter(Boolean).join(', ') : s.mun ? `${s.mun}, ${s.dep}` : s.dep);
@@ -69,10 +75,11 @@ export function sugerir(lugares, casas, s, escrito, { maximo = 6 } = {}) {
 	const base = conCambio(casas, s, { dep: '', mun: '', zona: '' });
 	const todos = [];
 	for (const [dep, muns] of Object.entries(lugares || {})) {
+		if (!muns || typeof muns !== 'object') continue;
 		todos.push({ dep, mun: '', zona: '', nombre: dep, tipo: 'departamento' });
 		for (const [mun, zonas] of Object.entries(muns)) {
 			todos.push({ dep, mun, zona: '', nombre: mun, tipo: 'municipio' });
-			for (const zona of zonas) todos.push({ dep, mun, zona, nombre: zona, tipo: 'zona' });
+			for (const zona of Array.isArray(zonas) ? zonas : []) todos.push({ dep, mun, zona, nombre: zona, tipo: 'zona' });
 		}
 	}
 	return todos.filter((x) => sinTildes(`${x.nombre} ${x.mun} ${x.dep}`).includes(t)).map((x) => ({
@@ -103,7 +110,8 @@ export function activos(s) {
 // repite. Los nombres de antes siguen sirviendo (q, tipo, zona, habitaciones, min, max, orden, pagina).
 const CAMPOS_URL = ['dep', 'mun', 'zona', 'q', 'operacion', 'tipo', 'moneda', 'min', 'max', 'area', 'amin', 'amax', 'habitaciones', 'banos', 'parqueos', 'condicion', 'amenidades', 'orden'];
 
-export function estadoDeUrl(busqueda, fijos = {}) {
+// `lugares`: los de la página (lugaresPublicados); un departamento, municipio o zona que no está ahí se descarta.
+export function estadoDeUrl(busqueda, fijos = {}, lugares = null) {
 	const p = new URLSearchParams(busqueda || '');
 	const s = vacio();
 	for (const k of CAMPOS_URL) {
@@ -120,6 +128,16 @@ export function estadoDeUrl(busqueda, fijos = {}) {
 	for (const k of ['operacion', 'tipo', 'zona']) if (fijos[k]) s[k] = fijos[k];
 	// La página de una zona abre con su lugar (departamento, municipio y zona de sus casas).
 	if (fijos.lugar) Object.assign(s, fijos.lugar);
+	else if (lugares) {
+		if (!hayLugar(lugares, s.dep)) s.dep = '';
+		if (!s.dep || !hayLugar(lugares, s.dep, s.mun)) s.mun = '';
+		// Una zona sola (las direcciones de antes: ?zona=Zona 10) toma el municipio que la tiene.
+		if (s.zona && !s.mun) {
+			const donde = Object.keys(lugares).flatMap((d) => Object.keys(lugares[d] || {}).map((m) => [d, m])).find(([d, m]) => (!s.dep || d === s.dep) && zonasDe(lugares, d, m).includes(s.zona));
+			if (donde) [s.dep, s.mun] = donde;
+		}
+		if (s.zona && !zonasDe(lugares, s.dep, s.mun).includes(s.zona) && s.zona !== fijos.zona) s.zona = '';
+	}
 	if (!p.get('area')) s.area = areaDeTipo(s.tipo);
 	return s;
 }
@@ -129,9 +147,9 @@ export function urlDeEstado(s, fijos = {}, pagina = 1) {
 	const fijo = (k) => fijos[k] || (fijos.lugar && fijos.lugar[k]);
 	for (const k of CAMPOS_URL) {
 		const v = k === 'amenidades' ? (s.amenidades || []).join(',') : String(s[k] ?? '');
-		if (!v || v === String(VACIO[k]) || fijo(k) === v) continue;
+		if (!v || (k !== 'area' && v === String(VACIO[k])) || fijo(k) === v) continue;
 		// El área solo cuenta con una medida escrita, y si no es la que ya dice el tipo.
-		if (k === 'area' && (!(s.amin || s.amax) || v === areaDeTipo(s.tipo))) continue;
+		if (k === 'area') { if ((s.amin || s.amax) && v !== areaDeTipo(s.tipo)) p.set(k, v); continue; }
 		// La moneda solo con un precio escrito.
 		if (k === 'moneda' && !(s.min || s.max)) continue;
 		p.set(k, v);

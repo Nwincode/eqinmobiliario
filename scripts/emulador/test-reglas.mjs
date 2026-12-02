@@ -615,17 +615,26 @@ await espera('equipo sí escribe en una cancelada', crear('admin1', msj(), m('eq
 		await fetch(`${H}/settings/permisosSocios`, { method: 'DELETE', headers: cab('dueño') });
 		await espera('sin documento de permisos: bloquea días (control)', bloquear(), true);
 	}
-	// Cuenta de la empresa para las comisiones (settings/cobro): la leen los socios y el administrador; la cambia solo él.
+	// Cuenta de la empresa para las comisiones (settings/cobro): la leen los socios y el administrador; la cambia solo él,
+	// y cada cambio con su renglón en la bitácora en el mismo lote (tipo «cobro», con aviso al equipo).
 	{
-		const cuenta = { pago: { mapValue: { fields: { banco: sv('Banco Industrial'), cuenta: sv('123-456789-0') } } }, datosPago: sv('Banco Industrial\nCuenta monetaria en quetzales: 123-456789-0\nA nombre de Equipo Inmobiliario S.A.') };
-		await espera('el administrador guarda la cuenta para las comisiones', parche('admin1', 'settings/cobro', ['pago', 'datosPago'], cuenta), true);
+		const juntos = (quien, writes) => fetch(`${H}:commit`, { method: 'POST', headers: cab(quien), body: JSON.stringify({ writes }) }).then((r) => r.status);
+		const TXT = 'Banco Industrial\nCuenta monetaria en quetzales: 123-456789-0\nA nombre de Equipo Inmobiliario S.A.';
+		const fotoC = (t) => ({ mapValue: { fields: { datosPago: sv(t) } } });
+		const cobro = (t, log) => ({ update: { name: `${R}/settings/cobro`, fields: { datosPago: sv(t), ...(log ? { bitacoraId: sv(log) } : {}) } } });
+		const renglon = (log, antes, despues, extra = { avisado: { booleanValue: false } }) => ({ update: { name: `${R}/bitacora/${log}`, fields: { tipo: sv('cobro'), objeto: sv('cobro'), antes: fotoC(antes), despues: fotoC(despues), quien: sv('admin1'), nombre: sv('Admin'), ...extra } }, currentDocument: { exists: false }, updateTransforms: [{ fieldPath: 'cuando', setToServerValue: 'REQUEST_TIME' }] });
+		await espera('el administrador guarda la cuenta sin su renglón en la bitácora', parche('admin1', 'settings/cobro', ['datosPago'], { datosPago: sv(TXT) }), false);
+		await espera('el administrador guarda la cuenta con un renglón sin aviso al equipo', juntos('admin1', [cobro(TXT, 'cob0'), renglon('cob0', '', TXT, {})]), false);
+		await espera('el administrador guarda la cuenta con un renglón que dice otra cosa', juntos('admin1', [cobro(TXT, 'cob1'), renglon('cob1', '', 'Otra cuenta')]), false);
+		await espera('el administrador guarda la cuenta para las comisiones, con su renglón', juntos('admin1', [cobro(TXT, 'cob2'), renglon('cob2', '', TXT)]), true);
 		await espera('sin sesión, no se lee la cuenta para las comisiones', leer('', 'settings/cobro'), false);
 		await espera('el socio lee la cuenta para las comisiones', leer('mixto1', 'settings/cobro'), true);
 		await espera('un socio con el acceso quitado no la lee', leer('apagado1', 'settings/cobro'), false);
 		await espera('el asesor no la lee', leer('asesor1', 'settings/cobro'), false);
 		await espera('el socio cambia la cuenta para las comisiones', parche('mixto1', 'settings/cobro', ['datosPago'], { datosPago: sv('Mi cuenta 5555-1234') }), false);
-		await espera('el socio borra la cuenta para las comisiones', fetch(`${H}/settings/cobro`, { method: 'DELETE', headers: cab('mixto1') }).then((r) => r.status), false);
-		await espera('el administrador la quita (control)', fetch(`${H}/settings/cobro`, { method: 'DELETE', headers: cab('admin1') }).then((r) => r.status), true);
+		await espera('el socio cambia la cuenta con un renglón', juntos('mixto1', [cobro('Mi cuenta', 'cob3'), { ...renglon('cob3', TXT, 'Mi cuenta'), update: { ...renglon('cob3', TXT, 'Mi cuenta').update, fields: { ...renglon('cob3', TXT, 'Mi cuenta').update.fields, quien: sv('mixto1') } } }]), false);
+		await espera('nadie borra la cuenta (ni el administrador): se deja vacía con su renglón', fetch(`${H}/settings/cobro`, { method: 'DELETE', headers: cab('admin1') }).then((r) => r.status), false);
+		await espera('el administrador la quita (vacía), con su renglón', juntos('admin1', [cobro('', 'cob4'), renglon('cob4', TXT, '')]), true);
 	}
 	await espera('dueña mixta convierte su casa por noche en venta', parche('mixto1', 'properties/mx-noche', ['operacion'], { operacion: sv('venta') }), false);
 	await espera('dueña mixta lee el acuerdo de su casa en venta', leer('mixto1', 'properties/mx-venta/privado/acuerdo'), false);
