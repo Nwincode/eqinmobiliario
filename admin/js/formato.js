@@ -31,9 +31,10 @@ export const miles = (n) => Number(n).toLocaleString('en-US', { maximumFractionD
 // Dinero: siempre con 2 decimales (1,250.00), con o sin el prefijo de la moneda.
 export const decimales = (n) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const dinero = (n, moneda) => `${prefijoMoneda(moneda)} ${decimales(n)}`;
-// Solo la casilla de un día del calendario (sitio y panel del dueño): sin centavos y con «$» o «Q» pegado («$1,250»),
+// Solo la casilla de un día del calendario (sitio y panel del dueño): sin centavos y con «US$» o «Q» pegado («US$1,250», la misma moneda del resto del sitio),
 // porque el completo no cabe; el desglose y el total llevan los exactos.
-export const dineroCorto = (n, moneda) => `${moneda === 'GTQ' ? 'Q' : '$'}${Math.round(Number(n) || 0).toLocaleString('en-US')}`;
+// Lleva un corte invisible (\u200B) tras la moneda: en una casilla angosta el número baja a la línea de abajo.
+export const dineroCorto = (n, moneda) => `${moneda === 'GTQ' ? 'Q' : 'US$'}\u200B${Math.round(Number(n) || 0).toLocaleString('en-US')}`;
 // Montos en monedas distintas no se suman: un total por moneda. sumarPorMoneda(lista, monto) → { USD: n, GTQ: m }
 // (sin moneda, US$); dineroPorMoneda({ USD, GTQ }) → «US$ 250,000.00 · Q 1,500,000.00» ('' si todo es cero).
 export function sumarPorMoneda(lista, monto, moneda = (x) => x.moneda) {

@@ -1066,15 +1066,10 @@
 			if (Math.abs(dx) > 40) mostrar(actual + (dx < 0 ? 1 : -1));
 			inicioX = null;
 		});
-		// Contador del carrusel en celular.
+		// Flechas del carrusel en celular: dan la vuelta al llegar al final (cuántas hay lo dice «Ver las N fotos»).
 		var galeria = document.querySelector('.ficha-galeria');
-		var contador = document.querySelector('.ficha-contador');
-		if (galeria && contador) {
+		if (galeria && document.querySelector('.ficha-flecha')) {
 			var fotoVisible = function () { return Math.round(galeria.scrollLeft / galeria.clientWidth); };
-			galeria.addEventListener('scroll', function () {
-				contador.textContent = (fotoVisible() + 1) + ' / ' + fotosFicha.length;
-			}, { passive: true });
-			// Flechas del carrusel: dan la vuelta al llegar al final.
 			[['.ficha-flecha.eq-flecha-prev', -1], ['.ficha-flecha.eq-flecha-next', 1]].forEach(function (f) {
 				document.querySelector(f[0]).addEventListener('click', function () {
 					var i = (fotoVisible() + f[1] + fotosFicha.length) % fotosFicha.length;

@@ -260,7 +260,6 @@ const GROUPS = [
 			{ name: 'navegacion', label: 'Menú principal', type: 'list', itemLabel: 'Enlace', fields: link, help: 'El menú "Propiedades" (Comprar, Rentar, VIP) se agrega automáticamente.' },
 			{ type: 'section', label: 'Pie de página' },
 			{ name: 'footer.texto', label: 'Texto', type: 'textarea', rows: 2 },
-			{ name: 'footer.mostrarCredito', label: 'Mostrar el crédito de la plantilla de diseño (Untree.co)', type: 'checkbox', default: true },
 			{ name: 'footer.enlaces', label: 'Enlaces', type: 'list', itemLabel: 'Enlace', fields: link, help: 'Las páginas marcadas "Mostrar en el pie" se agregan automáticamente.' }
 		]
 	}

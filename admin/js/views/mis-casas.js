@@ -91,21 +91,40 @@ const ic = (clase) => h('span', { class: `${clase} me-1`, 'aria-hidden': 'true' 
 const volver = (texto) => iconoBtn('icon-arrow-left', texto, { href: '#/mis-casas', class: 'btn-toque btn-icono btn btn-link text-body' });
 
 async function lista(container) {
-	const [vivas, resumen, perm] = await Promise.all([misCasas(), cargarMiResumen(), permisosDelSocio(session.profile.propietarioId)]);
+	const [vivas, resumen, perm, chats] = await Promise.all([misCasas(), cargarMiResumen(), permisosDelSocio(session.profile.propietarioId),
+		// Sus solicitudes sin responder (las mismas que avisa la campana, admin/js/avisos.js): cuántas tiene cada casa.
+		getDocs(query(collection(db, 'chats'), where('propietarioId', '==', session.profile.propietarioId || '-')))
+			.then((s) => s.docs.map((d) => d.data())).catch((err) => { console.warn('Solicitudes sin responder', err); return []; })]);
+	const sinResponder = {};
+	for (const c of chats) if (!c.estado && String(c.llegada || '') >= hoy()) (sinResponder[c.propertyId] ||= []).push(c);
 	const casas = [...vivas, ...(resumen?.propiedades || []).filter((x) => !vivas.some((c) => c.id === x.id)).map(desdeResumen)]
 		.sort((a, b) => (ORDEN[a.operacion] ?? 3) - (ORDEN[b.operacion] ?? 3) || String(a.titulo).localeCompare(String(b.titulo)));
 	const porNoche = casas.some((c) => c.operacion === 'vacacional');
 	const filas = h('div', { class: 'lista-casas' });
 	const pintar = (texto = '') => repintar(filas, casas
 		.filter((c) => `${c.titulo} ${c.codigo || ''}`.toLowerCase().includes(texto.toLowerCase()))
-		.map((c) => filaCasa(c, { href: `#/mis-casas/${c.id}`, marcas: [c.publicado ? null : badge('Sin publicar', 'light')] })));
+		.map((c) => {
+			const marcas = [c.publicado ? null : badge('Sin publicar', 'light')];
+			const espera = sinResponder[c.id] || [];
+			if (!espera.length) return filaCasa(c, { href: `#/mis-casas/${c.id}`, marcas });
+			// Con solicitudes por responder: cuántas y un enlace directo (la más vieja va primero en Solicitudes). La fila deja de
+			// ser enlace para no tener uno dentro de otro.
+			const primera = espera.reduce((a, b) => (ms(a.createdAt) <= ms(b.createdAt) ? a : b));
+			// El número va sobre el ícono, como en la campana (avisos.js): en la fila no le quita espacio a la ubicación.
+			const que = espera.length === 1 ? '1 solicitud sin responder' : `${espera.length} solicitudes sin responder`;
+			return filaCasa(c, { alTocar: () => { location.hash = `#/mis-casas/${c.id}`; }, marcas,
+				der: h('a', { href: `#/solicitudes/${encodeURIComponent(primera.codigo)}`, class: 'btn btn-link text-danger casa-ok position-relative', title: que, 'aria-label': `${que}: responder` },
+					h('span', { class: 'icon-calendar', 'aria-hidden': 'true' }), h('span', { class: 'nav-aviso avisos-numero', 'aria-hidden': 'true' }, String(espera.length))) });
+		}));
 	pintar();
 	const ag = resumen?.asesor || {};
 	// «Agregar casa»: la misma ficha del inmueble (admin/js/views/properties.js en modo socio), se publica al momento.
 	const puedeAgregar = puede(perm, 'inmuebles');
 	const agregar = puedeAgregar ? botonNuevaCasa('Agregar casa', { onclick: async () => {
 		const { abrirFicha } = await import('./properties.js');
-		abrirFicha('nuevo', { titulo: 'Agregar casa', alGuardar: () => { container.replaceChildren(); lista(container).catch(showError); } });
+		// Si todas sus casas son por noche, la nueva abre ya en «Renta vacacional» (se puede cambiar).
+		const inicial = casas.length && casas.every((c) => c.operacion === 'vacacional') ? { operacion: 'vacacional' } : undefined;
+		abrirFicha('nuevo', { titulo: 'Agregar casa', inicial, alGuardar: () => { container.replaceChildren(); lista(container).catch(showError); } });
 	} }) : null;
 	mount(container,
 		pageHeader('Mis propiedades', agregar),

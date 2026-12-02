@@ -123,7 +123,10 @@
 	letter-spacing: -0.3px;
 	color: var(--eq-primary); /* el precio se lee de un vistazo */
 	margin-top: 2px;
-	white-space: nowrap;
+	/* En celular la casilla mide 43 a 47 px: lo que no cabe («Solo salida», «US$2,480») pasa a dos líneas, dentro de su
+	   casilla (sin pisar la de al lado ni cambiar el alto: cabe en los 48 px). */
+	line-height: 1;
+	max-width: 100%;
 }
 /* «Ocupado»: gris y sin negrita, para que no se confunda con un precio. */
 .vac-dia.is-ocupado .vac-dia-precio {

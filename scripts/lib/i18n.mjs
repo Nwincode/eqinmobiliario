@@ -73,7 +73,7 @@ const ES = {
 	preciosTitulo: 'Precios en {zona}', preciosRango: 'Rango', preciosMediana: 'Precio mediano', preciosPorM2: 'Precio mediano por\u00a0m²', preciosPorFt2: 'Precio mediano por\u00a0sq\u00a0ft', preciosBase: 'Con {n} precios publicados en {moneda}.',
 	abrirMenu: 'Abrir menú', enlaces: 'Enlaces', zonas: 'Zonas',
 	vendeBoton: 'Vende tu propiedad', vendeQue: '¿Qué quieres vender o rentar?', vendeQuePh: 'Casa en zona 15, 3 habitaciones…', cerrarAviso: 'Cerrar aviso de idioma',
-	plantilla: 'Diseño basado en una plantilla de', escribenos: 'Escríbenos por WhatsApp',
+	escribenos: 'Escríbenos por WhatsApp',
 	buscarPropiedades: 'Buscar propiedades', buscar: 'Buscar', anterior: 'Anterior', siguiente: 'Siguiente', navCarrusel: 'Navegación del carrusel',
 	deEstrellas: 'de 5 estrellas', escribir: 'Escribir',
 	resenasGoogle: 'Reseñas en Google', verEnGoogle: 'Ver todas en Google', dejarResena: 'Dejar una reseña', resenasTotal: 'reseñas',
@@ -233,7 +233,7 @@ const EN = {
 	preciosTitulo: 'Prices in {zona}', preciosRango: 'Price range', preciosMediana: 'Median price', preciosPorM2: 'Median price per\u00a0m²', preciosPorFt2: 'Median price per\u00a0sq\u00a0ft', preciosBase: 'Based on {n} listed prices in {moneda}.',
 	abrirMenu: 'Open menu', enlaces: 'Links', zonas: 'Areas',
 	vendeBoton: 'List your property', vendeQue: 'What do you want to sell or rent out?', vendeQuePh: 'House in zone 15, 3 bedrooms…', cerrarAviso: 'Close language notice',
-	plantilla: 'Design based on a template by', escribenos: 'Message us on WhatsApp',
+	escribenos: 'Message us on WhatsApp',
 	buscarPropiedades: 'Search properties', buscar: 'Search', anterior: 'Previous', siguiente: 'Next', navCarrusel: 'Carousel navigation',
 	deEstrellas: 'out of 5 stars', escribir: 'Message',
 	resenasGoogle: 'Google reviews', verEnGoogle: 'See all on Google', dejarResena: 'Write a review', resenasTotal: 'reviews',
@@ -326,7 +326,7 @@ const TECNICOS = new Set(['htmlLang', 'ogLocale', 'dateLocale', 'otroIdioma']);
 
 // Grupos del editor "Textos del sitio" del panel. Lo que no esté aquí aparece en "Otros".
 export const GRUPOS_TEXTOS = [
-	['Menú y pie de página', ['inicio', 'propiedades', 'comprar', 'rentar', 'propiedadesVip', 'verTodas', 'enlaces', 'zonas', 'vendeBoton', 'vendeQue', 'vendeQuePh', 'cerrarAviso', 'plantilla', 'escribenos']],
+	['Menú y pie de página', ['inicio', 'propiedades', 'comprar', 'rentar', 'propiedadesVip', 'verTodas', 'enlaces', 'zonas', 'vendeBoton', 'vendeQue', 'vendeQuePh', 'cerrarAviso', 'escribenos']],
 	['Tarjetas y botones', ['buscarPropiedades', 'buscar', 'escribir', 'enVenta', 'enRenta', 'enVacacional', 'verDetalles', 'precioRebajado', 'antes', 'precioConsultar', 'mes', 'habitacion', 'habitaciones', 'bano', 'banos', 'asesorInmobiliario', 'correoBtn', 'anterior', 'siguiente']],
 	['Formularios', ['nombre', 'telefono', 'telefonoPh', 'correo', 'mensaje', 'fechaVisita', 'tipoVisita', 'presencial', 'videollamada', 'enviar', 'jsErrorDatos', 'jsErrorCorreo', 'jsGracias', 'jsFallo', 'jsSinChat']],
 	['Mensajes de WhatsApp', ['msgInteres', 'msgAsesor', 'msgWaFicha', 'msgWaCerrada', 'msgWaVip', 'jsSoy', 'jsVisita', 'jsTel']],

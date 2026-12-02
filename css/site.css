@@ -1522,7 +1522,6 @@ h2.heading::after,
 	background: var(--eq-dark);
 	color: #fff;
 }
-.ficha-contador,
 .ficha-flecha {
 	display: none;
 }
@@ -1900,24 +1899,27 @@ body.sin-barra-ficha .ficha-barra {
 		border-radius: 0;
 		background: transparent;
 	}
-	/* Foto completa, sin recorte: lo que sobra queda como franja oscura */
-	.ficha-foto img {
-		object-fit: contain;
-	}
+	/* La foto llena su espacio (sin franjas oscuras); completa se ve al tocarla. Cuántas hay lo dice «Ver las N fotos». */
 	.ficha-flecha {
 		display: inline-flex;
 	}
 	.ficha-ver-todas {
-		display: none;
-	}
-	.ficha-contador {
-		display: block;
+		right: 12px;
+		bottom: 12px;
+		padding: 8px 12px;
 	}
 	.ficha .prop-facts {
 		grid-template-columns: 1fr;
 	}
 	.ficha-amenidades {
 		column-gap: 16px;
+	}
+	/* En celular, la mitad de espacio entre secciones: la ficha medía más de 7 pantallas. */
+	.ficha-bloque {
+		padding: 20px 0;
+	}
+	.ficha-bloque h2 {
+		margin-bottom: 12px;
 	}
 	/* Las reglas de la casa son frases: en celular, una por línea. */
 	.ficha-nota .ficha-amenidades {
@@ -2745,9 +2747,6 @@ a:hover > .eq-ic-fin,
 	background: var(--eq-primary-soft);
 	color: var(--eq-primary);
 }
-.ficha-precio.ficha-precio-cerrada {
-	color: var(--eq-danger);
-}
 /* Sello sobre las fotos: que se note «Vendida» / «Rentada» sin bajar hasta el aviso. */
 .ficha-sello {
 	position: absolute;
@@ -3386,6 +3385,7 @@ a:hover > .eq-ic-fin,
    del hilo); sus piezas y su estilo son los del hilo del panel (css/hilo.css). Sin el pie del sitio. */
 .pagina-chat { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 .pagina-chat .pie { display: none; }
+.pagina-chat > main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .vac-chat-pagina { flex: 1; min-height: 0; display: flex; justify-content: center; }
 .vac-chat { width: 100%; max-width: 720px; display: flex; flex-direction: column; min-height: 0; background: var(--eq-white); border-left: 1px solid var(--eq-line); border-right: 1px solid var(--eq-line); }
 .vac-chat-cuerpo:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -3398,9 +3398,6 @@ a:hover > .eq-ic-fin,
 @media (max-width: 575.98px) {
 	.vac-card.lead-card {
 		padding: 20px 14px;
-	}
-	.vac-dia-precio {
-		font-size: 8px;
 	}
 }
 
