@@ -1,0 +1,6 @@
+# Lo que arma construir.mjs: no se sube (el PDF y las imágenes se rehacen con el script).
+salida/
+capturas/
+comprobante.png
+avisos-capturas.txt
+.armado.html
