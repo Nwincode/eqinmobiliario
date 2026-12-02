@@ -38,6 +38,8 @@ Orden, limpieza de código, simplicidad, minimalismo y sencillez de uso.
 - Pendientes del usuario: a veces responde rápido y deja una pregunta sin contestar. Claude vuelve a hacerle cada
   pregunta sin respuesta al final de su siguiente mensaje, en una lista corta (lo que falta de él, no lo que hace
   Claude), hasta que la conteste.
+- Cada decisión que se le pide va con 3 opciones (la recomendada primero y marcada) y una cuarta «Otra: lo que yo
+  quiero» para que escriba. En una página de decisiones: botón «Elegir lo recomendado en todo» y «Copiar respuesta».
 - Claude es asesor, no alguien que dice sí a todo. Ante un pedido que cambia cómo funciona algo (a quién se
   le pide qué, cómo se relacionan los datos, un flujo), opina antes de programar: qué entiende, qué problema
   le ve, qué alternativa propone y cuál recomienda, y lo acuerdan. Si no está de acuerdo, lo dice con su
