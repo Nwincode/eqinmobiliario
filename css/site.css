@@ -738,7 +738,6 @@
 	align-items: center;
 	justify-content: center;
 	font-size: 28px;
-	box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
 	z-index: 1000;
 	transition: transform .2s ease;
 }
@@ -746,6 +745,11 @@
 .wa-float:focus {
 	color: #fff;
 	transform: scale(1.08);
+}
+/* La sombra de los botones flotantes: el WhatsApp y el «?» de «Preguntas» (.pq-flot). */
+.wa-float,
+.btn.pq-flot {
+	box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
 }
 /* Landing VIP en celular: el WhatsApp ya está en la barra fija de abajo; el botón flotante no se repite. */
 @media (max-width: 767.98px) {
@@ -887,6 +891,74 @@
 	align-items: center;
 	justify-content: center;
 }
+/* «Preguntas» (diseño aprobado; scripts/lib/templates.mjs preguntasPanel, js/site.js). Solo lo que no existe ya: el
+   «?» flotante, el marco del panel y la fila de pregunta. Botones: .btn; fondo oscuro, esquinas y sombra: .eq-compartir. */
+.btn.pq-flot {
+	position: fixed;
+	right: 24px; /* centrado con .wa-float (56 px a 20 px del borde) */
+	bottom: 88px; /* 20 + 56 + 12 */
+	z-index: 999;
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	padding: 0;
+	font-size: 20px;
+}
+/* Sin WhatsApp flotante (apagado en Contenido o en una página sin él), el «?» baja a su lugar. */
+body:not(:has(.wa-float)) .pq-flot { bottom: 24px; }
+body.offcanvas-menu .pq-flot,
+body.renta-tapa-wa .pq-flot { opacity: 0; visibility: hidden; } /* se oculta junto con .wa-float */
+@media (max-width: 991.98px) {
+	.pagina-ficha .pq-flot { display: none; } /* en la ficha va en .ficha-barra (casa por noche) o en el título del cuadro */
+}
+@media (max-width: 767.98px) {
+	.vip-page .pq-flot { display: none; } /* como .wa-float: la landing VIP tiene su barra */
+}
+dialog.pq {
+	width: 400px;
+	max-width: calc(100vw - 32px);
+	max-height: calc(100dvh - 120px);
+	margin: auto 20px 20px auto;
+	display: flex;
+	flex-direction: column;
+}
+dialog.pq:not([open]) { display: none; }
+@media (max-width: 767.98px) {
+	dialog.pq {
+		width: 100%;
+		max-width: 100%;
+		max-height: 88dvh;
+		margin: auto 0 0;
+		border-radius: 16px 16px 0 0;
+	}
+}
+.pq-cab { display: flex; align-items: center; gap: 4px; padding: 8px 4px 8px 16px; border-bottom: 1px solid var(--eq-line); flex: none; }
+.pq-cab.con-atras { padding-left: 4px; }
+.pq-cab-txt { flex: 1; min-width: 0; }
+.pq .pq-cab h2 { margin: 0; padding: 0; font-size: 20px; line-height: 28px; font-weight: 600; color: var(--eq-dark); }
+.pq .pq-cab p { margin: 0; font-size: 12px; line-height: 16px; color: var(--eq-ink); }
+.pq-cab .btn-ico { border: 0; background: none; color: var(--eq-ink); }
+.pq-cuerpo { flex: 1; min-height: 0; overflow: auto; padding: 4px 16px 12px; }
+.pq-fila {
+	display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 0;
+	border: 0; border-bottom: 1px solid var(--eq-line); background: none; color: var(--eq-dark);
+	font: inherit; font-size: 16px; line-height: 24px; text-align: left;
+}
+.pq-fila span:first-child { flex: 1; }
+.pq-fila .eq-ic { color: var(--eq-ink); font-size: 14px; }
+.pq-todas { display: flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--eq-primary); text-decoration: none; }
+.pq .pq-resp h3 { margin: 12px 0 0; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--eq-primary); }
+.pq .pq-resp p { margin: 4px 0 0; font-size: 16px; line-height: 24px; color: var(--eq-dark); white-space: pre-line; }
+.pq-pie { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.pq-pie > span { font-size: 14px; line-height: 20px; color: var(--eq-ink); }
+.pq-pie .btn-success, .pq-nada .btn-success { margin-left: auto; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; }
+.pq-nada { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.pq .pq-nada p { margin: 0; flex: 1; font-size: 16px; line-height: 24px; color: var(--eq-dark); }
+.pq-form { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--eq-line); flex: none; }
+.pq-form .form-control { min-height: 44px; font-size: 16px; }
+/* Enlace «Preguntas» en el título de «Antes de reservar» y de «Agenda una visita» (misma línea, sin fila nueva) */
+h2.con-preguntas { display: flex; align-items: center; }
+.pq-enlace { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--eq-primary); text-decoration: none; }
 .eq-aviso-breve {
 	position: fixed;
 	left: 50%;

@@ -29,7 +29,7 @@ export const probarEscritura = async () => true;
 export async function sumar(sumas, vence, marca = '') {
 	if (S.escrituraFalla) throw new Error('Error 503 al escribir');
 	if (marca) { if (S.docs.has(marca)) return null; S.docs.set(marca, { vence }); }
-	return sumas.map(({ ruta, n }) => { const d = S.docs.get(ruta) || {}; S.docs.set(ruta, { ...d, vence, n: (d.n || 0) + n }); return S.docs.get(ruta).n; });
+	return sumas.map(({ ruta, n, campo = 'n' }) => { const d = S.docs.get(ruta) || {}; S.docs.set(ruta, { ...d, ...(vence ? { vence } : {}), [campo]: (d[campo] || 0) + n }); return S.docs.get(ruta)[campo]; });
 }
 // Mover documentos tal cual fuera de una transacción (como el real).
 export const listarCrudo = async (padre, col) => hijos(`${padre}/${col}`).map(({ id }) => ({ id, crudo: structuredClone(S.docs.get(`${padre}/${col}/${id}`)) }));

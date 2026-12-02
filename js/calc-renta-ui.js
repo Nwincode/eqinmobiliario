@@ -219,14 +219,21 @@
 	}
 	function revisarFlotante() {
 		pendiente = false;
-		var wa = document.querySelector('.wa-float');
-		if (!wa) return;
+		// Los dos flotantes que se ocultan juntos (renta-tapa-wa): WhatsApp y el «?» de Preguntas, el que haya. Se mide la
+		// zona que ocupan entre los dos, donde estarían visibles, con 12 px de margen.
 		var oculto = document.body.classList.contains('renta-tapa-wa');
-		var b = wa.getBoundingClientRect();
-		if (!b.width) return;
-		// Oculto, el botón baja 12 px (css/site.css): se mide donde estaría visible, con 12 px de margen.
-		var dy = oculto ? 12 : 0, m = 12;
-		var top = b.top - dy - m, bottom = b.bottom - dy + m, left = b.left - m, right = b.right + m;
+		var top = Infinity, bottom = -Infinity, left = Infinity, right = -Infinity, m = 12;
+		[['.wa-float', 12], ['.pq-flot', 0]].forEach(function (x) {
+			var el = document.querySelector(x[0]);
+			if (!el) return;
+			var b = el.getBoundingClientRect();
+			if (!b.width) return;
+			// Oculto, WhatsApp baja 12 px (css/site.css); el «?» solo se apaga, no se mueve.
+			var dy = oculto ? x[1] : 0;
+			top = Math.min(top, b.top - dy - m); bottom = Math.max(bottom, b.bottom - dy + m);
+			left = Math.min(left, b.left - m); right = Math.max(right, b.right + m);
+		});
+		if (top === Infinity) return;
 		var tapa = false;
 		for (var i = 0; i < tarjetas.length && !tapa; i++) {
 			var r0 = tarjetas[i].getBoundingClientRect();

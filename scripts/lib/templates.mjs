@@ -10,6 +10,7 @@ import { estadoDe, precioVisible, esDePrueba, amenidadComun, AMENIDADES_COMUNES,
 import { lugarBuscador, lugaresPublicados, residencialesPublicados } from '../../admin/js/lugares.js';
 import { puntosConIcono } from '../../admin/js/puntos.js';
 import { textoCancelacion } from '../../admin/js/cancelacion.js';
+import { destacadas } from '../../admin/js/preguntas.js';
 import { CODIGOS_PAIS, enUSD, piesCuadrados, slugify, TIPO_CAMBIO, dinero } from '../../admin/js/formato.js';
 import { autoSeoTitle as autoSeoTitleBase, autoSeoDescripcion, huespedesDe, recortar, TITULO_MAX, direccionEsLugar } from '../../admin/js/seo-auto.js';
 import { readFileSync } from 'node:fs';
@@ -382,6 +383,29 @@ function whatsappFloat(ctx, mensaje, reserva = false) {
 	return `<a href="${esc(wa)}" class="wa-float" target="_blank" rel="noopener" aria-label="${tr(ctx).escribenos}" data-track="Contact"><span class="icon-whatsapp"></span></a>`;
 }
 
+// «Preguntas» (diseño aprobado «Preguntas»): el «?» flotante encima del WhatsApp y su panel (hoja abajo en el celular,
+// 400 px en la computadora), con el fondo, las esquinas y la sombra del aviso de compartir (.eq-compartir). Solo con
+// alguna pregunta aprobada (ctx.preguntas, del build). Las 8 destacadas van en la página (en una casa por noche, lo de
+// reservar primero); las respuestas las trae js/site.js de /feeds/preguntas-{es,en}.json al abrir. El campo «Escribe
+// tu pregunta» solo con «Respuestas con IA» encendida (Contenido → Herramientas); sin él, la lista funciona igual.
+const hayPreguntas = (ctx) => Boolean(ctx.preguntas && ctx.preguntas.lista.length);
+const botonPreguntas = (ctx, cls) => `<button type="button" class="btn ${cls} btn-ico" data-preguntas aria-label="${tr(ctx).pqTitulo}" title="${tr(ctx).pqTitulo}">${ic('question')}</button>`;
+const enlacePreguntas = (ctx) => (hayPreguntas(ctx) ? `<a class="pq-enlace" href="#preguntas" data-preguntas>${ic('question-circle')}${tr(ctx).pqTitulo}</a>` : '');
+function preguntasPanel(ctx, noche = false) {
+	if (!hayPreguntas(ctx)) return '';
+	const t = tr(ctx);
+	const P = ctx.preguntas;
+	const filas = destacadas(P.lista, noche);
+	const wa = whatsappLink(ctx.site.contacto.whatsapp, ctx.site.whatsappFlotante && ctx.site.whatsappFlotante.mensaje);
+	const textos = { sirvio: t.pqSirvio, si: t.pqSi, no: t.pqNo, nada: t.pqNada, wa: wa || '' };
+	return `${botonPreguntas(ctx, 'btn-primary pq-flot')}
+	<dialog class="eq-compartir pq" aria-labelledby="pq-titulo" data-feed="/feeds/preguntas-${ctx.lang === 'en' ? 'en' : 'es'}.json"${P.ia ? ' data-ia' : ''} data-t="${esc(JSON.stringify(textos))}">
+		<div class="pq-cab"><button type="button" class="btn btn-ico" data-pq-volver aria-label="${t.pqVolver}" title="${t.pqVolver}" hidden>${ic('chevron-left')}</button><div class="pq-cab-txt"><h2 id="pq-titulo">${t.pqTitulo}</h2>${P.ia ? `<p>${t.pqNota}</p>` : ''}</div><button type="button" class="btn btn-ico" data-pq-cerrar aria-label="${t.cerrar}" title="${t.cerrar}">${ic('close')}</button></div>
+		<div class="pq-cuerpo"><div class="pq-lista">${filas.map((q) => `<button type="button" class="pq-fila" data-id="${esc(q.id)}"><span>${esc(q.p)}</span>${ic('chevron-right')}</button>`).join('')}${P.todas ? `<a class="pq-todas" href="${esc(P.todas)}">${t.pqTodas}</a>` : ''}</div><div class="pq-ver" hidden></div></div>
+		${P.ia ? `<form class="pq-form"><input class="form-control" type="text" name="pregunta" minlength="3" maxlength="200" placeholder="${t.pqEscribe}" aria-label="${t.pqEscribe}" autocomplete="off" required><button class="btn btn-primary btn-ico" aria-label="${t.pqPreguntar}" title="${t.pqPreguntar}">${ic('paper-plane')}</button></form>` : ''}
+	</dialog>`;
+}
+
 function scripts(extra = '') {
 	return `<script src="__JS_BUNDLE__" defer></script>
 	${extra}`;
@@ -401,6 +425,7 @@ function layout(ctx, page, body) {
 	${body}
 	${page.bare ? '' : footer(ctx)}
 	${page.sinFlotante ? '' : whatsappFloat(ctx, page.waMensaje, page.waReserva)}
+	${page.sinPreguntas ? '' : preguntasPanel(ctx, page.preguntasNoche)}
 	${scripts(page.extraJs)}
 </body>
 </html>
@@ -1138,7 +1163,7 @@ const lineas = (texto) => String(texto || '').split('\n').map((x) => x.trim()).f
 // Lo que un huésped pregunta antes de reservar: horarios, cargos, mascotas, cómo llegar, reglas y cancelación.
 // Reglas y cancelación: las de la casa o, si no tiene, las generales de Contenido → Textos. Cancelación: la política
 // elegida, en el idioma de la página (admin/js/cancelacion.js), y la nota de la casa.
-function antesDeReservar(p) {
+function antesDeReservar(p, enlace = '') {
 	const t = TEXTOS[lng(p)];
 	const v = p.vacacional || {};
 	const d = datosVacacional(p);
@@ -1146,7 +1171,7 @@ function antesDeReservar(p) {
 	const nota = (icono, titulo, texto) => (texto ? `<p class="ficha-nota"><strong>${ic(icono)}${titulo}</strong>${esc(texto)}</p>` : '');
 	const reglas = lineas(v.reglas || t.vacReglasGenerales);
 	return `<section class="ficha-bloque">
-						<h2>${ic('info-circle')}${t.vacAntes}</h2>
+						<h2${enlace ? ' class="con-preguntas"' : ''}>${ic('info-circle')}${t.vacAntes}${enlace}</h2>
 						${facts([
 		['clock-o', t.vacLlegada, fmt(t.vacCheckIn, { hora: d.checkIn })],
 		['clock-o', t.vacSalida, fmt(t.vacCheckOut, { hora: d.checkOut })],
@@ -1374,7 +1399,7 @@ function reservaBox(ctx, p) {
 function visitaBox(ctx, p, agent) {
 	const t = tr(ctx);
 	return `<section class="lead-card vac-card" id="ficha-form" aria-labelledby="visita-titulo">
-						<h2 id="visita-titulo" class="h5 mb-1">${ic('calendar')}${t.agendaVisita}</h2>
+						<h2 id="visita-titulo" class="h5 mb-1${hayPreguntas(ctx) ? ' con-preguntas' : ''}">${ic('calendar')}${t.agendaVisita}${enlacePreguntas(ctx)}</h2>
 						<p class="vac-desde"><strong>${esc(price(p))}</strong>${precioAntes(p)}</p>
 						<p class="vac-impuestos">${esc([enOperacion(p, t), p.zona].filter(Boolean).join(' · '))}</p>
 						${leadForm({ origen: 'propiedad', property: p, agentId: p.agentId, boton: t.agendarVisita, icono: 'calendar', visita: true, lang: ctx.lang })}
@@ -1423,6 +1448,7 @@ export function propertyPage(ctx, p) {
 		${waFicha && !esVac ? `<a href="${esc(waFicha)}" class="btn btn-success btn-ico" target="_blank" rel="noopener" data-track="Contact" aria-label="WhatsApp">${ic('whatsapp')}</a>` : ''}
 		${tel ? `<a href="${tel}" class="btn btn-outline-primary btn-ico" data-track="Contact" aria-label="${t.llamar}">${ic('phone')}</a>` : ''}
 		<button type="button" class="btn btn-outline-primary btn-ico js-copy-link" data-compartir data-url="${esc(absUrl(ctx, propertyUrl(p)))}" aria-label="${t.compartir}">${ic('share-alt')}</button>
+		${esVac && hayPreguntas(ctx) ? botonPreguntas(ctx, 'btn-outline-primary') : ''}
 	</div>`;
 
 	const lugar = lugarDe(p);
@@ -1502,7 +1528,7 @@ export function propertyPage(ctx, p) {
 						<h2>${ic('list-ul')}${t.caracteristicas}</h2>
 						${factsList(p)}
 					</section>
-					${esVac ? antesDeReservar(p) : ''}
+					${esVac ? antesDeReservar(p, enlacePreguntas(ctx)) : ''}
 					${video ? `<section class="ficha-bloque"><h2>${ic('play-circle')}${t.video}</h2><div class="ratio ratio-16x9"><iframe src="${esc(video)}" title="${t.videoDe} ${esc(p.titulo)}" loading="lazy" allowfullscreen></iframe></div></section>` : ''}
 					${mapa ? `<section class="ficha-bloque"><h2>${ic('map-marker')}${t.ubicacion}</h2><div class="ratio ratio-16x9"><iframe src="${esc(mapa)}" title="${t.mapaDe} ${esc(p.titulo)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div></section>` : ''}
 					${!cerrada && mortgageCalculator(ctx, p) ? `<section class="ficha-bloque">${mortgageCalculator(ctx, p)}</section>` : ''}
@@ -1535,6 +1561,7 @@ ${esVac ? '' : lateral}
 		bodyAttrs: cerrada ? 'class="pagina-ficha pagina-ficha-cerrada"' : `class="pagina-ficha" ${viewContentAttrs(p)}`,
 		waMensaje: waMsg,
 		waReserva: esVac,
+		preguntasNoche: esVac,
 		extraJs: esVac ? VAC_JS : !cerrada && rentaVisible(p) ? RENTA_JS : ''
 	}, body);
 }
@@ -1884,9 +1911,10 @@ export function rentalCalculatorPage(ctx) {
 	}, body);
 }
 
+// Con las preguntas aprobadas (page._preguntas, del build), sus datos salen de ellas; si no, de los «##» del texto.
 function faqLd(page) {
 	if (!/preguntas|faq/i.test(page.slug || page.url || '')) return null;
-	const items = String(page.contenido || '').split(/^##\s+/m).slice(1).map((bloque) => {
+	const items = page._preguntas ? page._preguntas.map((q) => ({ pregunta: q.p, respuesta: q.r })) : String(page.contenido || '').split(/^##\s+/m).slice(1).map((bloque) => {
 		const [pregunta, ...resto] = bloque.split('\n');
 		return { pregunta: pregunta.trim(), respuesta: stripMarkdown(resto.join('\n')).trim() };
 	}).filter((x) => x.pregunta.endsWith('?') && x.respuesta);
@@ -2023,7 +2051,7 @@ export function reservaPage(ctx) {
 		</section>
 	</div>`;
 	// Mismo marco que la ficha (sin portada): la conversación es lo primero que se ve. Sin WhatsApp flotante: aquí se conversa en la página.
-	return layout(ctx, { path: rt(ctx).reserva, title: `${t.vacChatTitulo} | ${ctx.site.general.nombreCorto}`, noindex: true, extraJs: VAC_JS, bodyAttrs: 'class="pagina-ficha pagina-chat"', sinFlotante: true }, body);
+	return layout(ctx, { path: rt(ctx).reserva, title: `${t.vacChatTitulo} | ${ctx.site.general.nombreCorto}`, noindex: true, extraJs: VAC_JS, bodyAttrs: 'class="pagina-ficha pagina-chat"', sinFlotante: true, sinPreguntas: true }, body);
 }
 
 // Además del botón, las zonas, tipos y operaciones que se indexan (`porZona`): quien llega a un enlace viejo sigue buscando.
@@ -2070,7 +2098,8 @@ export function portalPage(ctx) {
 		// Los enlaces viejos llevan el id del resumen después de «#t=»: sin Analytics ni nada que lo mande a terceros.
 		noReferrer: true,
 		sinRastreo: true,
-		// El WhatsApp ya está en la página («Pedir mi acceso»): sin el flotante, que tapaba el texto.
-		sinFlotante: true
+		// El WhatsApp ya está en la página («Pedir mi acceso»): sin el flotante, que tapaba el texto (ni el «?», que va con él).
+		sinFlotante: true,
+		sinPreguntas: true
 	}, body);
 }

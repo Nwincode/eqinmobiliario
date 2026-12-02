@@ -3793,3 +3793,49 @@ input[type="password"]::-ms-clear { display: none; }
 	.admin-brand-fila .admin-brand strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.admin-brand-fila .admin-brand small { display: none; }
 }
+
+/* Contenido → Preguntas frecuentes (admin/js/preguntas-panel.js; diseño aprobado «Preguntas»). La lista por grupo, cada
+   fila una tarjeta (8 px entre filas) con la pregunta, la respuesta en una línea y sus marcas, y «Aprobada» al final.
+   En la computadora, al tocar una, su ficha va a la derecha (400 px); en el celular, en lugar de la lista. */
+.pq-adm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+.pq-adm-tit { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pq-adm-ayuda { font-size: 14px; line-height: 20px; color: var(--adm-muted); }
+.pq-adm-pagina { margin-top: 12px; }
+.pq-adm-sec { display: flex; gap: 8px; margin: 24px 0 8px; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--adm-primary); }
+.pq-adm-sec span { color: var(--adm-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.pq-adm-filas { display: grid; gap: 8px; }
+.pq-adm-fila {
+	display: flex; align-items: center; gap: 8px; padding: 8px 4px 8px 12px; min-width: 0; cursor: pointer;
+	background: var(--adm-surface); border: 1px solid var(--adm-border); border-radius: var(--adm-radius);
+}
+.pq-adm-fila:hover { border-color: color-mix(in oklab, var(--adm-primary) 40%, var(--adm-border)); }
+.pq-adm-fila:focus-visible { outline: 2px solid var(--eq-focus); outline-offset: -2px; }
+.pq-adm-elegida { border-color: var(--adm-primary); box-shadow: inset 0 0 0 1px var(--adm-primary); }
+.pq-adm-txt { flex: 1; min-width: 0; }
+.pq-adm-txt .fila-nombre { font-size: 15px; line-height: 20px; }
+.pq-adm-txt .fila-datos { margin-top: 4px; }
+.pq-adm-txt .fila-marcas { margin-left: auto; padding-left: 4px; align-items: center; }
+.pq-adm-txt .fila-datos > .fila-marcas:first-child { margin-left: 0; padding-left: 0; }
+.pq-voto { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.pq-voto [class^="icon-"] { font-size: 12px; }
+/* «Aprobada»: el interruptor en un área de toque de 44 px, sin agrandar la fila. */
+.pq-adm-switch { width: 44px; height: 44px; flex: none; display: grid; place-items: center; margin: -8px 0; padding: 0; cursor: pointer; }
+.pq-adm-switch .form-check-input { float: none; margin: 0; width: 40px; height: 24px; cursor: pointer; }
+.pq-adm-switch .form-check-input:disabled { cursor: not-allowed; }
+.pq-adm-ficha .card-body { padding: 4px 16px 16px; }
+.pq-adm-form { display: grid; gap: 12px; }
+.pq-adm-cab { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.pq-adm-cab .btn-close { width: 44px; height: 44px; padding: 0; margin-right: -12px; }
+.pq-adm-campo { display: grid; gap: 4px; margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+.pq-adm-campo .form-control, .pq-adm-campo .form-select { min-height: 44px; font-weight: 400; }
+.pq-adm-2 { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; }
+.pq-adm-check { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding-left: 0; }
+.pq-adm-check .form-check-input { float: none; margin: 0; }
+.pq-adm-pie { display: flex; align-items: center; gap: 8px; }
+@media (min-width: 1200px) {
+	.pq-adm.pq-adm-con-ficha { grid-template-columns: minmax(0, 1fr) 400px; }
+	.pq-adm-ficha { position: sticky; top: 76px; }
+}
+@media (max-width: 1199.98px) {
+	.pq-adm-con-ficha > .pq-adm-col { display: none; }
+}

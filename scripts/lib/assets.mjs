@@ -45,6 +45,7 @@ const SAFELIST = {
 		/^bs-sug/, /^icon-(map-marker|home|globe|close|bed|bath|car)$/, // sugerencias y filtros puestos del buscador (js/site.js)
 		/^renta-d-/, // calc-renta-ui.js arma estas clases con «renta-d-» + tipo de fila
 		/^vac-/, // js/vacacional.js arma el calendario y el desglose
+		/^pq-/, /^con-atras$/, /^icon-(thumbs-o-up|thumbs-o-down|whatsapp)$/, // «Preguntas»: la respuesta y sus botones los arma js/site.js
 		/^hilo-/, /^icon-(calendar-plus-o|check-circle|money|ban|lock|reply|exclamation-circle|camera|info-circle)$/], // el hilo del chat (admin/js/hilo.js) arma sus piezas y sus íconos
 	deep: [/^tns-/, /^site-mobile-menu/, /^site-nav-wrap/, /^vip-lightbox/],
 	greedy: [/data-aos/, /aos-animate/, /tns/],

@@ -4,6 +4,7 @@ import { renderForm, getPath, setPath, clonar } from '../form.js';
 import { puntosConIcono } from '../puntos.js';
 import { markPending } from '../session.js';
 import { aplicarTema } from '../tema.js';
+import { panelPreguntas } from '../preguntas-panel.js';
 import { COLORES_TEMA, RADIO_TEMA, PARES_CONTRASTE, PALETAS, colorTema, contraste, variablesTema } from '../tema-def.js';
 
 const ICONS = [['icon-home2', 'Casa'], ['icon-building', 'Edificio'], ['icon-key', 'Llave (renta)'], ['icon-trophy', 'Trofeo (logros)'], ['icon-handshake-o', 'Apretón de manos (negocio)'],
@@ -117,6 +118,8 @@ const GROUPS = [
 		id: 'herramientas', label: 'Herramientas', keys: ['ia', 'calculadora'], fields: [
 			{ type: 'section', label: 'Búsqueda con IA en el sitio', help: 'En «Búsqueda avanzada», el visitante describe lo que busca (p. ej. «casa en zona 15 con 3 habitaciones hasta US$ 400,000») y la IA solo pone los filtros, que puede quitar. Necesita la clave de la IA (ANTHROPIC_API_KEY) en Netlify; déjala apagada hasta probarla. Apagada, el buscador funciona igual, sin IA; al apagarla tarda hasta 5 minutos en dejar de responder.' },
 			{ name: 'ia.busquedaFrase', label: 'Búsqueda con IA (frase)', type: 'checkbox' },
+			{ type: 'section', label: 'Respuestas con IA en el sitio', help: 'En el «?» del sitio, el visitante escribe su pregunta y la IA solo elige cuál de las preguntas aprobadas (Preguntas frecuentes) la responde: el sitio muestra esa respuesta tal cual la aprobaste, nunca un texto de la IA. Necesita la clave de la IA (ANTHROPIC_API_KEY) en Netlify; déjala apagada hasta probarla. Apagada, el «?» muestra las preguntas destacadas sin el campo para escribir; el cambio sale al publicar y, al apagarla, tarda hasta 5 minutos en dejar de responder.' },
+			{ name: 'ia.respuestasPreguntas', label: 'Respuestas con IA (preguntas)', type: 'checkbox' },
 			{ type: 'section', label: 'Calculadora de cuota', help: 'Aparece en las propiedades en venta. Estos son los valores iniciales; el visitante puede cambiarlos.' },
 			{ name: 'calculadora.visible', label: 'Mostrar la calculadora', type: 'checkbox', default: true },
 			{ name: 'calculadora.enganche', label: 'Enganche %', type: 'number', cols: 4 },
@@ -216,6 +219,8 @@ const GROUPS = [
 			{ name: 'redes.youtube', label: 'YouTube', type: 'url', cols: 4 }
 		]
 	},
+	// Las preguntas no van en settings/site: cada una es preguntas/{id} y se guarda al tocarla (admin/js/preguntas-panel.js).
+	{ id: 'preguntas', label: 'Preguntas frecuentes', keys: [], fields: [], panel: panelPreguntas },
 	{
 		id: 'portales', label: 'Portales', keys: ['portales'], fields: [
 			{ type: 'section', label: 'Plataformas donde publican', help: 'Lista de portales y redes de la sección "Difusión". Si la dejas vacía se usan: Encuentra24, Facebook Marketplace, Grupos de Facebook, Instagram, WhatsApp y portales en inglés. Los límites de caracteres son aproximados: si una plataforma corta el texto, bájalos aquí.' },
@@ -358,17 +363,22 @@ export async function render(container) {
 	const grupos = [...GROUPS, GRUPO_COLORES];
 	const textos = await textosGrupo();
 	if (textos) grupos.push(textos);
-	const forms = grupos.map((g) => ({ g, form: renderForm(g.fields, data, { folder: 'site' }) }));
+	const forms = grupos.map((g) => ({ g, form: g.panel
+		? { el: g.panel(data), getData: () => ({}), validate: () => true, flushDeletes: async () => {} }
+		: renderForm(g.fields, data, { folder: 'site' }) }));
 	const tabs = h('ul', { class: 'nav subnav', role: 'tablist' });
+	const acciones = h('div', { class: 'sticky-actions' }, h('button', { class: 'btn btn-primary', onclick: (e) => save(e.currentTarget) }, 'Guardar cambios'));
 	const panes = h('div');
 	const show = (id) => {
 		tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.id === id));
 		[...panes.children].forEach((p) => { p.hidden = p.dataset.id !== id; });
+		// Las preguntas se guardan una por una: ahí no va «Guardar cambios».
+		acciones.hidden = Boolean(grupos.find((g) => g.id === id)?.panel);
 		if (tabs.getBoundingClientRect().top < 0) tabs.scrollIntoView({ block: 'start' });
 	};
 	forms.forEach(({ g, form }) => {
 		tabs.append(h('li', { class: 'nav-item' }, h('button', { type: 'button', class: 'nav-link', dataset: { id: g.id }, onclick: () => show(g.id) }, g.label)));
-		panes.append(h('div', { class: 'card', dataset: { id: g.id } }, h('div', { class: 'card-body' }, form.el)));
+		panes.append(g.panel ? h('div', { dataset: { id: g.id } }, form.el) : h('div', { class: 'card', dataset: { id: g.id } }, h('div', { class: 'card-body' }, form.el)));
 	});
 	// Elegir una combinación vuelve a dibujar la pestaña Colores con esos valores.
 	panes.addEventListener('eq-paleta', (e) => {
@@ -432,5 +442,5 @@ export async function render(container) {
 		pageHeader('Contenido del sitio'),
 		snap.exists() ? null : h('div', { class: 'alert alert-info' }, 'Todavía no has guardado el contenido. Se muestran los textos actuales del sitio; al guardar quedarán en la base de datos.'),
 		h('div', { class: 'subnav-layout' }, tabs, panes),
-		h('div', { class: 'sticky-actions' }, h('button', { class: 'btn btn-primary', onclick: (e) => save(e.currentTarget) }, 'Guardar cambios')));
+		acciones);
 }

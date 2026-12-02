@@ -1296,6 +1296,96 @@
 		});
 	});
 
+	// ------------------------------------------------------------ «Preguntas» (el «?»; scripts/lib/templates.mjs preguntasPanel)
+	// Las 8 destacadas vienen en la página; las respuestas aprobadas, de /feeds/preguntas-{es,en}.json (se piden al abrir).
+	// Con «Respuestas con IA», lo escrito va a /api/pregunta, que solo devuelve el id de una aprobada: la respuesta sale
+	// de aquí, tal cual la aprobó el equipo. Si el servidor no responde (apagada, tope, error), queda la lista sin el campo.
+	(function () {
+		var d = document.querySelector('dialog.pq');
+		if (!d) return;
+		var TP = JSON.parse(d.getAttribute('data-t') || '{}');
+		var lista = d.querySelector('.pq-lista'), ver = d.querySelector('.pq-ver'), cuerpo = d.querySelector('.pq-cuerpo');
+		var cab = d.querySelector('.pq-cab'), volver = d.querySelector('[data-pq-volver]'), form = d.querySelector('.pq-form');
+		var escP = function (x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+		var wa = TP.wa ? '<a class="btn btn-success" href="' + escP(TP.wa) + '" target="_blank" rel="noopener" data-track="Contact"><span class="icon-whatsapp" aria-hidden="true"></span>WhatsApp</a>' : '';
+		var cargando = null;
+		var respuestas = function () {
+			if (!cargando) {
+				cargando = fetch(d.getAttribute('data-feed')).then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+					var porId = {};
+					(Array.isArray(l) ? l : []).forEach(function (q) { porId[q.id] = q; });
+					return porId;
+				}).catch(function () { cargando = null; return {}; });
+			}
+			return cargando;
+		};
+		var enLista = function () {
+			lista.hidden = false; ver.hidden = true; ver.innerHTML = ''; volver.hidden = true; cab.classList.remove('con-atras');
+		};
+		var enVista = function (html) {
+			lista.hidden = true; ver.hidden = false; ver.innerHTML = html; volver.hidden = false; cab.classList.add('con-atras'); cuerpo.scrollTop = 0;
+		};
+		var nada = function () { enVista('<div class="pq-nada"><p>' + escP(TP.nada) + '</p>' + wa + '</div>'); };
+		var voto = function (v, icono, nombre) { return '<button type="button" class="btn btn-outline-primary btn-ico" data-voto="' + v + '" aria-label="' + escP(nombre) + '" title="' + escP(nombre) + '"><span class="icon-' + icono + '" aria-hidden="true"></span></button>'; };
+		var mostrar = function (id) {
+			respuestas().then(function (r) {
+				var q = r[id];
+				if (!q) return nada();
+				enVista('<article class="pq-resp"><h3>' + escP(q.p) + '</h3><p>' + escP(q.r) + '</p></article><div class="pq-pie" data-id="' + escP(id) + '"><span>' + escP(TP.sirvio) + '</span>' +
+					voto('si', 'thumbs-o-up', TP.si) + voto('no', 'thumbs-o-down', TP.no) + wa + '</div>');
+			});
+		};
+		document.addEventListener('click', function (e) {
+			var b = e.target.closest && e.target.closest('[data-preguntas]');
+			if (!b) return;
+			e.preventDefault();
+			respuestas();
+			enLista();
+			if (!d.open) d.showModal();
+		});
+		lista.addEventListener('click', function (e) { var f = e.target.closest('.pq-fila'); if (f) mostrar(f.getAttribute('data-id')); });
+		volver.addEventListener('click', enLista);
+		d.querySelector('[data-pq-cerrar]').addEventListener('click', function () { d.close(); });
+		d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+		// «¿Te sirvió?»: un toque por respuesta; el servidor lo cuenta sin saber quién es (y una vez por IP al día).
+		ver.addEventListener('click', function (e) {
+			var b = e.target.closest('[data-voto]');
+			if (!b) return;
+			var pie = b.closest('.pq-pie');
+			if (pie.hasAttribute('data-votado')) return;
+			pie.setAttribute('data-votado', '');
+			b.classList.replace('btn-outline-primary', 'btn-primary');
+			b.setAttribute('aria-pressed', 'true');
+			fetch('/api/pregunta-voto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: pie.getAttribute('data-id'), voto: b.getAttribute('data-voto') }) }).catch(function () {});
+		});
+		// Sin respuesta del servidor: la lista, sin el campo (como con la IA apagada).
+		var sinIA = function () {
+			if (form) form.remove();
+			form = null;
+			var nota = cab.querySelector('p');
+			if (nota) nota.remove();
+			enLista();
+		};
+		if (form) form.addEventListener('submit', function (e) {
+			e.preventDefault();
+			var campo = form.querySelector('input'), boton = form.querySelector('button');
+			var texto = campo.value.replace(/[<>]/g, ' ').trim();
+			if (texto.length < 3 || boton.disabled) return;
+			boton.disabled = true;
+			var ctl = window.AbortController ? new AbortController() : null;
+			var tope = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
+			fetch('/api/pregunta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl ? ctl.signal : undefined,
+				body: JSON.stringify({ pregunta: texto, lang: EN ? 'en' : 'es' }) })
+				.then(function (r) {
+					if (r.status === 422) return nada();
+					if (!r.ok) return sinIA();
+					return r.json().then(function (x) { if (x && x.id) mostrar(x.id); else nada(); });
+				})
+				.catch(sinIA)
+				.then(function () { clearTimeout(tope); if (boton) boton.disabled = false; });
+		});
+	})();
+
 	// Barra de navegación: fondo sólido al bajar de la portada.
 	var siteNav = document.querySelector('.site-nav');
 	if (siteNav) {
