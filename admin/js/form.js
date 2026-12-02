@@ -254,6 +254,8 @@ export function renderForm(schema, data, options = {}) {
 	const anchos = [];
 	// Campos con `porDefecto(estado)`: el vacío se llena una vez, la primera vez que el campo se ve (ver renderField).
 	const llenar = [];
+	// Lo que se llenó solo al abrir y lo que había antes (ver sinLlenar).
+	const llenados = [];
 	const etiquetas = [];
 	const obligatorio = (field) => (typeof field.required === 'function' ? field.required(state) : Boolean(field.required));
 	const anchoDe = (field) => (typeof field.cols === 'function' ? field.cols(state) : field.cols) || 12;
@@ -680,11 +682,12 @@ export function renderForm(schema, data, options = {}) {
 	function conPorDefecto(field, wrapper, get) {
 		const sugerido = () => clonar(field.porDefecto(state) ?? '');
 		const poner = () => { setPath(state, field.name, sugerido()); pintores.get(field.name)?.(); };
+		const antes = clonar(get());
 		let visto = false;
 		llenar.push(() => {
 			if (visto || (field.when && !field.when(state))) return;
 			visto = true;
-			if (vacio(get())) poner();
+			if (vacio(get())) { poner(); llenados.push([field.name, antes]); }
 		});
 		const label = wrapper.querySelector(':scope > label');
 		const boton = h('button', { type: 'button', class: 'btn btn-link btn-toque btn-icono btn-restaurar', title: 'Volver a lo sugerido',
@@ -741,6 +744,13 @@ export function renderForm(schema, data, options = {}) {
 			return avisarErrores(errores);
 		},
 		getData: () => clonar(state),
+		// Los datos sin lo que `porDefecto` llenó solo al abrir: «como estaba al abrir». Así, guardar cualquier otro cambio
+		// guarda también lo llenado (y su inglés), como si se hubiera escrito.
+		sinLlenar() {
+			const copia = clonar(state);
+			for (const [nombre, antes] of llenados) setPath(copia, nombre, clonar(antes));
+			return copia;
+		},
 		// Borra del almacenamiento las fotos quitadas; llamar después de guardar.
 		async flushDeletes() {
 			await borrarFotosSinUso(pendingDeletes.splice(0));

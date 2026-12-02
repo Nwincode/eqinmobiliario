@@ -959,8 +959,9 @@ function enlaceVip(el, d, guardada) {
 // `paraSocio`: la misma ficha para el socio que sube su casa nueva («Mis propiedades» → «Agregar casa»): sin lo del equipo
 // (paraElSocio). { colaborador }: el colaborador elige el asesor de su casa en venta o renta.
 // `inventario`: las casas que ve quien edita (para sugerir zonas y siglas ya usadas).
-function schema(agentOpts, isNew, socioOpts, ajeno = false, casaId = '', paraSocio = null, inventario = []) {
-	const campos = camposDeLaFicha(agentOpts, isNew, socioOpts, ajeno, casaId, inventario);
+// `guardada()`: la casa como está guardada ahora (cambia con cada «Guardar»).
+function schema(agentOpts, isNew, socioOpts, ajeno = false, casaId = '', paraSocio = null, inventario = [], guardada = () => null) {
+	const campos = camposDeLaFicha(agentOpts, isNew, socioOpts, ajeno, casaId, inventario, guardada);
 	return paraSocio ? paraElSocio(campos, paraSocio) : campos;
 }
 // Lo que el socio no ve en su casa nueva: lo pone el servidor (dueño, URL, código, estado, visible) o es del equipo
@@ -1002,7 +1003,7 @@ function paraElSocio(campos, { colaborador = false } = {}) {
 // El municipio de una casa de antes sin departamento: si es un municipio de la tabla, con el suyo.
 // Un nombre que existe en dos departamentos (San José, La Libertad…) no se completa solo: lo elige quien guarda.
 const departamentoGuardado = (d) => d.departamento || (!nombreRepetido(d.ciudad) && municipioDe(d.ciudad)?.municipio === String(d.ciudad || '').trim() ? municipioDe(d.ciudad).departamento : '');
-function camposDeLaFicha(agentOpts, isNew, socioOpts, ajeno = false, casaId = '', inventario = []) {
+function camposDeLaFicha(agentOpts, isNew, socioOpts, ajeno = false, casaId = '', inventario = [], guardada = () => null) {
 	const otras = inventario.filter((p) => p.id !== casaId);
 	// La landing VIP no tiene caja de reserva: una casa por noche siempre usa su ficha normal.
 	const vip = (d) => Boolean(d.vip) && !esVacacional(d);
@@ -1151,9 +1152,9 @@ function camposDeLaFicha(agentOpts, isNew, socioOpts, ajeno = false, casaId = ''
 		{ name: 'cierre.precioFinal', label: 'Precio final', type: 'number', min: 0, step: 0.01, cols: 4, when: conCierre, help: 'Vacío = el precio publicado.' },
 
 		{ type: 'section', label: 'Landing page VIP', help: 'Se publica en /vip/… y queda completa aunque no escribas nada aquí: usa el título, la primera foto, los datos, la descripción y las amenidades de la casa.', when: vip },
-		{ type: 'custom', label: 'Tu página VIP', when: vip, update: (el, d) => enlaceVip(el, d, inventario.find((p) => p.id === casaId)) },
-		// Vacíos, se llenan solos con lo de la casa (reglas.js `vipSugerido`); ↺ vuelve a lo sugerido.
-		{ name: 'vipLanding.titular', label: 'Titular', cols: 6, when: vip, placeholder: 'Vacío = el título de la casa', porDefecto: (d) => vipSugerido(d).titular },
+		{ type: 'custom', label: 'Tu página VIP', when: vip, update: (el, d) => enlaceVip(el, d, guardada()) },
+		// Subtítulo y puntos clave vacíos se llenan solos con lo de la casa (reglas.js `vipSugerido`); ↺ vuelve a lo sugerido.
+		{ name: 'vipLanding.titular', label: 'Titular', cols: 6, when: vip, placeholder: 'Vacío = el título de la casa' },
 		{ name: 'vipLanding.ctaTexto', label: 'Texto del botón', cols: 6, when: vip, placeholder: 'Vacío = «Agendar visita privada»' },
 		{ name: 'vipLanding.subtitular', label: 'Subtítulo (opcional)', type: 'textarea', rows: 2, when: vip, porDefecto: (d) => vipSugerido(d).subtitular, help: 'Si lo dejas vacío no sale.' },
 		{ name: 'vipLanding.portada', label: 'Imagen de portada (opcional)', type: 'image', marca: true, when: vip, help: 'Si no eliges una, se usa la primera foto de la galería.' },
@@ -1293,7 +1294,7 @@ async function renderEditor(container, id, emb = null) {
 	let cierreGuardado = isNew || paraSocio ? null : (await getDoc(doc(db, 'properties', ref.id, 'privado', 'cierre'))).data() || null;
 	const datosForm = { ...data, cierre: { fechaCierre: cierreGuardado?.fechaCierre || '', precioFinal: cierreGuardado?.precioFinal ?? '' }, acuerdo: acuerdoInicial, socio: { margen: V.MARGEN, ...(socioGuardado || {}) }, vacacional: { nochesMin: 1, huespedesMax: 2, checkIn: '15:00', checkOut: '11:00', ...(data.vacacional || {}) } };
 	mascotasUnaVez(datosForm);
-	const form = renderForm(schema(agentOpts, isNew, socioOpts, ajeno, isNew ? '' : ref.id, paraSocio ? { colaborador: session.dueno?.tipo === 'colaborador' } : null, all), datosForm, { folder: `properties/${ref.id}` });
+	const form = renderForm(schema(agentOpts, isNew, socioOpts, ajeno, isNew ? '' : ref.id, paraSocio ? { colaborador: session.dueno?.tipo === 'colaborador' } : null, all, () => (isNew ? null : data)), datosForm, { folder: `properties/${ref.id}` });
 	// La ficha como estaba al abrirla (o al último «Guardar»): con eso se sabe qué cambió quien la edita y solo eso se
 	// guarda (guardarCambios). De una casa que no era por noche no hay nada por noche guardado: todo eso es nuevo.
 	const comoQuedo = (f) => {
@@ -1301,7 +1302,8 @@ async function renderEditor(container, id, emb = null) {
 		if (!esVacacional(f)) delete datos.vacacional;
 		return { datos, socio: esVacacional(f) ? socio : {} };
 	};
-	let alAbrir = comoQuedo(form.getData());
+	// Sin lo que se llenó solo (textos VIP): cuenta como cambio y se guarda con lo demás.
+	let alAbrir = comoQuedo(form.sinLlenar());
 	form.el.addEventListener('input', (e) => { if (e.target.closest('[data-campo^="acuerdo."]')) acuerdoTocado = true; });
 	form.el.addEventListener('change', (e) => { if (e.target.closest('[data-campo^="acuerdo."]')) acuerdoTocado = true; });
 	const slugInput = schema.slugInput;
@@ -1555,6 +1557,8 @@ async function renderEditor(container, id, emb = null) {
 			// vuelve a sacar la casa del dueño anterior ni le borra el acuerdo al nuevo.
 			for (const k of Object.keys(data)) delete data[k];
 			Object.assign(data, guardada, llegada || {});
+			// «Tu página VIP» y lo que depende de lo guardado se repintan.
+			form.refresh();
 			await form.flushDeletes();
 			await markPending(`Propiedad: ${d.titulo}`);
 			// Casa por noche: sus fechas, precios y estado salen en la página sin esperar al CDN (/api/disponibilidad).

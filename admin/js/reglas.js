@@ -1,7 +1,7 @@
 // Herramientas del asesor que funcionan sin IA: reglas, plantillas y un diccionario.
 // Devuelven lo mismo que devolvía la IA, para que las vistas no cambien.
-import { piesCuadrados, dinero, decimales, precioTexto, TIPO_CAMBIO as TC, enUSD, plural } from './formato.js';
-import { enOperacion, operacionHashtag, amenidadesEn, precioVisible } from './estados.js';
+import { piesCuadrados, dinero, decimales, precioTexto, TIPO_CAMBIO as TC, enUSD, plural, miles } from './formato.js';
+import { enOperacion, operacionHashtag, amenidadesEn, precioVisible, precioOculto, mencionaPrecio } from './estados.js';
 import { sinRepetir, autoSeoTitle, direccionEsLugar } from './seo-auto.js';
 
 const TIPOS = ['casa', 'apartamento', 'terreno', 'oficina', 'local', 'bodega', 'finca'];
@@ -288,21 +288,27 @@ function descripcion({ propiedad: p, notas = '' }) {
 	};
 }
 
-// Textos de la página VIP que salen solos: la ficha los pone en los campos vacíos y con ↺ se vuelve a ellos. El titular
-// es el título; el subtítulo, los datos de la casa (sin el precio, que la portada muestra justo debajo); los puntos clave,
-// lo que el título dice después de «con» y la dirección cuando es una frase («A 13 minutos de Antigua»), no un lugar.
+// Textos de la página VIP que salen solos: la ficha los pone en el subtítulo y los puntos clave vacíos y con ↺ se vuelve
+// a ellos (el titular vacío ya sigue al título). El subtítulo, los datos de la casa (sin el precio, que la portada muestra
+// justo debajo); los puntos clave, lo que el título dice al final tras «, con» y la dirección cuando es una frase («A 13
+// minutos de Antigua»), no un lugar. Sin lo que ya dicen las amenidades (la página no lo repite) ni lo que con «Ocultar
+// precio» diría el monto.
 const mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 export function vipSugerido(p) {
 	const titulo = String(p.titulo || '').trim();
+	const oculto = (t) => precioOculto(p) && mencionaPrecio(t, p.precio, p.moneda);
 	const subtitular = [
 		n(p.habitaciones) && plural(n(p.habitaciones), 'habitación', 'habitaciones'),
 		n(p.banos) && plural(n(p.banos), 'baño', 'baños'),
-		n(p.m2Construccion) && `${n(p.m2Construccion)} m²`
-	].filter(Boolean).join(' · ');
-	const con = titulo.match(/,?\s+con\s+(.+)$/i)?.[1];
+		n(p.m2Construccion) && `${miles(n(p.m2Construccion))} m²`
+	].filter((x) => x && !oculto(x)).join(' · ');
+	const sin = (t) => sinAcentos(t).toLowerCase();
+	const amenidades = (p.amenidades || []).map(sin).filter((a) => a.length > 3);
+	const con = titulo.match(/,\s+con\s+([^,]+)$/i)?.[1];
 	const dir = String(p.direccion || '').split(',')[0].trim();
-	const puntosClave = [con, dir && !direccionEsLugar(dir) ? dir : ''].filter(Boolean).map((x) => mayuscula(x.trim()));
-	return { titular: titulo, subtitular, puntosClave: [...new Set(puntosClave)] };
+	const puntosClave = [con, dir && !direccionEsLugar(dir) ? dir : ''].filter(Boolean).map((x) => mayuscula(x.trim()))
+		.filter((x) => !oculto(x) && !amenidades.some((a) => sin(x).includes(a)));
+	return { subtitular, puntosClave: [...new Set(puntosClave)] };
 }
 
 function amenidadesDe(texto) {
