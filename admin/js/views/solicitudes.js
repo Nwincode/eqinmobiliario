@@ -341,8 +341,7 @@ export async function render(container, [codigo] = []) {
 		const todo = suma(debidas), atrasado = suma(debidas.filter((r) => moraDe(r) >= 1));
 		const deuda = `Debes a Equipo Inmobiliario ${todo}${!peor ? '' : atrasado === todo ? ', con atraso' : ` (con atraso: ${atrasado})`}`;
 		const texto = peor === 3 ? `${deuda}. Con más de 72 horas de atraso, tus casas salieron del sitio hasta que Equipo Inmobiliario lo marque pagado.`
-			: peor === 2 ? `${deuda}. Con más de 24 horas de atraso, los clientes de tus casas le escriben a Equipo Inmobiliario hasta que lo marque pagado.`
-			: peor === 1 ? `${deuda}. A las 24 horas de atraso, los clientes de tus casas le escriben a Equipo Inmobiliario.`
+			: peor >= 1 ? `${deuda}. A las 72 horas de atraso, tus casas salen del sitio hasta que Equipo Inmobiliario lo marque pagado.`
 			: `${deuda}: se paga el ${dia(debidas.map((r) => r.comision.vence).sort()[0])}.`;
 		const ver = filtro.estado === 'cobrar'
 			? h('a', { class: 'btn-toque btn btn-sm btn-outline-secondary', href: '#/solicitudes' }, h('span', { class: 'icon-list me-1', 'aria-hidden': 'true' }), 'Ver todas')

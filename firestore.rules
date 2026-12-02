@@ -878,7 +878,9 @@ service cloud.firestore {
       // r7: citar un mensaje (`responde`) y las notas internas del chat (Mensajes: admin/js/views/mensajes.js).
       // r8: las notas internas solo del equipo (notasEquipo/), la foto del chat por su ruta (/api/foto) y «Listo» de una foto.
       // r9: la foto del chat en fotosChat/{solicitud}/, el tope de mensajes del cliente (id c1 … c200) y el comprobante de la comisión por ruta.
-      allow get: if version in ['r5', 'r6', 'r7', 'r8', 'r9'];
+      // r10: las de los pedidos del dueño, la ubicación por listas y los datos de pago por partes (desde aquí se comprueba
+      // sin entrar si ya se publicaron: un get anónimo de reglas/r10 da 404 con estas y 403 con las de antes).
+      allow get: if version in ['r5', 'r6', 'r7', 'r8', 'r9', 'r10'];
     }
     match /chatsPorSolicitud/{leadId} {
       // Lo crea el servidor junto con su solicitud y su chat (netlify/functions/solicitud.mjs). El administrador se lo pone a

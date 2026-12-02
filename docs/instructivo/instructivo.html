@@ -1,0 +1,595 @@
+<!doctype html>
+<!-- Instructivo para socios y propietarios. Lo arma docs/instructivo/construir.mjs: llena {{…}} (la cuenta de la empresa,
+     la fecha), los números de página y el índice, y lo pasa a PDF. Las capturas (capturas/*.png) salen del entorno de
+     pruebas con datos inventados. Cada dato de aquí está revisado contra el código (ver el informe del cambio). -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Instructivo para socios y propietarios · Equipo Inmobiliario</title>
+<link rel="stylesheet" href="../../css/tema.css">
+<link rel="stylesheet" href="../../fonts/work-sans/work-sans.css">
+<link rel="stylesheet" href="../../fonts/icomoon/style.css">
+<link rel="stylesheet" href="instructivo.css">
+</head>
+<body>
+
+<!-- ============================================================ Portada -->
+<section class="pagina portada">
+	<div class="foto"></div>
+	<div class="franja"></div>
+	<div class="cuerpo">
+		<img class="marca" src="../../Icono_Equipoinmobiliario@0.75x.png" alt="Equipo Inmobiliario">
+		<h1>Instructivo para socios y propietarios</h1>
+		<p class="lema">Publica tus casas, atiende tus reservas y lleva tu cuenta en eqinmobiliario.gt.</p>
+		<div class="abajo"><span>Equipo Inmobiliario S.A.</span><span>{{FECHA}}</span></div>
+	</div>
+</section>
+
+<!-- ============================================================ Contenido -->
+<section class="pagina" data-seccion="contenido">
+	<div class="cabeza"><span class="kicker">Contenido</span><img class="logo" src="../marca/logo/imagotipo-azul.svg" alt=""></div>
+	<h2 class="titulo">Qué encuentras aquí</h2>
+	<ol class="indice">
+		<li><span class="n">1</span><span class="t">Bienvenida<span>Qué hace la plataforma por ti y quién es quién</span></span><span class="p" data-pag="bienvenida"></span></li>
+		<li><span class="n">2</span><span class="t">Primer acceso<span>El correo, tu contraseña y «Mis propiedades»</span></span><span class="p" data-pag="acceso"></span></li>
+		<li><span class="n">3</span><span class="t">Subir una casa<span>Los datos que se piden y lo que ve el cliente</span></span><span class="p" data-pag="subir"></span></li>
+		<li><span class="n">4</span><span class="t">Tu casa por noche<span>Precios, calendario, cancelación, otras plataformas y pausa</span></span><span class="p" data-pag="precios"></span></li>
+		<li><span class="n">5</span><span class="t">Casas en venta o renta<span>El resumen, tus pedidos y los clientes</span></span><span class="p" data-pag="venta"></span></li>
+		<li><span class="n">6</span><span class="t">Una reserva de principio a fin<span>Cada paso, cada plazo y la comisión</span></span><span class="p" data-pag="ruta"></span></li>
+		<li><span class="n">7</span><span class="t">Mensajes<span>El chat con el cliente y lo que no se comparte</span></span><span class="p" data-pag="mensajes"></span></li>
+		<li><span class="n">8</span><span class="t">Tus datos de pago<span>Qué se guarda y dónde se ve</span></span><span class="p" data-pag="pago"></span></li>
+		<li><span class="n">9</span><span class="t">Preguntas frecuentes</span><span class="p" data-pag="faq"></span></li>
+		<li><span class="n">10</span><span class="t">Contacto y ayuda</span><span class="p" data-pag="contacto"></span></li>
+	</ol>
+	<div class="tarjeta suave">
+		<h3><span class="icon-home2 ic"></span>El ejemplo que sigue este instructivo</h3>
+		<ul class="datos" style="margin-top:8px">
+			<li><span class="icon-user ic"></span><span><strong>María José Castillo</strong>, propietaria de <strong>Casa Brisas de Monterrico</strong>.</span></li>
+			<li><span class="icon-tag ic"></span><span>Su precio: <strong>US$ 100.00</strong> por noche · limpieza <strong>US$ 50.00</strong>.</span></li>
+			<li><span class="icon-calendar ic"></span><span>Ana reserva del <strong>4 al 7 de diciembre</strong> (3 noches): paga <strong>US$ 500.20</strong> y la comisión es <strong>US$ 60.00</strong>.</span></li>
+		</ul>
+		<p class="chico tenue" style="margin-top:8px">Personas y datos inventados. Las pantallas son del panel real.</p>
+	</div>
+	<div class="pie"><span>Instructivo para socios y propietarios · Equipo Inmobiliario</span><span class="np"></span></div>
+</section>
+
+<!-- ============================================================ 1. Bienvenida -->
+<section class="pagina" data-seccion="bienvenida">
+	<div class="cabeza"><span class="num">1</span><span class="kicker">Bienvenida</span><img class="logo" src="../marca/logo/imagotipo-azul.svg" alt=""></div>
+	<h2 class="titulo">La plataforma trabaja por ti</h2>
+	<div class="tres">
+		<div class="tarjeta"><h3><span class="icon-globe ic"></span>Publica</h3><p>Tu casa sale en eqinmobiliario.gt sin esperar a nadie.</p></div>
+		<div class="tarjeta"><h3><span class="icon-bell-o ic"></span>Te avisa</h3><p>Cada solicitud y mensaje te llega por correo y al panel.</p></div>
+		<div class="tarjeta"><h3><span class="icon-percent ic"></span>Calcula</h3><p>El precio al cliente, los impuestos y la comisión, solos.</p></div>
+		<div class="tarjeta"><h3><span class="icon-calendar ic"></span>Ordena tu calendario</h3><p>Lee Airbnb, Booking y VRBO y bloquea esas fechas.</p></div>
+		<div class="tarjeta"><h3><span class="icon-shield ic"></span>Cuida los datos</h3><p>El chat no deja pasar contactos; la dirección va al pagar.</p></div>
+		<div class="tarjeta"><h3><span class="icon-file-text-o ic"></span>Lleva tu cuenta</h3><p>Lo que debes, lo que pagaste y un resumen cada mes.</p></div>
+	</div>
+	<h3 class="sub">Quién es quién</h3>
+	<div class="dos">
+		<div class="fila tarjeta"><span class="icono-grande icon-user"></span><div><h3>Cliente</h3><p>Busca casa, pide fechas, te paga a ti y llega.</p></div></div>
+		<div class="fila tarjeta"><span class="icono-grande icon-key"></span><div><h3>Socio o propietario: tú</h3><p>El dueño de la casa o el colaborador que la ofrece. Atiendes tus casas por noche.</p></div></div>
+		<div class="fila tarjeta"><span class="icono-grande icon-briefcase"></span><div><h3>Asesor</h3><p>Del equipo. Atiende tus casas en venta o renta y a sus interesados.</p></div></div>
+		<div class="fila tarjeta"><span class="icono-grande icon-users"></span><div><h3>Equipo Inmobiliario</h3><p>Publica, revisa y cobra su comisión. Nunca recibe el dinero del cliente.</p></div></div>
+	</div>
+	<h3 class="sub">Tu panel</h3>
+	<div class="tres">
+		<div class="fila"><span class="icon-home2 ic"></span><div><strong>Mis propiedades</strong><p class="tenue">Tus casas, precios y calendario.</p></div></div>
+		<div class="fila"><span class="icon-clock-o ic"></span><div><strong>Solicitudes</strong><p class="tenue">Las reservas y lo que debes.</p></div></div>
+		<div class="fila"><span class="icon-commenting-o ic"></span><div><strong>Mensajes</strong><p class="tenue">El chat de cada reserva.</p></div></div>
+	</div>
+	<p class="nota"><span class="icon-info-circle ic"></span><span>Solicitudes y Mensajes aparecen cuando tienes una casa por noche.</span></p>
+	<div class="pie"><span>Instructivo para socios y propietarios · Equipo Inmobiliario</span><span class="np"></span></div>
+</section>
+
+<!-- ============================================================ 2. Primer acceso -->
+<section class="pagina" data-seccion="acceso">
+	<div class="cabeza"><span class="num">2</span><span class="kicker">Primer acceso</span><img class="logo" src="../marca/logo/imagotipo-azul.svg" alt=""></div>
+	<h2 class="titulo">Entra a tu panel</h2>
+	<div class="lado ancho">
+		<ol class="pasos">
+			<li><div><strong>Envía tus datos de pago al equipo</strong> (sin ellos no puedes confirmar reservas).</div></li>
+			<li><div><strong>Te llega el correo «Crea o cambia tu contraseña».</strong><p class="tenue">Sale cuando el equipo te da acceso en tu registro con el equipo. Revisa también el correo no deseado.</p></div></li>
+			<li><div><strong>Toca «Crear mi contraseña» y elígela.</strong><p class="tenue">El enlace sirve una sola vez y vence en 1 hora.</p></div></li>
+			<li><div><strong>Entra en eqinmobiliario.gt/admin</strong> con tu correo y tu contraseña.</div></li>
+			<li><div><strong>Si se te pide un código de 6 cifras</strong>, escríbelo desde tu app de verificación (verificación en dos pasos).</div></li>
+			<li><div><strong>Llegas a «Mis propiedades»</strong>: tus casas, y arriba tus datos de pago.</div></li>
+		</ol>
+		<div class="cel recorte" style="height:440px"><img src="capturas/correo-acceso.png" alt="Correo para crear la contraseña"></div>
+	</div>
+	<div class="dos" style="grid-template-columns: 232px 232px 1fr; align-items:start">
+		<div><div class="cel"><img src="capturas/entrar-390-tarjeta.png" alt="Entrar al panel"></div><p class="pie-foto"><span class="icon-sign-in ic"></span>Entrar</p></div>
+		<div><div class="cel recorte" style="height:178px"><img src="capturas/mis-propiedades-390.png" alt="Mis propiedades"></div><p class="pie-foto"><span class="icon-home2 ic"></span>Mis propiedades</p></div>
+		<ul class="datos">
+			<li><span class="icon-question-circle ic"></span><span><strong>¿La olvidaste?</strong> Toca «¿Olvidaste tu contraseña?» al entrar: te llega el mismo correo.</span></li>
+			<li><span class="icon-lock ic"></span><span><strong>Nadie te la pide.</strong> Equipo Inmobiliario nunca te pedirá tu contraseña por teléfono, WhatsApp ni correo.</span></li>
+			<li><span class="icon-envelope-o ic"></span><span><strong>¿No te llegó?</strong> Escribe al equipo: revisa tu correo en tu registro con el equipo y lo reenvía.</span></li>
+		</ul>
+	</div>
+	<div class="pie"><span>Instructivo para socios y propietarios · Equipo Inmobiliario</span><span class="np"></span></div>
+</section>
+
+<!-- ============================================================ 3. Subir una casa -->
+<section class="pagina" data-seccion="subir">
+	<div class="cabeza"><span class="num">3</span><span class="kicker">Subir una casa</span><img class="logo" src="../marca/logo/imagotipo-azul.svg" alt=""></div>
+	<h2 class="titulo">Agrega tu casa en un formulario</h2>
+	<p class="bajada">En «Mis propiedades» toca <span class="btn"><span class="icon-plus ic"></span>Agregar casa</span>. Sirve para venta, renta y renta por noche.</p>
+	<div class="pc"><img src="capturas/agregar-casa-1280.png" alt="Agregar casa"></div>
+	<div class="dos">
+		<ul class="datos">
+			<li><span class="icon-list ic"></span><span><strong>Operación, tipo y moneda</strong> (Q o US$).</span></li>
+			<li><span class="icon-pencil ic"></span><span><strong>Título y descripción</strong>, sin teléfonos, correos, enlaces ni redes: el formulario no los deja pasar.</span></li>
+			<li><span class="icon-map-marker ic"></span><span><strong>Ubicación</strong>: busca el municipio en la lista (va agrupada por departamento) y elige la zona. En la ciudad de Guatemala la zona es obligatoria.</span></li>
+			<li><span class="icon-camera ic"></span><span><strong>Fotos</strong>: al menos 5 y hasta 40. La primera es la portada.</span></li>
+		</ul>
+		<ul class="datos">
+			<li><span class="icon-moon-o ic"></span><span><strong>Por noche</strong>: tu precio por noche, limpieza y depósito, noches mínimas (1 a 30), personas (1 a 50), hora de entrada y de salida.</span></li>
+			<li><span class="icon-lock ic"></span><span><strong>Dirección exacta (por noche)</strong>: obligatoria y privada. El cliente la recibe cuando marcas su pago.</span></li>
+			<li><span class="icon-money ic"></span><span><strong>Venta o renta</strong>: el precio. Ahí la dirección y el mapa sí salen en la página.</span></li>
+			<li><span class="icon-check ic"></span><span>Toca <strong>Publicar</strong>: si falta algo, el formulario dice qué.</span></li>
+		</ul>
+	</div>
+	<p class="nota"><span class="icon-info-circle ic"></span><span>¿No ves «Agregar casa»? Ese permiso («Ingresar inmuebles») está en pausa: el aviso de arriba dice por qué.</span></p>
+	<div class="pie"><span>Instructivo para socios y propietarios · Equipo Inmobiliario</span><span class="np"></span></div>
+</section>
+
+<!-- ============================================================ 3b. Publicada: qué se ve -->
+<section class="pagina" data-seccion="publicada">
+	<div class="cabeza"><span class="num">3</span><span class="kicker">Subir una casa</span><img class="logo" src="../marca/logo/imagotipo-azul.svg" alt=""></div>
+	<h2 class="titulo">Qué ve el cliente y qué no</h2>
+	<p class="bajada">Se guarda al momento, sin esperar aprobación, y sale en la página en unos 20 minutos.</p>
+	<div class="lado" style="grid-template-columns: 1fr 280px">
+		<div class="dos" style="gap:16px">
+			<div class="tarjeta">
+				<h3><span class="icon-eye ic"></span>Lo ve el cliente</h3>
+				<ul class="datos" style="margin-top:8px">
+					<li><span class="icon-camera ic"></span><span>Fotos, título y descripción</span></li>
+					<li><span class="icon-map-marker ic"></span><span>Zona y municipio</span></li>
+					<li><span class="icon-bed ic"></span><span>Habitaciones, baños, parqueos y personas</span></li>
+					<li><span class="icon-tag ic"></span><span>Precio por noche con la comisión ya sumada, y el total con impuestos</span></li>
+					<li><span class="icon-calendar ic"></span><span>Días libres, entrada y salida</span></li>
+					<li><span class="icon-file-text-o ic"></span><span>Reglas y política de cancelación</span></li>
+				</ul>
+			</div>
+			<div class="tarjeta">
+				<h3><span class="icon-eye-slash ic"></span>Queda privado</h3>
+				<ul class="datos" style="margin-top:8px">
+					<li><span class="icon-map-marker ic"></span><span>Dirección exacta y mapa: hasta que marcas su pago</span></li>
+					<li><span class="icon-credit-card ic"></span><span>Tus datos de pago: hasta que confirmas</span></li>
+					<li><span class="icon-tag ic"></span><span>Tu precio sin comisión</span></li>
+					<li><span class="icon-phone ic"></span><span>Tu nombre, teléfono y correo</span></li>
+					<li><span class="icon-calendar ic"></span><span>Los enlaces de tus calendarios</span></li>
+				</ul>
+			</div>
+			<div class="tarjeta suave" style="grid-column: 1 / -1">
+				<h3><span class="icon-user ic"></span>Y tú, del cliente</h3>
+				<p>Ves su primer nombre, sus fechas y cuántas personas vienen. Su teléfono y su correo no: todo se habla en el chat de la reserva.</p>
+			</div>
+		</div>
+		<div><div class="cel"><img src="capturas/sitio-casa-390.png" alt="La casa en el sitio"></div><p class="pie-foto"><span class="icon-globe ic"></span>Casa Brisas de Monterrico en el sitio</p></div>
+	</div>
+	<p class="nota"><span class="icon-info-circle ic"></span><span>Lo que cambies después en «La casa» (fotos, textos, reglas) también sale solo en unos 20 minutos.</span></p>
+	<div class="pie"><span>Instructivo para socios y propietarios · Equipo Inmobiliario</span><span class="np"></span></div>
+</section>
+
+<!-- ============================================================ 4. Precios -->
+<section class="pagina" data-seccion="precios">
+	<div class="cabeza"><span class="num">4</span><span class="kicker">Tu casa por noche · Precios</span><img class="logo" src="../marca/logo/imagotipo-azul.svg" alt=""></div>
+	<h2 class="titulo">Tú pones tu precio; el resto se calcula solo</h2>
+	<div class="formula">
+		<div class="caja"><span class="tenue">Tu precio por noche</span><b>US$ 100.00</b></div>
+		<span class="op">× 1.2</span>
+		<div class="caja"><span class="tenue">Precio al cliente</span><b>US$ 120.00</b></div>
+		<span class="op">+</span>
+		<div class="caja"><span class="tenue">IVA 12 % + INGUAT 10 %</span><b>22 %</b></div>
+	</div>
+	<ul class="datos">
+		<li><span class="icon-percent ic"></span><span>El 20 % que se suma a cada noche es la <strong>comisión de Equipo Inmobiliario</strong>.</span></li>
+		<li><span class="icon-refresh ic"></span><span>La <strong>limpieza</strong> va sin comisión: el cliente paga lo que tú pones.</span></li>
+		<li><span class="icon-university ic"></span><span>Los impuestos se suman sobre las noches y la limpieza. <strong>El IVA y el INGUAT van en lo que paga el cliente, y los declara el cliente.</strong></span></li>
+	</ul>
+	<h3 class="sub">La reserva de Ana: 3 noches, del 4 al 7 de diciembre</h3>
+	<div>
+		<div class="barra">
+			<div class="c-socio" style="flex:300">Tus noches</div>
+			<div class="c-limpieza" style="flex:50">Limpieza</div>
+			<div class="c-comision" style="flex:60">Comisión</div>
+			<div class="c-iva" style="flex:49.2">IVA</div>
+			<div class="c-inguat" style="flex:41">INGUAT</div>
+		</div>
+		<div class="leyenda">
+			<div><i class="c-socio"></i>3 × US$ 100.00<b>US$ 300.00</b></div>
+			<div><i class="c-limpieza"></i>Limpieza<b>US$ 50.00</b></div>
+			<div><i class="c-comision"></i>Comisión (3 × 20.00)<b>US$ 60.00</b></div>
+			<div><i class="c-iva"></i>IVA 12 %<b>US$ 49.20</b></div>
+			<div><i class="c-inguat"></i>INGUAT 10 %<b>US$ 41.00</b></div>
+		</div>
+	</div>
+	<div class="lado" style="grid-template-columns: 1fr 320px">
+		<div class="dos" style="gap:16px">
+			<div class="tarjeta" style="grid-column: 1 / -1">
+				<ul class="datos">
+					<li><span class="icon-money ic"></span><span class="crece">Ana te paga, directo a tu cuenta</span><strong>US$ 500.20</strong></li>
+					<li><span class="icon-handshake-o ic"></span><span class="crece">Pagas la comisión a Equipo Inmobiliario, el día de llegada</span><strong>− US$ 60.00</strong></li>
+					<li><span class="icon-key ic"></span><span class="crece"><strong>Te queda</strong></span><strong>US$ 440.20</strong></li>
+				</ul>
+				<p class="chico tenue" style="margin-top:8px">Son tus noches (US$ 300.00), la limpieza (US$ 50.00) y el IVA y el INGUAT (US$ 90.20), que declara el cliente. En el panel, «Tu parte» son tus noches.</p>
+			</div>
+			<div class="tarjeta suave" style="grid-column: 1 / -1"><h3><span class="icon-shield ic"></span>Depósito</h3><p>Si pides depósito, el cliente te lo paga aparte y sin impuestos. Lo recibes tú, lo guardas y se lo devuelves al salir. Equipo Inmobiliario no recibe ni guarda el dinero del cliente.</p></div>
+		</div>
+		<div><div class="cel"><img src="capturas/solicitud-390.png" alt="La solicitud de Ana con sus montos"></div><p class="pie-foto"><span class="icon-clock-o ic"></span>Así ves cada reserva</p></div>
+	</div>
+	<div class="pie"><span>Instructivo para socios y propietarios · Equipo Inmobiliario</span><span class="np"></span></div>
+</section>
+
+<!-- ============================================================ 4b. Calendario -->
+<section class="pagina" data-seccion="calendario">
+	<div class="cabeza"><span class="num">4</span><span class="kicker">Tu casa por noche · Calendario</span><img class="logo" src="../marca/logo/imagotipo-azul.svg" alt=""></div>
+	<h2 class="titulo">Precios y fechas, en «Calendario y precios»</h2>
+	<div class="lado">
+		<div style="display:flex;flex-direction:column;gap:16px">
+			<ul class="datos">
+				<li><span class="icon-tag ic"></span><span><strong>Entre semana y fin de semana.</strong> Fin de semana son las noches de viernes y sábado; vacío, cuesta igual que entre semana. Debajo ves lo que paga el cliente: «El cliente ve US$120.00».</span></li>
+				<li><span class="icon-calendar ic"></span><span><strong>Toca un día y otro para marcar varios.</strong> Aparecen sus botones:</span></li>
+			</ul>
+			<div class="dos" style="gap:12px">
+				<div class="tarjeta"><h3><span class="icon-tag ic"></span>Precio especial</h3><p>Temporadas y feriados. Puede repetirse cada año, o en Semana Santa (cambia de fecha sola). Manda sobre el de fin de semana.</p></div>
+				<div class="tarjeta"><h3><span class="icon-moon-o ic"></span>Mínimo de noches</h3><p>De 1 a 30 noches cuando la estancia toca esas fechas. Ej.: Navidad, 3 noches.</p></div>
+				<div class="tarjeta"><h3><span class="icon-lock ic"></span>Bloquear estos días</h3><p>Con su motivo: otra reserva, mantenimiento o uso propio. El cliente los ve ocupados.</p></div>
+				<div class="tarjeta"><h3><span class="icon-unlock ic"></span>Habilitar estos días</h3><p>Los vuelve a abrir. Solo aparece si hay alguno bloqueado.</p></div>
+			</div>
+			<ul class="datos">
+				<li><span class="icon-users ic"></span><span><strong>Personas máximo</strong>: el cliente no puede pedir más.</span></li>
+				<li><span class="icon-clock-o ic"></span><span><strong>Hora de entrada y de salida</strong> y el depósito: en la pestaña «La casa».</span></li>
+				<li><span class="icon-refresh ic"></span><span><strong>La limpieza y las noches mínimas de siempre</strong> las cambia el equipo: pídeselo.</span></li>
+			</ul>
+			<div class="tarjeta suave">
+				<p class="chico tenue" style="margin:0 0 4px">En el calendario</p>
+				<div class="tres" style="gap:8px">
+					<span class="fila"><span class="icon-lock ic"></span>Bloqueado</span>
+					<span class="fila"><span class="icon-bed ic"></span>Reservado</span>
+					<span class="fila"><span class="icon-clock-o ic"></span>Solicitado</span>
+				</div>
+				<p class="chico tenue" style="margin-top:4px">Los precios del calendario son los tuyos, sin la comisión.</p>
+			</div>
+		</div>
+		<div><div class="cel recorte" style="height:780px"><img src="capturas/casa-precios-390.png" alt="Calendario y precios" style="object-position: 0 46%"></div><p class="pie-foto"><span class="icon-calendar ic"></span>Navidad a US$ 150.00 y uso propio del 18 al 20</p></div>
+	</div>
+	<div class="pie"><span>Instructivo para socios y propietarios · Equipo Inmobiliario</span><span class="np"></span></div>
+</section>
+
+<!-- ============================================================ 4c. Cancelación y pausa -->
+<section class="pagina" data-seccion="cancelacion">
+	<div class="cabeza"><span class="num">4</span><span class="kicker">Tu casa por noche · Cancelación</span><img class="logo" src="../marca/logo/imagotipo-azul.svg" alt=""></div>
+	<h2 class="titulo">Elige tu política de cancelación</h2>
+	<p class="bajada">En «La casa» → La estancia. El cliente la lee antes de pedir.</p>
+	<div class="tres">
+		<div class="tarjeta"><h3><span class="icon-check ic"></span>Flexible</h3><p>Hasta 24 h antes de llegar, todo de vuelta; después, nada.</p></div>
+		<div class="tarjeta"><h3><span class="icon-check ic"></span>Moderada</h3><p>Hasta 5 días antes de llegar, todo de vuelta; después, nada.</p></div>
+		<div class="tarjeta"><h3><span class="icon-check ic"></span>Estricta</h3><p>Hasta 14 días antes de llegar, la mitad de vuelta; después, nada.</p></div>
+	</div>
+	<ul class="datos">
+		<li><span class="icon-pencil ic"></span><span><strong>Nota de cancelación (opcional)</strong>: un detalle tuyo, p. ej. «En Semana Santa no hay devolución». El depósito siempre se devuelve.</span></li>
+		<li><span class="icon-money ic"></span><span><strong>La devolución la haces tú</strong>: el pago del cliente te llegó a ti.</span></li>
+	</ul>
+	<div class="pc recorte" style="height:266px"><img src="capturas/casa-estancia-1280.png" alt="La estancia: horas, depósito y cancelación"></div>
+	<h3 class="sub">Pausar la casa</h3>
+	<div class="lado" style="grid-template-columns: 1fr 232px">
+		<ul class="datos">
+			<li><span class="icon-pause ic"></span><span>En «La casa» → En la página → <strong>Mostrar la casa: «No, pausada»</strong>. Deja de salir en la página.</span></li>
+			<li><span class="icon-calendar ic"></span><span>Con huéspedes por venir no se puede pausar: bloquea los días en el calendario.</span></li>
+		</ul>
+		<div class="cel"><img src="capturas/casa-pausa-390.png" alt="Mostrar la casa"></div>
+	</div>
+	<div class="pie"><span>Instructivo para socios y propietarios · Equipo Inmobiliario</span><span class="np"></span></div>
+</section>
+
+<!-- ============================================================ 4d. Otras plataformas -->
+<section class="pagina" data-seccion="plataformas">
+	<div class="cabeza"><span class="num">4</span><span class="kicker">Tu casa por noche · Otras plataformas</span><img class="logo" src="../marca/logo/imagotipo-azul.svg" alt=""></div>
+	<h2 class="titulo">Airbnb, Booking y VRBO, sin choques</h2>
+	<p class="bajada">Un calendario en cada sentido. Los dos se pegan una sola vez, en «La casa» → Tus calendarios.</p>
+	<div class="dos">
+		<div class="tarjeta">
+			<h3><span class="icon-download ic"></span>De allá para acá</h3>
+			<ol class="pasos" style="margin-top:8px">
+				<li><span>En Airbnb, Booking o VRBO copia el enlace de exportar calendario (termina en .ics).</span></li>
+				<li><span>Pégalo en su casilla y toca Guardar.</span></li>
+				<li><span>Las noches ocupadas allá se bloquean solas aquí.</span></li>
+			</ol>
+		</div>
+		<div class="tarjeta">
+			<h3><span class="icon-upload ic"></span>De acá para allá</h3>
+			<ol class="pasos" style="margin-top:8px">
+				<li><span>Copia el «Calendario de Equipo Inmobiliario» con <span class="icon-copy"></span>.</span></li>
+				<li><span>Pégalo en cada plataforma, en importar calendario.</span></li>
+				<li><span>Allá se bloquean las reservas confirmadas aquí y los días que tú bloqueas. Sin datos del huésped.</span></li>
+			</ol>
+		</div>
+	</div>
+	<div class="pc"><img src="capturas/casa-llegada-1280.png" alt="Llegada privada y tus calendarios"></div>
+	<ul class="datos">
+		<li><span class="icon-check ic"></span><span><strong>Al confirmar una reserva</strong> la plataforma vuelve a leer tus calendarios. Si allá ya están ocupadas esas noches, no se puede confirmar (paso 3 de la reserva, p. 12).</span></li>
+		<li><span class="icon-clock-o ic"></span><span><strong>Cada plataforma lee a su ritmo.</strong> Una reserva que se cancela aquí, o un día que habilitas, puede seguir ocupado allá unas horas.</span></li>
+		<li><span class="icon-lock ic"></span><span>El enlace de Equipo Inmobiliario es privado: no lo compartas.</span></li>
+	</ul>
+	<div class="pie"><span>Instructivo para socios y propietarios · Equipo Inmobiliario</span><span class="np"></span></div>
+</section>
+
+<!-- ============================================================ 5. Venta o renta -->
+<section class="pagina" data-seccion="venta">
+	<div class="cabeza"><span class="num">5</span><span class="kicker">Casas en venta o renta</span><img class="logo" src="../marca/logo/imagotipo-azul.svg" alt=""></div>
+	<h2 class="titulo">Cómo va tu casa, sin preguntar</h2>
+	<p class="bajada">Tu asesor la atiende. Tú ves su resumen y le pides lo que necesites.</p>
+	<div class="lado">
+		<div style="display:flex;flex-direction:column;gap:16px">
+			<ul class="datos">
+				<li><span class="icon-list ic"></span><span><strong>El resumen</strong>: estado, precio, días en el mercado, tu exclusiva, consultas, visitas y ofertas, dónde se anuncia y lo que ha pasado.</span></li>
+				<li><span class="icon-bullhorn ic"></span><span><strong>Cómo se anuncia</strong>: ves el anuncio y respondes «Sí, de acuerdo». Si quieres cambiar algo, usa «Pedir un cambio».</span></li>
+				<li><span class="icon-users ic"></span><span><strong>Clientes interesados</strong>: «Cliente 1, 2…», en el orden en que llegaron, con cómo llegaron y su etapa. Sin nombres ni teléfonos.</span></li>
+			</ul>
+			<div class="dos" style="gap:12px">
+				<div class="tarjeta"><h3><span class="icon-pencil ic"></span>Pedir un cambio</h3><p>Escribe qué quieres cambiar y, si quieres, sube fotos. Le llega a tu asesor.</p></div>
+				<div class="tarjeta"><h3><span class="icon-flag-checkered ic"></span>Ya se vendió · Ya se rentó</h3><p>La fecha y, si quieres, el precio final. Tu asesor lo confirma y la casa deja de ofrecerse.</p></div>
+			</div>
+			<p class="nota"><span class="icon-info-circle ic"></span><span>En el celular, los dos están en <strong>⋮</strong> junto al nombre de la casa. En venta y renta no hay chat con clientes: los atiende tu asesor y te mantiene al tanto.</span></p>
+			<div class="fila" style="gap:16px;align-items:flex-end"><div class="cel" style="width:260px;flex:none"><img src="capturas/venta-clientes-390.png" alt="Clientes interesados"></div><p class="pie-foto"><span class="icon-users ic"></span>Los clientes, sin nombres</p></div>
+		</div>
+		<div><div class="cel recorte" style="height:640px"><img src="capturas/venta-resumen-390.png" alt="Resumen de la casa en venta"></div><p class="pie-foto"><span class="icon-home2 ic"></span>Casa en Residencial San Antonio</p></div>
+	</div>
+	<div class="pie"><span>Instructivo para socios y propietarios · Equipo Inmobiliario</span><span class="np"></span></div>
+</section>
+
+<!-- ============================================================ 6. La ruta (1/2) -->
+<section class="pagina" data-seccion="ruta">
+	<div class="cabeza"><span class="num">6</span><span class="kicker">Una reserva de principio a fin</span><img class="logo" src="../marca/logo/imagotipo-azul.svg" alt=""></div>
+	<h2 class="titulo">De la solicitud al cierre</h2>
+	<div class="ruta-mini">
+		<div class="esta"><span class="o icon-search"></span>Pide</div>
+		<div class="esta"><span class="o icon-bell-o"></span>Respondes</div>
+		<div class="esta"><span class="o icon-globe"></span>Se revisa</div>
+		<div class="esta"><span class="o icon-money"></span>Paga</div>
+		<div><span class="o icon-check"></span>Pago recibido</div>
+		<div><span class="o icon-suitcase"></span>Estancia</div>
+		<div><span class="o icon-handshake-o"></span>Comisión</div>
+		<div><span class="o icon-flag-checkered"></span>Cierre</div>
+	</div>
+	<div class="ruta">
+		<div class="hito">
+			<span class="icono-grande icon-search"></span>
+			<div><p class="quien">Cliente</p><h3>1 · Elige fechas y pide <span class="chip ambar"><span class="icon-clock-o"></span>apartadas 24 h</span></h3>
+				<ul><li>Ve el total con impuestos y pide. Sus fechas quedan apartadas mientras respondes.</li></ul></div>
+			<div class="cel recorte" style="height:120px"><img src="capturas/sitio-pedido-390.png" alt="El cliente pide" style="object-position: 0 61%"></div>
+		</div>
+		<div class="hito">
+			<span class="icono-grande icon-bell-o"></span>
+			<div><p class="quien">Tú</p><h3>2 · Respondes en 24 h <span class="chip ambar"><span class="icon-clock-o"></span>24 h</span></h3>
+				<ul><li>Te llega un correo y la ves en Solicitudes y en Mensajes.</li><li>Toca <span class="btn"><span class="icon-check ic"></span>Confirmar</span> o <span class="btn sec"><span class="icon-close ic"></span>No se dio</span>.</li>
+				<li>Sin respuesta en 24 h se cierra sola (si escribiste en el chat en las últimas 12 h, sigue abierta).</li><li>Sin tus datos de pago o sin la dirección exacta de la casa no se puede confirmar.</li></ul></div>
+			<div class="cel"><img src="capturas/solicitud-390.png" alt="La solicitud"></div>
+		</div>
+		<div class="hito">
+			<span class="icono-grande icon-globe"></span>
+			<div><p class="quien">La plataforma</p><h3>3 · Revisa Airbnb, Booking y VRBO <span class="chip"><span class="icon-clock-o"></span>hasta 5 s</span></h3>
+				<ul><li>Al confirmar, lee tus calendarios otra vez. Espera hasta 5 segundos a cada uno.</li><li>Si allá esas noches están ocupadas, no se confirma: usa «No se dio».</li>
+				<li>Si uno no respondió, revisa allá y toca <span class="btn">Revisé Airbnb</span>.</li></ul></div>
+			<div class="cel recorte" style="height:136px"><img src="capturas/revise-airbnb-390.png" alt="Revisé Airbnb"></div>
+		</div>
+		<div class="hito">
+			<span class="icono-grande icon-money"></span>
+			<div><p class="quien">Cliente</p><h3>4 · Te paga y sube su comprobante <span class="chip ambar"><span class="icon-clock-o"></span>48 h</span></h3>
+				<ul><li>Ve tus datos de pago en el chat y te paga directo.</li><li>Plazo: 48 h desde que confirmas y a más tardar a las 23:00 de la víspera de su llegada. 24 h antes, un recordatorio a los dos.</li>
+				<li>Sin pago ni comprobante, se cancela sola y las fechas quedan libres.</li></ul></div>
+			<div class="cel"><img src="capturas/cliente-pago-tarjeta-390.png" alt="Datos de pago para el cliente"></div>
+		</div>
+	</div>
+	<p class="nota"><span class="icon-info-circle ic"></span><span>Si confirmas a última hora (menos de 2 h antes de las 23:00 de la víspera) no hay plazo automático. Si no te paga: «Cancelar» antes de su llegada, o «No me llegó» desde el día de llegada.</span></p>
+	<div class="pie"><span>Instructivo para socios y propietarios · Equipo Inmobiliario</span><span class="np"></span></div>
+</section>
+
+<!-- ============================================================ 6. La ruta (2/2) -->
+<section class="pagina" data-seccion="ruta2">
+	<div class="cabeza"><span class="num">6</span><span class="kicker">Una reserva de principio a fin</span><img class="logo" src="../marca/logo/imagotipo-azul.svg" alt=""></div>
+	<div class="ruta-mini">
+		<div><span class="o icon-search"></span>Pide</div>
+		<div><span class="o icon-bell-o"></span>Respondes</div>
+		<div><span class="o icon-globe"></span>Se revisa</div>
+		<div><span class="o icon-money"></span>Paga</div>
+		<div class="esta"><span class="o icon-check"></span>Pago recibido</div>
+		<div class="esta"><span class="o icon-suitcase"></span>Estancia</div>
+		<div class="esta"><span class="o icon-handshake-o"></span>Comisión</div>
+		<div class="esta"><span class="o icon-flag-checkered"></span>Cierre</div>
+	</div>
+	<div class="ruta">
+		<div class="hito">
+			<span class="icono-grande icon-check"></span>
+			<div><p class="quien">Tú</p><h3>5 · Marcas «Pago recibido»</h3>
+				<ul><li>Revisa tu cuenta y toca <span class="btn"><span class="icon-check ic"></span>Pago recibido</span>.</li><li>El cliente recibe la dirección, el mapa y cómo llegar.</li>
+				<li>¿Mandó comprobante y no te llegó? <span class="btn sec">No me llegó</span>: antes de su llegada le da un plazo nuevo (una vez) y avisa al equipo.</li></ul></div>
+			<div class="cel"><img src="capturas/cliente-llegada-tarjeta-390.png" alt="El cliente recibe la dirección"></div>
+		</div>
+		<div class="hito">
+			<span class="icono-grande icon-suitcase"></span>
+			<div><p class="quien">Cliente</p><h3>6 · La estancia</h3>
+				<ul><li>Llega desde tu hora de entrada y sale a tu hora de salida (Ana: 15:00 y 11:00).</li><li>El chat sigue a mano para lo que necesite.</li>
+				<li>Desde su llegada y hasta 3 días después, si no te pagó, «No me llegó» cierra la reserva sin comisión. Después, la comisión cuenta como cobrada.</li></ul></div>
+			<div class="cel"><img src="capturas/cliente-llega-390.png" alt="Lo que ve el cliente antes de llegar"></div>
+		</div>
+		<div class="hito">
+			<span class="icono-grande icon-handshake-o"></span>
+			<div><p class="quien">Tú</p><h3>7 · Pagas la comisión <span class="chip ambar"><span class="icon-calendar"></span>día de llegada</span></h3>
+				<ul><li>Solicitudes → <span class="btn sec"><span class="icon-money ic"></span>Ver lo que debo</span>.</li><li>Deposita en la cuenta de Equipo Inmobiliario y sube el comprobante.</li><li>Ana: US$ 60.00, el 4 de diciembre. Detalle en la página siguiente.</li></ul></div>
+			<div class="cel"><img src="capturas/debo-linea-390.png" alt="Lo que debes"></div>
+		</div>
+		<div class="hito">
+			<span class="icono-grande icon-flag-checkered"></span>
+			<div><p class="quien">Equipo y tú</p><h3>8 · Cierre</h3>
+				<ul><li>Equipo Inmobiliario marca tu comisión pagada.</li><li>Si hubo depósito, se lo devuelves al cliente al salir.</li><li>La reserva pasa a «Anteriores» y cuenta en tu estado de cuenta del mes.</li></ul></div>
+			<div class="cel"><img src="capturas/comision-pagada-390.png" alt="Comisión pagada"></div>
+		</div>
+	</div>
+	<div class="tarjeta suave">
+		<h3><span class="icon-close ic"></span>¿Y si hay que cancelar?</h3>
+		<p>Antes de que el cliente pague o mande su comprobante, y antes del día de llegada: <strong>Cancelar reserva</strong> con su motivo; las fechas quedan libres. Después, avísale al equipo.</p>
+	</div>
+	<div class="pie"><span>Instructivo para socios y propietarios · Equipo Inmobiliario</span><span class="np"></span></div>
+</section>
+
+<!-- ============================================================ 6. Comisión -->
+<section class="pagina" data-seccion="comision">
+	<div class="cabeza"><span class="num">6</span><span class="kicker">La comisión</span><img class="logo" src="../marca/logo/imagotipo-azul.svg" alt=""></div>
+	<h2 class="titulo">Paga a tiempo y sigue publicando</h2>
+	<div class="lado ancho" style="grid-template-columns: 1fr 232px">
+		<div style="display:flex;flex-direction:column;gap:16px">
+			<ol class="pasos">
+				<li><span>En Solicitudes toca <strong>Ver lo que debo</strong>: cuánto, de qué reservas y cuándo vence.</span></li>
+				<li><span>Deposita la comisión en la cuenta de Equipo Inmobiliario.</span></li>
+				<li><span>En la reserva, <strong>⋮ → Subir comprobante de la comisión</strong>.</span></li>
+				<li><span>El equipo la marca pagada. Solo el equipo puede hacerlo.</span></li>
+			</ol>
+			<div class="cuenta-eq">
+				<h3 class="fila"><span class="icon-bank ic"></span>Cuenta de Equipo Inmobiliario</h3>
+				<dl>
+					<dt>Banco</dt><dd class="{{CLASE_BANCO}}">{{CUENTA_BANCO}}</dd>
+					<dt>Tipo de cuenta</dt><dd class="{{CLASE_TIPO}}">{{CUENTA_TIPO}}</dd>
+					<dt>Número</dt><dd class="{{CLASE_NUMERO}}">{{CUENTA_NUMERO}}</dd>
+					<dt>A nombre de</dt><dd class="{{CLASE_TITULAR}}">{{CUENTA_TITULAR}}</dd>
+				</dl>
+			</div>
+			<p class="sub" style="margin-top:4px">Si se atrasa</p>
+			<p class="tenue" style="margin-top:-12px">Se cuenta desde que termina el día de llegada, cuando ya se sabe que el cliente pagó (marcaste «Pago recibido», subió su comprobante o pasaron 3 días de su llegada).</p>
+			<div class="escalon">
+				<div class="r1"><b>Vencida</b>Aviso en Solicitudes.</div>
+				<div class="r2"><b>+24 h</b>El aviso pasa a rojo.</div>
+				<div class="r3"><b>+72 h</b>Tus casas por noche salen del sitio.</div>
+				<div class="r4"><b>+7 días</b>Se pausan tus permisos.</div>
+			</div>
+			<p class="nota"><span class="icon-refresh ic"></span><span>Los permisos son precios, fechas, la casa e ingresar casas. Cuando el equipo marca el pago, todo vuelve solo. Responder solicitudes, el chat y subir el comprobante nunca se pausan.</span></p>
+		</div>
+		<div style="display:flex;flex-direction:column;gap:12px">
+			<div><div class="cel recorte" style="height:300px"><img src="capturas/debo-menu-390.png" alt="Subir el comprobante de la comisión"></div><p class="pie-foto"><span class="icon-upload ic"></span>Subir el comprobante</p></div>
+			<div><div class="cel recorte" style="height:400px"><img src="capturas/estado-cuenta-390.png" alt="Estado de cuenta del mes" style="object-position: 0 55%"></div><p class="pie-foto"><span class="icon-envelope-o ic"></span>Estado de cuenta, cada día 1</p></div>
+		</div>
+	</div>
+	<div class="pie"><span>Instructivo para socios y propietarios · Equipo Inmobiliario</span><span class="np"></span></div>
+</section>
+
+<!-- ============================================================ 7. Mensajes -->
+<section class="pagina" data-seccion="mensajes">
+	<div class="cabeza"><span class="num">7</span><span class="kicker">Mensajes</span><img class="logo" src="../marca/logo/imagotipo-azul.svg" alt=""></div>
+	<h2 class="titulo">Una conversación por reserva</h2>
+	<div class="pc"><img src="capturas/mensajes-comprobante-1280.png" alt="Mensajes en computadora"></div>
+	<div class="lado" style="grid-template-columns: 1fr 200px">
+		<div style="display:flex;flex-direction:column;gap:12px">
+			<ul class="datos">
+				<li><span class="icon-list ic"></span><span><strong>A la izquierda</strong>, tus conversaciones: «Sin responder», «Todas», «Por llegar». <strong>Al centro</strong>, el chat. <strong>A la derecha</strong>, la reserva con su botón del momento.</span></li>
+				<li><span class="icon-commenting-o ic"></span><span><strong>Respuestas rápidas</strong> según el momento; las ajustas antes de mandar.</span></li>
+				<li><span class="icon-camera ic"></span><span><strong>Fotos</strong>: el cliente manda la de su comprobante. Si la revisión ve un contacto en una foto, queda oculta hasta que el equipo la mire.</span></li>
+				<li><span class="icon-bell-o ic"></span><span><strong>Avisos por correo</strong>: solicitud nueva, mensaje del cliente (si no estás en el chat), su comprobante y el recordatorio de pago. En el panel, la campana y el número en Mensajes.</span></li>
+			</ul>
+			<div class="tarjeta" style="border-color: var(--adm-danger-line)">
+				<h3><span class="icon-ban ic" style="color: var(--eq-danger)"></span>Lo que no se comparte</h3>
+				<p>Teléfonos, correos, redes sociales, enlaces y la ubicación antes del pago. El mensaje no sale y dice qué parece. Así la reserva, el pago y lo que acuerdan quedan aquí, a la vista de los dos.</p>
+			</div>
+		</div>
+		<div style="display:flex;flex-direction:column;gap:12px"><div class="cel recorte" style="height:330px"><img src="capturas/mensajes-390.png" alt="Mensajes en el celular"></div><p class="pie-foto" style="margin-top:-4px"><span class="icon-commenting-o ic"></span>En el celular</p><div class="cel recorte" style="height:110px"><img src="capturas/cliente-filtro-390.png" alt="El filtro del chat" style="object-position: 0 100%"></div><p class="pie-foto" style="margin-top:-4px"><span class="icon-ban ic"></span>Un teléfono no sale</p></div>
+	</div>
+	<div class="pie"><span>Instructivo para socios y propietarios · Equipo Inmobiliario</span><span class="np"></span></div>
+</section>
+
+<!-- ============================================================ 8. Datos de pago -->
+<section class="pagina" data-seccion="pago">
+	<div class="cabeza"><span class="num">8</span><span class="kicker">Tus datos de pago</span><img class="logo" src="../marca/logo/imagotipo-azul.svg" alt=""></div>
+	<h2 class="titulo">La cuenta donde te paga el cliente</h2>
+	<p class="bajada">Una sola cuenta por persona. La guarda el equipo en tu registro.</p>
+	<div class="lado ancho" style="grid-template-columns: minmax(0, 1fr) 260px">
+		<div style="display:flex;flex-direction:column;gap:16px">
+			<div class="tarjeta">
+				<h3><span class="icon-credit-card ic"></span>Lo que se guarda</h3>
+				<ul class="datos" style="margin-top:8px">
+					<li><span class="icon-bank ic"></span><span><strong>Banco</strong>, de la lista (Banco Industrial, Banrural, BAM, G&amp;T Continental… u «Otro», con su nombre)</span></li>
+					<li><span class="icon-list ic"></span><span><strong>Tipo de cuenta</strong>: monetaria o de ahorro</span></li>
+					<li><span class="icon-money ic"></span><span><strong>Moneda</strong>: quetzales o dólares</span></li>
+					<li><span class="icon-pencil ic"></span><span><strong>Número de cuenta</strong>: números, letras y guiones</span></li>
+					<li><span class="icon-user ic"></span><span><strong>A nombre de</strong> quién está</span></li>
+				</ul>
+			</div>
+			<div class="tarjeta">
+				<h3><span class="icon-eye ic"></span>Dónde se ve</h3>
+				<ul class="datos" style="margin-top:8px">
+					<li><span class="icon-home2 ic"></span><span>Arriba de <strong>Mis propiedades</strong>, para que los revises.</span></li>
+					<li><span class="icon-commenting-o ic"></span><span>En el chat del cliente, <strong>al confirmar</strong>: «Paga directo al propietario», con un botón para copiarlos.</span></li>
+				</ul>
+			</div>
+			<div class="tarjeta suave">
+				<h3><span class="icon-exchange ic"></span>Por dónde va el dinero</h3>
+				<ul class="datos" style="margin-top:8px">
+					<li><span class="icon-user ic"></span><span class="crece">Cliente → tu cuenta</span><strong>US$ 500.20</strong></li>
+					<li><span class="icon-bank ic"></span><span class="crece">Tú → Equipo Inmobiliario (comisión)</span><strong>US$ 60.00</strong></li>
+				</ul>
+				<p class="chico tenue" style="margin-top:8px">Equipo Inmobiliario no recibe ni guarda el dinero del cliente.</p>
+			</div>
+			<ul class="datos">
+				<li><span class="icon-exclamation-triangle ic"></span><span><strong>Sin datos de pago no puedes confirmar</strong>: el cliente no sabría a dónde pagar. Solicitudes te lo avisa con «Enviar mis datos» por WhatsApp.</span></li>
+				<li><span class="icon-refresh ic"></span><span><strong>¿Cambió tu cuenta?</strong> Avísale al equipo. Cada cambio queda anotado y le llega por correo al equipo.</span></li>
+			</ul>
+		</div>
+		<div style="display:flex;flex-direction:column;gap:12px">
+			<div><div class="cel recorte" style="height:186px"><img src="capturas/mis-propiedades-390.png" alt="Tus datos en Mis propiedades"></div><p class="pie-foto"><span class="icon-home2 ic"></span>En Mis propiedades</p></div>
+			<div><div class="cel"><img src="capturas/cliente-pago-tarjeta-390.png" alt="Lo que ve el cliente"></div><p class="pie-foto"><span class="icon-user ic"></span>Lo que ve el cliente</p></div>
+		</div>
+	</div>
+	<div class="pie"><span>Instructivo para socios y propietarios · Equipo Inmobiliario</span><span class="np"></span></div>
+</section>
+
+<!-- ============================================================ 9. Preguntas -->
+<section class="pagina" data-seccion="faq">
+	<div class="cabeza"><span class="num">9</span><span class="kicker">Preguntas frecuentes</span><img class="logo" src="../marca/logo/imagotipo-azul.svg" alt=""></div>
+	<h2 class="titulo">Lo que más se pregunta</h2>
+	<ul class="faq">
+		<li><span class="icon-key ic"></span><h3>Olvidé mi contraseña</h3><p>En eqinmobiliario.gt/admin toca «¿Olvidaste tu contraseña?». Te llega el correo para crear otra; vence en 1 hora.</p></li>
+		<li><span class="icon-eye-slash ic"></span><h3>Mi casa todavía no se ve</h3><p>Sale en unos 20 minutos. Si pasó más, revisa en «La casa» que diga «Sí, se puede reservar» y que no tengas una comisión con más de 72 h de atraso. Si sigue sin salir, escríbenos.</p></li>
+		<li><span class="icon-calendar ic"></span><h3>Me pidieron fechas que ya tengo en Airbnb</h3><p>Al confirmar, la plataforma lo detecta y no deja confirmar: toca «No se dio» con «Fechas no disponibles». Para que no pase, pega tus calendarios en «La casa».</p></li>
+		<li><span class="icon-money ic"></span><h3>El cliente no pagó</h3><p>Sin pago ni comprobante, la reserva se cancela sola al vencer su plazo. Si mandó comprobante y no te llegó, toca «No me llegó»: antes de su llegada le da un plazo nuevo; desde su llegada y hasta 3 días después, cierra la reserva sin comisión.</p></li>
+		<li><span class="icon-close ic"></span><h3>El cliente quiere cancelar</h3><p>Si aún no ha pagado: «Cancelar reserva» con el motivo «Cliente canceló», y las fechas quedan libres. Si ya pagó: avísale al equipo. La devolución sigue tu política y la haces tú.</p></li>
+		<li><span class="icon-phone ic"></span><h3>El cliente me pide mi teléfono</h3><p>No se comparte: todo se habla en el chat. La dirección le llega sola cuando marcas «Pago recibido».</p></li>
+		<li><span class="icon-tag ic"></span><h3>Cambié mi precio y tenía una solicitud abierta</h3><p>La solicitud se queda con el precio que vio el cliente al pedir. El precio nuevo vale para las siguientes.</p></li>
+		<li><span class="icon-sign-in ic"></span><h3>¿Puedo atender desde el celular?</h3><p>Sí: el panel se usa igual en el celular y en la computadora.</p></li>
+		<li><span class="icon-lock ic"></span><h3>Algo dice «en pausa»</h3><p>Puede ser una comisión con 7 días de atraso o una pausa del equipo. El aviso de arriba dice por qué; al pagar, vuelve solo.</p></li>
+	</ul>
+	<div class="pie"><span>Instructivo para socios y propietarios · Equipo Inmobiliario</span><span class="np"></span></div>
+</section>
+
+<!-- ============================================================ 10. Contacto -->
+<section class="pagina" data-seccion="contacto">
+	<div class="cabeza"><span class="num">10</span><span class="kicker">Contacto y ayuda</span><img class="logo" src="../marca/logo/imagotipo-azul.svg" alt=""></div>
+	<h2 class="titulo">Estamos para ayudarte</h2>
+	<ul class="contacto">
+		<li><span class="icono-grande icon-whatsapp" style="background: var(--adm-ok-bg); color: var(--eq-whatsapp)"></span><div><span class="tenue">WhatsApp y teléfono</span><b>+502 5913-1276</b></div></li>
+		<li><span class="icono-grande icon-envelope-o"></span><div><span class="tenue">Correo</span><b>atencioncliente@eqinmobiliario.gt</b></div></li>
+		<li><span class="icono-grande icon-clock-o"></span><div><span class="tenue">Horario</span><b>Lunes a sábado, 9:00 a 18:00</b></div></li>
+		<li><span class="icono-grande icon-sign-in"></span><div><span class="tenue">Tu panel</span><b>eqinmobiliario.gt/admin</b></div></li>
+		<li><span class="icono-grande icon-instagram"></span><div><span class="tenue">Instagram y Facebook</span><b>eqinmobiliario.gt</b></div></li>
+	</ul>
+	<div class="dos">
+		<div class="tarjeta"><h3><span class="icon-briefcase ic"></span>Casas en venta o renta</h3><p>Escríbele a tu asesor: su nombre está en «Mis propiedades» y en el resumen de cada casa, con su WhatsApp.</p></div>
+		<div class="tarjeta"><h3><span class="icon-shield ic"></span>Cuida tu cuenta</h3><p>Entra siempre en eqinmobiliario.gt/admin. Nunca te pediremos tu contraseña.</p></div>
+	</div>
+	<div class="tarjeta suave">
+		<h3><span class="icon-check ic"></span>Antes de tu primera reserva</h3>
+		<div class="dos" style="gap:8px 24px;margin-top:8px">
+			<span class="fila"><span class="icon-key ic"></span>Creaste tu contraseña y entraste</span>
+			<span class="fila"><span class="icon-credit-card ic"></span>Tus datos de pago están bien</span>
+			<span class="fila"><span class="icon-tag ic"></span>Tu precio, la limpieza y el depósito están bien</span>
+			<span class="fila"><span class="icon-file-text-o ic"></span>Elegiste tu política de cancelación</span>
+			<span class="fila"><span class="icon-calendar ic"></span>Pegaste tus calendarios, de ida y de vuelta</span>
+			<span class="fila"><span class="icon-map-marker ic"></span>La dirección exacta está guardada</span>
+		</div>
+	</div>
+	<div class="crece"></div>
+	<div class="fila" style="align-items:center;gap:16px"><img src="../marca/logo/imagotipo-azul.svg" alt="" style="width:48px"><div><strong>Equipo Inmobiliario S.A.</strong><p class="tenue">eqinmobiliario.gt</p></div></div>
+	<div class="pie"><span>Instructivo para socios y propietarios · Equipo Inmobiliario</span><span class="np"></span></div>
+</section>
+
+</body>
+</html>
