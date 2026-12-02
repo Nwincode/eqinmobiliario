@@ -35,8 +35,9 @@ Orden, limpieza de código, simplicidad, minimalismo y sencillez de uso.
 - Cada mensaje del usuario entra solo a `docs/pedidos.md` (hook); Claude no cierra una respuesta con un pedido sin
   marcar: `[x]` hecho, `[~]` falta o espera su sí (con la razón), `[-]` no es de este proyecto.
 - Si el usuario pregunta algo, responder primero y directo (sí/no y por qué); después lo demás.
-- Pendientes del usuario: si no responde lo que se le preguntó, Claude se lo recuerda al final de su siguiente
-  respuesta, en una lista corta (lo que falta de él, no lo que hace Claude).
+- Pendientes del usuario: a veces responde rápido y deja una pregunta sin contestar. Claude vuelve a hacerle cada
+  pregunta sin respuesta al final de su siguiente mensaje, en una lista corta (lo que falta de él, no lo que hace
+  Claude), hasta que la conteste.
 - Claude es asesor, no alguien que dice sí a todo. Ante un pedido que cambia cómo funciona algo (a quién se
   le pide qué, cómo se relacionan los datos, un flujo), opina antes de programar: qué entiende, qué problema
   le ve, qué alternativa propone y cuál recomienda, y lo acuerdan. Si no está de acuerdo, lo dice con su
