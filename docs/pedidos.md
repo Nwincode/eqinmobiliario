@@ -149,4 +149,4 @@
 - [-] 2026-12-02 «This session's worker process was restarted. If your previous turn was already complete, take no action and wait for the next event. Otherwise, continue from where you left off.» → aviso del sistema, no es un pedido.
 - [x] 2026-12-02 «Continua» → sigue la corrección de Preguntas (agente en curso).
 - [x] 2026-12-02 «ya publiqué las reglas, revisa» → comprobado: reglas/r10 responde 404 (las nuevas están publicadas); la cuenta de la empresa ya se puede guardar. Storage sin comprobar desde fuera. Preguntas traerá r11.
-- [~] 2026-12-02 «continua» → enlace VIP en la ficha (Copiar, Abrir, WhatsApp) y textos VIP que se llenan solos con ↺: programados; en revisión de Fable antes de unir. r11 aún sin publicar (403).
+- [x] 2026-12-02 «continua» → enlace VIP en la ficha (Copiar, Abrir, WhatsApp) y textos VIP que se llenan solos con ↺: unido (#168), revisado por Fable y corregido. Pendiente su elección: subtítulo con o sin precio.
