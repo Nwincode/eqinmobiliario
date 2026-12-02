@@ -150,5 +150,5 @@
 - [x] 2026-12-02 «Continua» → sigue la corrección de Preguntas (agente en curso).
 - [x] 2026-12-02 «ya publiqué las reglas, revisa» → comprobado: reglas/r10 responde 404 (las nuevas están publicadas); la cuenta de la empresa ya se puede guardar. Storage sin comprobar desde fuera. Preguntas traerá r11.
 - [x] 2026-12-02 «continua» → enlace VIP en la ficha (Copiar, Abrir, WhatsApp) y textos VIP que se llenan solos con ↺: unido (#168), revisado por Fable y corregido. Pendiente su elección: subtítulo con o sin precio.
-- [~] 2026-12-02 «continua con las mejoras.» → mejoras 2 a 13 en curso (una sola entrega, con revisión de Fable).
+- [x] 2026-12-02 «continua con las mejoras.» → mejoras 2 a 13 programadas, revisadas por Fable (5 correcciones) y probadas (recorrido 291/291); se unen en un solo cambio.
 - [x] 2026-12-02 «1 si recomendado 2respecto a las preguntas! estas bien de la memoria, ya he hecho las reglas a menos que tengas neuvas?» → subtítulo VIP sin precio (queda como está). Reglas: comprobado, r10 publicada pero r11 (Preguntas) no: se le reenvió firestore.rules.txt.

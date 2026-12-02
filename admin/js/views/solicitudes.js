@@ -247,7 +247,8 @@ export async function render(container, [codigo] = []) {
 				c ? h('span', { class: 'd-block d-md-inline' }, h('span', { class: 'd-none d-md-inline' }, ' · '), `${admin ? 'Socio' : 'Tu parte'} ${money(c.costoSocio, mon)} · Comisión ${money(c.ganancia, mon)}`) : null),
 			com ? lineaComision(com, nivel) : null,
 			teToca(l) ? h('div', { class: 'small text-danger' }, h('span', { class: 'icon-exclamation-triangle me-1', 'aria-hidden': 'true' }),
-				`${TEXTO_CONFIRMA_EQUIPO}${conPlazo(ms(l.createdAt)) ? `: confírmala antes del ${formatDate(new Date(venceRespuesta(ms(l.createdAt))))} o se cierra sola` : ''}.`) : null,
+				// El plazo, aquí solo si no lo dice ya la línea del plazo (plazo(l), con su chat).
+				`${TEXTO_CONFIRMA_EQUIPO}${conPlazo(ms(l.createdAt)) && !S.plazoDe(l) ? `. Vence ${formatDate(new Date(venceRespuesta(ms(l.createdAt))))}: si no se responde, se cierra sola` : ''}.`) : null,
 			noConfirma ? h('div', { class: 'small text-danger' }, h('span', { class: 'icon-exclamation-triangle me-1', 'aria-hidden': 'true' }), noConfirma) : null,
 			// La revisión del comprobante con la IA: solo un aviso (nunca decide); la de la foto que está vigente. Lo que el socio
 			// no ve lo dice estadoDeFoto (hilo.js), lo mismo que decide /api/foto: al socio, que el equipo la revisa; al equipo, por

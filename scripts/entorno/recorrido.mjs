@@ -904,9 +904,11 @@ paso('Ese cliente ve «Reserva cancelada» y el mensaje', /cancelada/i.test(awai
 		await fetch(`${SITIO}/api/aviso-chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat: barata.token }) });
 		const rBarata = await api('socio', { accion: 'confirmar', leadId: barata.id });
 		await ir(admin.p, '#/solicitudes', 3500);
-		const porHacer = await admin.p.locator('.alert-danger', { hasText: 'Te toca confirmar' }).innerText().catch(() => '');
+		// Su tarjeta va primero, con la etiqueta, el motivo y su plazo (sin franja aparte).
+		const porHacer = await admin.p.locator(`.card[data-codigo="${barata.codigo}"]`, { hasText: 'Te toca confirmar' }).innerText().catch(() => '');
+		const primera = await admin.p.locator('.card[data-codigo]').first().getAttribute('data-codigo').catch(() => '');
 		const correoEquipo = readFileSync(path.join(DIR, 'correos.jsonl'), 'utf8').includes(`Te toca confirmar esta solicitud: ${barata.codigo}`);
-		paso('Cotizada por debajo del precio: el equipo recibe «Te toca confirmar esta solicitud» y la ve arriba en Solicitudes con su plazo', correoEquipo && porHacer.includes(barata.codigo) && /vence/.test(porHacer), porHacer.slice(0, 160));
+		paso('Cotizada por debajo del precio: el equipo recibe «Te toca confirmar esta solicitud» y la ve arriba en Solicitudes con su plazo', correoEquipo && primera === barata.codigo && porHacer.includes(barata.codigo) && /Se le cotizó menos/.test(porHacer) && /Vence/.test(porHacer), porHacer.slice(0, 160));
 		paso('Servidor: una solicitud cotizada por debajo del precio de la casa no la confirma el socio (409, «La confirma el equipo»)', rBarata.status === 409 && /La confirma el equipo/.test(rBarata.error || '') && await sinEscribir(barata), resp(rBarata));
 		// Dos solicitudes que se cruzan: las dos siguen abiertas (una pudo ser falsa: Solicitudes avisa «Se cruza»); al
 		// confirmar una, el servidor cierra la otra («Fechas ya reservadas»).

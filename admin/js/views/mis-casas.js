@@ -110,9 +110,11 @@ async function lista(container) {
 			// Con solicitudes por responder: cuántas y un enlace directo (la más vieja va primero en Solicitudes). La fila deja de
 			// ser enlace para no tener uno dentro de otro.
 			const primera = espera.reduce((a, b) => (ms(a.createdAt) <= ms(b.createdAt) ? a : b));
-			return filaCasa(c, { alTocar: () => { location.hash = `#/mis-casas/${c.id}`; },
-				marcas: [...marcas, badge(espera.length === 1 ? '1 solicitud sin responder' : `${espera.length} solicitudes sin responder`, 'danger')],
-				der: iconoBtn('icon-calendar', 'Responder la solicitud', { href: `#/solicitudes/${encodeURIComponent(primera.codigo)}`, class: 'btn btn-link text-danger casa-ok' }) });
+			// El número va sobre el ícono, como en la campana (avisos.js): en la fila no le quita espacio a la ubicación.
+			const que = espera.length === 1 ? '1 solicitud sin responder' : `${espera.length} solicitudes sin responder`;
+			return filaCasa(c, { alTocar: () => { location.hash = `#/mis-casas/${c.id}`; }, marcas,
+				der: h('a', { href: `#/solicitudes/${encodeURIComponent(primera.codigo)}`, class: 'btn btn-link text-danger casa-ok position-relative', title: que, 'aria-label': `${que}: responder` },
+					h('span', { class: 'icon-calendar', 'aria-hidden': 'true' }), h('span', { class: 'nav-aviso avisos-numero', 'aria-hidden': 'true' }, String(espera.length))) });
 		}));
 	pintar();
 	const ag = resumen?.asesor || {};
