@@ -124,3 +124,4 @@
 - [x] 2026-11-28 «Usa capturas que ya hayas sacado.» → indicado al que arma el instructivo: solo capturas existentes; donde no haya, ícono o diagrama.
 - [x] 2026-11-28 «No si no hay esa captura sacala» → corregido: se usan las existentes y las que falten se sacan en la copia de prueba.
 - [x] 2026-12-01 «lo declara el cliente el iva e inguat, el dueño guarda el dinero ya que se lo dan a él, nosotros no recibimos dinero. se deposita a la cuenta de la empresa pero deja el espacio para configurarlo.» → hecho: instructivo rehecho (18 págs.) con las 3 respuestas; cuenta de la empresa en blanco para llenar; revisado aparte y corregido. Fuente en docs/instructivo/.
+- [x] 2026-12-01 «estas usando node?» → sí, Node 22: sitio, pruebas, copia de prueba y el PDF; las funciones de Netlify también.
