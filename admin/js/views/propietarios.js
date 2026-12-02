@@ -16,10 +16,11 @@ import { tieneCasasPorNoche, casasDe, etiquetaDueno } from '../duenos.js';
 import { asignarDueno, revisarSinDueno, confirmarCambioDeDueno } from '../enlace-dueno.js';
 import { revisar, chipFaltan, vigilarFormulario, avisarCambio } from '../pendientes.js';
 import { tarjetaGlobal, bloqueSocio } from '../permisos-ui.js';
+import { tarjetaCobro } from '../cuenta-cobro.js';
 import { anotar, bitacoraActiva, verCambios } from '../bitacora-panel.js';
 import { enviarEstadoDeCuenta } from '../estado-cuenta-enviar.js';
 import { fotoPropietario } from '../bitacora.js';
-import { BANCOS, TIPOS_CUENTA, MONEDAS_CUENTA, pagoPorGuardar } from '../datos-pago.js';
+import { camposPago, pagoPorGuardar } from '../datos-pago.js';
 import { fechaCorta } from '../formato.js';
 
 // Las casas de esta ficha quedan suyas y las que salieron de ella quedan sin dueño (si eran suyas), con la única
@@ -136,31 +137,10 @@ async function renderLista(container) {
 		porVencer.length ? h('div', { class: 'alert alert-warning' }, h('strong', {}, `${porVencer.length === 1 ? 'Una exclusiva vencida o por vencer' : `${porVencer.length} exclusivas vencidas o por vencer`} en 30 días. `),
 			porVencer.slice(0, 5).map((x, k) => [k ? ' · ' : '', h('a', { href: `#/propiedades/${x.casa.id}`, class: 'alert-link' }, x.casa.titulo || 'Inmueble'), ` (${x.dueno?.nombre || 'sin dueño'}, ${x.dias < 0 ? `venció hace ${-x.dias} días` : `en ${x.dias} días`})`]),
 			porVencer.length > 5 ? ` y ${porVencer.length - 5} más.` : '') : null,
-		session.isAdmin && lista.some((p) => tieneCasasPorNoche(p, propiedades)) ? tarjetaGlobal() : null,
+		// Lo de todos los socios: sus permisos y la cuenta donde depositan las comisiones.
+		session.isAdmin && lista.some((p) => tieneCasasPorNoche(p, propiedades)) ? [tarjetaGlobal(), tarjetaCobro()] : null,
 		lista.length ? [h('div', { class: 'form-check mb-3' }, solo, h('label', { class: 'form-check-label', for: 'solo-incompletos' }, 'Solo con datos por completar')), tabla]
 			: emptyState('Aún no hay propietarios registrados.', h('a', { href: '#/propietarios/nuevo', class: 'btn btn-primary' }, 'Registrar propietario')));
-}
-
-// Datos de pago (solo el administrador): una cuenta por partes. Sin «Otro»: Banco | Tipo | Moneda y abajo Número | A nombre
-// de. Con «Otro»: Banco | Nombre del banco y abajo los cuatro. Unos de antes en texto libre se ven en una nota hasta
-// que se llenen los campos (al guardar sin llenarlos, quedan como están).
-export function camposPago(conNoche) {
-	const otro = (d) => d.pago?.banco === 'Otro';
-	const conPago = (d) => conNoche(d);
-	return [
-		{ type: 'section', label: 'Datos de pago', when: conPago, help: 'El cliente los recibe en el chat al confirmar. Cada cambio queda anotado y le llega al equipo por correo.' },
-		{ type: 'custom', when: (d) => conPago(d) && !d.pago?.banco && Boolean(String(d.datosPago || '').trim()), update: (el, d) => {
-			el.className = 'alert alert-info small mb-0';
-			el.style.whiteSpace = 'pre-line';
-			el.textContent = `Datos de antes, en texto libre:\n${d.datosPago}\nSiguen así hasta que llenes los campos.`;
-		} },
-		{ name: 'pago.banco', label: 'Banco', type: 'select', options: [['', 'Elige el banco'], ...BANCOS.map((b) => [b, b])], cols: 6, colsCelular: 12, when: conPago },
-		{ name: 'pago.bancoOtro', label: 'Nombre del banco', maxlength: 60, cols: 6, when: (d) => conPago(d) && otro(d) },
-		{ name: 'pago.tipoCuenta', label: 'Tipo de cuenta', type: 'select', options: TIPOS_CUENTA, default: 'Monetaria', cols: (d) => (otro(d) ? 2 : 3), when: conPago },
-		{ name: 'pago.moneda', label: 'Moneda', type: 'select', options: MONEDAS_CUENTA, default: 'GTQ', cols: (d) => (otro(d) ? 2 : 3), when: conPago },
-		{ name: 'pago.cuenta', label: 'Número de cuenta', maxlength: 40, cols: (d) => (otro(d) ? 3 : 6), colsCelular: 12, placeholder: '123-456789-0', when: conPago },
-		{ name: 'pago.titular', label: 'A nombre de', maxlength: 120, cols: (d) => (otro(d) ? 5 : 6), when: conPago }
-	];
 }
 
 async function renderEditor(container, id) {

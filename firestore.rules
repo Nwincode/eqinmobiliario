@@ -257,6 +257,13 @@ service cloud.firestore {
       allow delete: if isAdmin() && fotoPermisos(resource.data) == fotoPermisos({});
     }
 
+    // Cuenta de la empresa donde los socios depositan las comisiones (admin/js/cuenta-cobro.js): la leen los socios y el
+    // administrador; la cambia solo el administrador. No va en settings/site, que es público.
+    match /settings/cobro {
+      allow get: if isAdmin() || esSocio();
+      allow write: if isAdmin();
+    }
+
     match /settings/private {
       allow get: if isStaff();
       allow write: if isAdmin();

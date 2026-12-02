@@ -19,6 +19,8 @@ import { hace } from '../avisos-reglas.js';
 import { avisarAvisos } from '../avisos.js';
 import { fotosOcultas } from '../hilo.js';
 import { estadoIA } from '../ia.js';
+import { leerCobro } from '../cuenta-cobro.js';
+import { pagoEnLinea } from '../datos-pago.js';
 
 const V = window.EQVacacional;
 // Comprobantes del pago a EQ subiendo ahora (por reserva) y cuánto se espera cada uno. `vista`: la pantalla de
@@ -354,6 +356,12 @@ export async function render(container, [codigo] = []) {
 		return h('div', { class: `d-flex align-items-md-center gap-2 alert ${peor >= 2 ? 'alert-danger' : 'alert-warning'}`, role: 'alert' }, h('span', { class: 'icon-exclamation-triangle mt-1 mt-md-0', 'aria-hidden': 'true' }),
 			h('span', { class: 'aviso-linea flex-grow-1', style: 'min-width:0' }, h('span', {}, texto), ' ', ver));
 	})();
+	// «Ver lo que debo» del socio: dónde depositar (la cuenta de la empresa, settings/cobro). Sin cuenta, nada.
+	const deposita = !admin && filtro.estado === 'cobrar' && debidas.length ? h('div') : null;
+	if (deposita) leerCobro().then((c) => {
+		if (c) deposita.replaceChildren(h('div', { class: 'd-flex gap-2 small mb-3' }, h('span', { class: 'icon-university mt-1', 'aria-hidden': 'true' }),
+			h('span', { style: 'min-width:0' }, h('strong', {}, 'Deposita en: '), pagoEnLinea(c.datosPago))));
+	});
 	const conSolicitud = propietarios.filter((p) => leads.some((l) => l.propietarioId === p.id));
 
 	// ¿El servidor ya escribe lo del socio? (con su cuenta de escritura en Netlify: ver docs/portal-propietarios.md).
@@ -398,6 +406,6 @@ export async function render(container, [codigo] = []) {
 			h('div', { class: 'd-flex flex-wrap gap-2 mb-3' },
 				elegir('socio', 'Todos los socios', conSolicitud.map((p) => [p.id, p.nombre])),
 				elegir('estado', 'Todos los estados', [...Object.entries(ESTADOS).map(([v, [t]]) => [v, t]), ['cobrar', 'Comisión por cobrar'], ['alerta', 'Con alerta']]))
-		] : avisoDeuda,
+		] : [avisoDeuda, deposita],
 		lista);
 }

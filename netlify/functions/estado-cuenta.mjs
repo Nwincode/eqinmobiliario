@@ -10,7 +10,7 @@ import { escrituraConfigurada, transaccion } from '../lib/firestore-escritura.mj
 import { servicioCorreo, enviarCorreo } from '../lib/correo.mjs';
 import { correoValido } from '../../admin/js/formato.js';
 import { estadoDeCuenta, mesAnterior, hayQueMandar } from '../../admin/js/estado-cuenta.js';
-import { reservasParaCuentas, correoDeCuenta } from '../lib/estado-cuenta.mjs';
+import { reservasParaCuentas, correoDeCuenta, cuentaDeCobro } from '../lib/estado-cuenta.mjs';
 import { conReloj } from '../lib/estado.mjs';
 
 const V = globalThis.EQVacacional;
@@ -29,7 +29,7 @@ const apartar = (ruta, ahora) => transaccion(async ({ leer, crear, cambiar }) =>
 export async function mandarEstadosDeCuenta(ahora = Date.now()) {
 	const inicio = Date.now();
 	const mes = mesAnterior(V.hoy(ahora));
-	const [propietarios, reservas] = await Promise.all([listar('propietarios'), reservasParaCuentas(mes, ahora)]);
+	const [propietarios, reservas, deposita] = await Promise.all([listar('propietarios'), reservasParaCuentas(mes, ahora), cuentaDeCobro()]);
 	let enviados = 0;
 	for (const socio of propietarios) {
 		if (Date.now() - inicio > PRESUPUESTO) { console.log('Estado de cuenta: se acabó el tiempo; sigue en la próxima vuelta.'); break; }
@@ -38,7 +38,7 @@ export async function mandarEstadosDeCuenta(ahora = Date.now()) {
 		const ruta = `estadosCuenta/${socio.id}_${mes}`;
 		if (!(await apartar(ruta, ahora).catch((err) => { console.error('Estado de cuenta (apartar):', err.message); return false; }))) continue;
 		try {
-			const c = await correoDeCuenta(socio, cuenta);
+			const c = await correoDeCuenta(socio, cuenta, { deposita });
 			await enviarCorreo({ para: socio.email, asunto: c.asunto, html: c.html, texto: c.texto });
 			await transaccion(({ cambiar }) => cambiar(ruta, { enviado: true }, { ahora: ['enviadoCuando'] }));
 			enviados++;

@@ -140,10 +140,24 @@ await t('el día 1: un correo por socio con reservas o con deuda; el que no debe
 	const marta = S.salida.find((m) => m.para === 'marta@correo.com').texto;
 	assert.match(marta, /Por pagar a Equipo Inmobiliario: Nada\nYa vencido: Nada: estás al día/);
 	assert.match(marta, /Abrir mi panel: https:\/\/eqinmobiliario\.gt\/admin\//);
+	assert.doesNotMatch(ana + marta, /Deposita en/, 'sin la cuenta de la empresa, el correo queda como siempre');
 	assert.doesNotMatch(marta, /Ya pagaste: US\$ 0|De meses anteriores/);
 	assert.equal(leer('estadosCuenta/p1_2026-10').enviado, true);
 	assert.equal(await mandarEstadosDeCuenta(S.reloj + 86_400_000), 0);
 	assert.equal(S.salida.length, 3);
+});
+
+await t('con la cuenta de la empresa (settings/cobro): «Deposita en» debajo de lo que debe, en una línea; quien no debe, no', async () => {
+	S.reloj = DIA1;
+	cargar();
+	poner('propietarios/p1', { nombre: 'Ana López', email: 'ana@correo.com' });
+	poner('reservas/v2', res('v2', { propietarioId: 'p3', llegada: '2026-10-02', salida: '2026-10-04', comision: { monto: 10, pagada: true } }));
+	poner('propietarios/p3', { nombre: 'Marta', email: 'marta@correo.com' });
+	poner('settings/cobro', { pago: { banco: 'Banco Industrial' }, datosPago: 'Banco Industrial\nCuenta monetaria en quetzales: 123-456789-0\nA nombre de Equipo Inmobiliario S.A.' });
+	assert.equal(await mandarEstadosDeCuenta(S.reloj), 2);
+	const ana = S.salida.find((m) => m.para === 'ana@correo.com');
+	assert.match(ana.texto, /Por pagar a Equipo Inmobiliario: US\$ 105\.00 · Q 160\.00\nDeposita en: Banco Industrial · Cuenta monetaria en quetzales: 123-456789-0 · A nombre de Equipo Inmobiliario S\.A\.\nYa vencido/);
+	assert.doesNotMatch(S.salida.find((m) => m.para === 'marta@correo.com').texto, /Deposita en/);
 });
 
 await t('si el correo falla, queda suelto y sale en la vuelta del día 2', async () => {

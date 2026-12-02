@@ -615,6 +615,18 @@ await espera('equipo sí escribe en una cancelada', crear('admin1', msj(), m('eq
 		await fetch(`${H}/settings/permisosSocios`, { method: 'DELETE', headers: cab('dueño') });
 		await espera('sin documento de permisos: bloquea días (control)', bloquear(), true);
 	}
+	// Cuenta de la empresa para las comisiones (settings/cobro): la leen los socios y el administrador; la cambia solo él.
+	{
+		const cuenta = { pago: { mapValue: { fields: { banco: sv('Banco Industrial'), cuenta: sv('123-456789-0') } } }, datosPago: sv('Banco Industrial\nCuenta monetaria en quetzales: 123-456789-0\nA nombre de Equipo Inmobiliario S.A.') };
+		await espera('el administrador guarda la cuenta para las comisiones', parche('admin1', 'settings/cobro', ['pago', 'datosPago'], cuenta), true);
+		await espera('sin sesión, no se lee la cuenta para las comisiones', leer('', 'settings/cobro'), false);
+		await espera('el socio lee la cuenta para las comisiones', leer('mixto1', 'settings/cobro'), true);
+		await espera('un socio con el acceso quitado no la lee', leer('apagado1', 'settings/cobro'), false);
+		await espera('el asesor no la lee', leer('asesor1', 'settings/cobro'), false);
+		await espera('el socio cambia la cuenta para las comisiones', parche('mixto1', 'settings/cobro', ['datosPago'], { datosPago: sv('Mi cuenta 5555-1234') }), false);
+		await espera('el socio borra la cuenta para las comisiones', fetch(`${H}/settings/cobro`, { method: 'DELETE', headers: cab('mixto1') }).then((r) => r.status), false);
+		await espera('el administrador la quita (control)', fetch(`${H}/settings/cobro`, { method: 'DELETE', headers: cab('admin1') }).then((r) => r.status), true);
+	}
 	await espera('dueña mixta convierte su casa por noche en venta', parche('mixto1', 'properties/mx-noche', ['operacion'], { operacion: sv('venta') }), false);
 	await espera('dueña mixta lee el acuerdo de su casa en venta', leer('mixto1', 'properties/mx-venta/privado/acuerdo'), false);
 	await espera('dueña mixta lee el acuerdo de su casa por noche', leer('mixto1', 'properties/mx-noche/privado/acuerdo'), false);

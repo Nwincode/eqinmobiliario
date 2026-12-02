@@ -12,7 +12,7 @@ import { servicioCorreo, enviarCorreo } from '../lib/correo.mjs';
 import { limitador } from '../lib/limite.mjs';
 import { correoValido } from '../../admin/js/formato.js';
 import { estadoDeCuenta } from '../../admin/js/estado-cuenta.js';
-import { reservasDeSocio, correoDeCuenta } from '../lib/estado-cuenta.mjs';
+import { reservasDeSocio, correoDeCuenta, cuentaDeCobro } from '../lib/estado-cuenta.mjs';
 
 const V = globalThis.EQVacacional;
 const ID = /^[A-Za-z0-9_-]{1,60}$/;
@@ -38,7 +38,7 @@ export default async (req) => {
 		const para = String(socio.email || '').trim();
 		if (!correoValido(para)) return json(422, { error: 'Este socio no tiene un correo válido en su ficha: agrégalo y vuelve a intentar.' });
 		const ahora = Date.now();
-		const c = await correoDeCuenta(socio, estadoDeCuenta(await reservasDeSocio(propietarioId, ahora), propietarioId, mes, ahora));
+		const c = await correoDeCuenta(socio, estadoDeCuenta(await reservasDeSocio(propietarioId, ahora), propietarioId, mes, ahora), { deposita: await cuentaDeCobro() });
 		if (accion === 'vista') return json(200, { asunto: c.asunto, html: c.html, para });
 		await enviarCorreo({ para, asunto: c.asunto, html: c.html, texto: c.texto });
 		// Quién y cuándo, sin tocar `enviado` ni `apartado` (el envío del día 1 sigue igual). Si no se pudo anotar, el correo
