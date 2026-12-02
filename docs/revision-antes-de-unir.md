@@ -190,6 +190,8 @@ Lo que toca dinero, datos de clientes o reglas de seguridad lleva además una se
 | Error que pasó | Revisión |
 |---|---|
 | Tablas más anchas que la página. | Captura a 390 px y 1280 px; ningún scroll de lado. |
+| Al programar el buscador aprobado, «Búsqueda avanzada» salía encimada en computadora: la maqueta ponía su CSS al final y en el sitio `css/botones.css` (que va después de `site.css`) fijaba el ancho de `.btn-ico` en 44 px. | Una pieza de la maqueta se compara en captura con la maqueta a 390 y 1280 px: el orden de los archivos de CSS del sitio (`scripts/lib/assets.mjs` `CSS_FILES`) no es el de la maqueta; lo que cambia una pieza común lleva el peso que necesita (`.listing-barra .btn-avanzada`). |
+| La maqueta del buscador cambió el relleno de la pieza común `.chips` y el tamaño de sus íconos: también cambiaban las pastillas de «Buscar por zona y tipo» del listado y del 404. | Antes de cambiar una pieza común, buscar cada lugar que la usa (`grep` de la clase en `scripts/lib/templates.mjs` y `js/`) y comparar capturas de antes y después; lo que solo pide un lugar va con su clase (`.buscador .chips`). |
 | Una caja con scroll propio dentro de una página que ya baja. | Un solo scroll por pantalla. |
 | Huecos, datos mal ubicados, la foto más chica que los controles, fichas feas. | Mirar la captura como cliente y arreglar lo que se vea mal, sin esperar a que lo señalen. |
 | Datos en texto que se entendían con un ícono; numeración que empezaba en 2. | Íconos donde dan la información; contar que los números empiecen donde deben. |
@@ -267,6 +269,7 @@ Lo que toca dinero, datos de clientes o reglas de seguridad lleva además una se
 
 | Error que pasó | Revisión |
 |---|---|
+| Con la portada solo en el celular, el título del listado se habría escrito dos veces (h1 en la portada y en la barra). | Un solo h1 por página: si el título se ve en dos lugares según la pantalla, uno es el h1 y el otro va con `aria-hidden` (`pageHero` con `sinH1`); `scripts/test-sitio.mjs` cuenta los h1. Una búsqueda en `?…` no cambia el canonical. |
 | Una página de contenido podía tapar un listado: en inglés «properties» reemplazaba `/en/properties/` (sin casas), «en» desaparecía bajo el inicio en inglés, y el panel aceptaba nombres que el sitio publicaba en otra dirección (`/pagina/…`). | Una sola lista de direcciones reservadas, por idioma, sacada de las rutas (`admin/js/rutas.js`) para el panel y el generador; la URL que muestra el panel sale de la misma función (`urlPagina`). `scripts/test-sitio.mjs` revisa que cada carpeta que escribe el generador esté reservada. |
 | Un commit que solo cambiaba un logo de `docs/marca/logo/` no se publicaba: `netlify-ignorar.sh` saltaba todo `docs/`, pero el sitio sirve esos logos. | Lo que se excluye de la publicación se compara con lo que el sitio copia (`STATIC_ASSETS`); en git un «exclude» le gana a una ruta de adentro, así que va como revisión aparte (`scripts/test-netlify-ignorar.mjs`). |
 | Durante una caída de Google, cada visita llamaba a Places (los errores no se guardaban) y el sitio tenía código para reseñas sin texto que el servidor nunca manda. | Un servicio externo que falla se deja de llamar un rato (5 min) desde la función; el código que nunca puede correr se quita. |

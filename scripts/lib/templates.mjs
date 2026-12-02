@@ -6,10 +6,11 @@ import {
 import { buscar, paginaDeZona, zonasHermanas, padres, nombreTipo } from './landings.mjs';
 import { TEXTOS, RUTAS, TIPOS_EN, ESTADOS_EN, M2_A_FT2, M2_A_V2, fmt, textosCliente } from './i18n.mjs';
 import { cssTema, colorTema } from '../../admin/js/tema-def.js';
-import { estadoDe, precioVisible, esDePrueba } from '../../admin/js/estados.js';
+import { estadoDe, precioVisible, esDePrueba, amenidadComun, AMENIDADES_COMUNES, CONDICIONES, condicionTexto, condicionDe } from '../../admin/js/estados.js';
+import { lugarBuscador, lugaresPublicados } from '../../admin/js/lugares.js';
 import { puntosConIcono } from '../../admin/js/puntos.js';
 import { textoCancelacion } from '../../admin/js/cancelacion.js';
-import { CODIGOS_PAIS, enUSD, piesCuadrados } from '../../admin/js/formato.js';
+import { CODIGOS_PAIS, enUSD, piesCuadrados, slugify, TIPO_CAMBIO, dinero } from '../../admin/js/formato.js';
 import { autoSeoTitle as autoSeoTitleBase, autoSeoDescripcion, huespedesDe, recortar, TITULO_MAX, direccionEsLugar } from '../../admin/js/seo-auto.js';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -154,11 +155,13 @@ function ogImagen(ctx, foto) {
 }
 
 // `sizes`: la imagen es un <img> con srcset y la precarga tiene que pedir la misma versión.
-function preloadTags(ctx, url, sizes) {
+// `media`: solo en esa pantalla (la portada que la computadora no muestra).
+function preloadTags(ctx, url, sizes, media = '') {
 	if (!url) return '';
 	const set = sizes && fotoSrcset(url);
 	if (set) return `<link rel="preload" as="image" href="${esc(url)}" imagesrcset="${esc(set)}" imagesizes="${sizes}" fetchpriority="high">`;
 	const mobile = ctx.mobileVariant(url);
+	if (media) return `<link rel="preload" as="image" href="${esc(mobile || url)}" media="${media}" fetchpriority="high">`;
 	if (!mobile) return `<link rel="preload" as="image" href="${esc(url)}" fetchpriority="high">`;
 	return `<link rel="preload" as="image" href="${esc(mobile)}" media="(max-width: 800px)" fetchpriority="high">
 	<link rel="preload" as="image" href="${esc(url)}" media="(min-width: 801px)" fetchpriority="high">`;
@@ -250,7 +253,7 @@ function head(ctx, page) {
 	<meta name="twitter:description" content="${esc(description)}">
 	<meta name="twitter:image" content="${esc(og.url)}">
 	<meta name="theme-color" content="${colorTema(site.tema, 'dark')}">
-	${preloadTags(ctx, page.preloadImage, page.preloadSizes)}
+	${preloadTags(ctx, page.preloadImage, page.preloadSizes, page.preloadMedia)}
 	<link rel="preload" as="font" type="font/woff2" href="${FUENTE_PRECARGA}" crossorigin>
 	<link rel="stylesheet" href="__CSS_BUNDLE__">
 	${page.noReferrer ? '<meta name="referrer" content="no-referrer">' : ''}
@@ -404,12 +407,13 @@ function layout(ctx, page, body) {
 `;
 }
 
-function pageHero(ctx, title, image, crumbs) {
+// `sinH1`: el título de la página (h1) va en otra parte (el listado con buscador: en su barra); aquí solo se ve.
+function pageHero(ctx, title, image, crumbs, { sinH1 = false } = {}) {
 	return `<div class="hero page-inner overlay" style="${bgStyle(ctx, image)}">
 		<div class="container">
 			<div class="row justify-content-center align-items-center">
 				<div class="col-lg-9 text-center mt-5">
-					<h1 class="heading">${esc(title)}</h1>
+					${sinH1 ? `<p class="heading" aria-hidden="true">${esc(title)}</p>` : `<h1 class="heading">${esc(title)}</h1>`}
 					<nav aria-label="breadcrumb">
 						<ol class="breadcrumb text-center justify-content-center">
 							${crumbs.map((c, i) => i === crumbs.length - 1
@@ -451,13 +455,26 @@ function estadoBadge(p) {
 	return `<div class="prop-badges">${parts.join('')}</div>`;
 }
 
-export function propertyCard(p, { lazy = true, prioridad = false, unaFoto = false } = {}) {
+// Lo que filtra el buscador del listado (admin/js/buscador.js), además de lo de toda tarjeta: dónde está (con el
+// municipio de la tabla, lugares.js `lugarBuscador`), baños, parqueos, m² de construcción y de terreno, las amenidades
+// de la lista común (por su clave: «garita-de-seguridad», en los dos idiomas) y la condición. Solo lo que tiene valor:
+// la casa sin ese dato no pasa el filtro, como sin el atributo.
+export const claveAmenidad = (a) => slugify(amenidadComun(a));
+function datosBuscador(p) {
+	const l = lugarBuscador(p);
+	const amenidades = [...new Set((p.amenidades || []).map(claveAmenidad).filter(Boolean))].join(' ');
+	return [['departamento', l.departamento], ['ciudad', l.municipio], ['banos', p.banos], ['parqueos', p.parqueos], ['m2c', p.m2Construccion], ['m2t', p.m2Terreno],
+		['amenidades', amenidades], ['condicion', condicionDe(p)]].filter(([, v]) => v);
+}
+
+export function propertyCard(p, { lazy = true, prioridad = false, unaFoto = false, buscador = false } = {}) {
 	const url = propertyUrl(p);
 	const data = [
 		// Precio en US$ (formato.js `enUSD`, un solo tipo de cambio): así el orden y los filtros comparan Q con US$.
 		['operacion', p.operacion], ['tipo', p.tipo], ['zona', p.zona], ['precio', Math.round(enUSD(precioVisible(p), p.moneda))],
 		['habitaciones', p.habitaciones || 0], ['fecha', p.fechaOrden || 0],
 		['texto', [p.titulo, p.zona, p.ciudad, porNoche(p) ? '' : p.direccion, tipoLabel(p)].filter(Boolean).join(' ').toLowerCase()],
+		...(buscador ? datosBuscador(p) : []),
 		...(vacacionalVisible(p) ? [['vac', JSON.stringify((({ bloqueos, huespedesMax, nochesMin, minimos, plan, limpieza }) => ({ id: p.id, bloqueos, huespedesMax, nochesMin, minimos, plan, limpieza, moneda: p.moneda || 'USD' }))(datosVacacional(p)))]] : [])
 	].map(([k, v]) => `data-${k}="${esc(v ?? '')}"`).join(' ');
 	const t = TEXTOS[lng(p)];
@@ -805,6 +822,73 @@ function bloquePrecios(ctx, precios, zona) {
 			</section>`;
 }
 
+// Buscador de los listados (venta, renta y todas): la búsqueda sencilla (lugar con sugerencias, operación, tipo, precio
+// máximo y Buscar), siempre arriba de los resultados, y «Búsqueda avanzada» (hoja abajo en el celular, panel de 400 px a
+// la derecha en computadora), las dos con un mismo estado que va en la dirección (js/site.js con admin/js/buscador.js).
+// Los lugares: solo los de las casas publicadas (lugares.js `lugaresPublicados`). Lo que cambia con el número de casas
+// (los números de cada lugar, «Ver N propiedades») lo pone js/site.js.
+const MAS_A_LA_VISTA = 6; // amenidades a la vista; las demás, tras «Ver todas (N)»
+export function condicionEnBuscador(props) {
+	// Solo si al menos la mitad de las casas en venta la tienen: si no, el filtro dejaría fuera a casi todas.
+	const venta = props.filter((p) => p.operacion === 'venta');
+	return venta.length > 0 && venta.filter((p) => condicionDe(p)).length * 2 >= venta.length;
+}
+function buscadorListado(ctx, { list, operacion, tipo, hayVacacional }) {
+	const t = tr(ctx), en = ctx.lang === 'en';
+	const tipos = [...new Set(ctx.properties.map((p) => p.tipo).filter(Boolean))];
+	const tipoNombre = (tp) => (en ? TIPOS_EN[tp] : TIPOS[tp]) || tp;
+	const ops = [['venta', t.venta], ['renta', t.renta], ['vacacional', t.vacacionalCorto, t.vacacional]]
+		.filter(([v]) => v === operacion || (v === 'vacacional' ? hayVacacional : visible(ctx, rt(ctx)[v])));
+	const chip = (name, [v, txt, titulo], tipoInput = 'radio') => `<label${titulo ? ` title="${esc(titulo)}"` : ''}><input type="${tipoInput}" name="${name}" value="${esc(v)}"${titulo ? ` aria-label="${esc(titulo)}"` : ''}><span>${txt}</span></label>`;
+	const grupoChips = (name, opciones, tipoInput) => `<div class="chips">${opciones.map((o) => chip(name, o, tipoInput)).join('')}</div>`;
+	const grupo = (titulo, cuerpo) => `<fieldset class="filtro-grupo"><legend class="form-label">${titulo}</legend>${cuerpo}</fieldset>`;
+	const minimo = (name, icono, nombre) => `<div class="filtro-min" role="radiogroup" aria-label="${esc(nombre)}" title="${esc(nombre)}">${ic(icono)}${grupoChips(name, [['', t.todas], ['1', '1+'], ['2', '2+'], ['3', '3+'], ['4', '4+']].map(([v, x]) => [v, esc(x)]))}</div>`;
+	// Precio: la moneda va dentro de cada campo (Q o US$), sin agrandar la fila de la etiqueta.
+	const monedas = '<option value="USD">US$</option><option value="GTQ">Q</option>';
+	const campoPrecio = (name, ph) => `<div class="campo-moneda"><select class="moneda-prefijo" name="moneda-${name}" aria-label="${t.moneda}">${monedas}</select><input class="form-control" name="${name}" inputmode="numeric" autocomplete="off" placeholder="${ph}" aria-label="${t.precio} · ${ph}"></div>`;
+	// Amenidades de la lista común que tienen las casas del listado, de la más usada a la menos.
+	const usadas = {};
+	for (const p of list) for (const a of new Set((p.amenidades || []).map(amenidadComun).filter(Boolean))) usadas[a] = (usadas[a] || 0) + 1;
+	const amenidades = AMENIDADES_COMUNES.filter(([es]) => usadas[es]).sort((a, b) => usadas[b[0]] - usadas[a[0]])
+		.map(([es, ing]) => chip('amenidades', [slugify(es), `${ic(iconoTexto(es, 'check'))}${esc(en ? ing : es)}`], 'checkbox'));
+	const chev = '<svg class="filtro-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5.5 9.5 12 16l6.5-6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+	const n = plural(list.length, t.propiedad, t.propiedadesN);
+	const avanzada = `<form class="listing-filters buscador" id="listing-filters" role="search" aria-label="${t.busquedaAvanzada}">
+				<div class="filtros-cabeza"><h2 class="filtros-titulo">${t.busquedaAvanzada}</h2><button type="button" class="btn btn-outline-secondary btn-ico" id="filtros-cerrar" aria-label="${t.cerrarFiltros}">${ic('close')}</button></div>
+				${grupo(t.ubicacion, `<div class="filtro-pila"><select class="form-select" name="dep" aria-label="${t.departamento}"></select><div class="filtro-par filtro-lugar" id="mun-zona" hidden><select class="form-select" name="mun" aria-label="${t.municipio}"></select><select class="form-select" name="zona" aria-label="${t.zona}"></select></div></div>`)}
+				${grupo(t.operacion, grupoChips('operacion', [['', t.todas], ...ops].map(([v, x, ti]) => [v, esc(x), ti])))}
+				${grupo(t.tipo, grupoChips('tipo', [['', t.todos], ...tipos.map((tp) => [tp, tipoNombre(tp)])].map(([v, x]) => [v, esc(x)])))}
+				${grupo(t.precio, `<div class="filtro-par filtro-precio">${campoPrecio('min', t.minimo)}${campoPrecio('max', t.maximo)}</div><p class="filtro-nota">1 US$ = ${dinero(TIPO_CAMBIO, 'GTQ')}</p>`)}
+				<fieldset class="filtro-grupo"><legend class="visually-hidden">${t.fHabitaciones}, ${t.fBanos}, ${t.fParqueos}</legend><div class="filtro-pila">${minimo('habitaciones', 'bed', t.fHabitaciones)}${minimo('banos', 'bath', t.fBanos)}${minimo('parqueos', 'car', t.fParqueos)}</div></fieldset>
+				<details class="filtro-mas"><summary>${t.masFiltros} <span id="mas-n"></span>${chev}</summary><div class="filtro-mas-cuerpo">
+					<div><label class="form-label" for="f-q">${t.residencial}</label><input class="form-control" id="f-q" name="q" type="search" autocomplete="off" placeholder="${t.residencial}"></div>
+					${grupo(t.areaM2, `${grupoChips('area', [['construccion', esc(t.fConstruccion)], ['terreno', esc(t.fTerreno)]])}<div class="filtro-par"><input class="form-control" name="amin" inputmode="numeric" autocomplete="off" placeholder="${t.minimo}" aria-label="${t.areaM2} · ${t.minimo}"><input class="form-control" name="amax" inputmode="numeric" autocomplete="off" placeholder="${t.maximo}" aria-label="${t.areaM2} · ${t.maximo}"></div>`)}
+					${condicionEnBuscador(ctx.properties) ? grupo(t.fCondicion, grupoChips('condicion', [['', t.todas], ...CONDICIONES.map(([v, es, ing]) => [v, en ? ing : es])].map(([v, x]) => [v, esc(x)]))) : ''}
+					${amenidades.length ? grupo(t.amenidades, `<div class="chips" id="amenidades">${amenidades.slice(0, MAS_A_LA_VISTA).join('')}${amenidades.length > MAS_A_LA_VISTA ? `<span class="chips-resto" hidden>${amenidades.slice(MAS_A_LA_VISTA).join('')}</span><button type="button" class="btn btn-link chips-ver" id="ver-todas">${esc(fmt(t.verTodasN, { n: amenidades.length }))}</button>` : ''}</div>`) : ''}
+				</div></details>
+				<div class="filtros-pie"><button type="reset" class="btn btn-link">${t.limpiar}</button><button type="submit" class="btn btn-primary" id="listing-ver">${t.jsVer} ${n}</button></div>
+			</form>`;
+	const simple = `<form class="busqueda-simple" id="busqueda-simple" role="search" aria-label="${t.buscarPropiedades}">
+				<div class="bs-fila"><div class="bs-lugar">${ic('map-marker')}<input class="form-control" id="bs-lugar" type="search" autocomplete="off" placeholder="${t.lugarPh}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bs-sugerencias" aria-label="${t.lugar}"><ul class="bs-sugerencias" id="bs-sugerencias" role="listbox" aria-label="${t.lugar}" hidden></ul></div>
+				<button type="submit" class="btn btn-primary bs-buscar" aria-label="${t.buscar}">${ic('search')}<span class="btn-texto d-none d-md-inline">${t.buscar}</span></button></div>
+				<div class="bs-fila2"><select class="form-select" name="operacion" aria-label="${t.operacion}"><option value="">${t.operacion}</option>${ops.map(([v, x]) => `<option value="${v}">${esc(x)}</option>`).join('')}</select>
+				<select class="form-select" name="tipo" aria-label="${t.tipo}"><option value="">${t.tipo}</option>${tipos.map((tp) => `<option value="${esc(tp)}">${esc(tipoNombre(tp))}</option>`).join('')}</select>
+				<div class="campo-moneda"><select class="moneda-prefijo" name="moneda" aria-label="${t.moneda}">${monedas}</select><input class="form-control" name="max" inputmode="numeric" autocomplete="off" placeholder="${t.maximo}" aria-label="${t.precioMax}"></div></div>
+			</form>`;
+	const boton = `<button type="button" class="btn btn-outline-primary btn-ico btn-avanzada" id="filtros-abrir" aria-label="${t.busquedaAvanzada}" title="${t.busquedaAvanzada}" aria-controls="listing-filters" aria-expanded="false">${ic('sliders')}<span class="btn-texto">${t.busquedaAvanzada}</span><span class="filtros-num" id="filtros-num" hidden></span></button>`;
+	// Lo que js/site.js necesita y la página no dice: los lugares con casas, los nombres de los tipos y los textos.
+	const datos = {
+		lugares: lugaresPublicados(list),
+		tipos: Object.fromEntries(tipos.map((tp) => [tp, tipoNombre(tp)])),
+		operaciones: Object.fromEntries(ops.map(([v, x]) => [v, x])),
+		amenidades: Object.fromEntries(AMENIDADES_COMUNES.map(([es, ing]) => [slugify(es), [en ? ing : es, iconoTexto(es, 'check')]])),
+		condiciones: Object.fromEntries(CONDICIONES.map(([v, es, ing]) => [v, en ? ing : es])),
+		t: Object.fromEntries(['todosDepartamentos', 'municipio', 'zona', 'sinResultadosGrupo', 'departamento', 'municipioDe', 'quitar', 'desde', 'hasta', 'filtrosPuestos',
+			'busquedaAvanzada', 'fConstruccion', 'fTerreno', 'fHabitaciones', 'fBanos', 'fParqueos', 'propiedad', 'propiedadesN', 'jsVer', 'limpiar'].map((k) => [k, t[k]]))
+	};
+	return { avanzada, simple, boton, datos: `<script type="application/json" id="buscador-datos">${JSON.stringify(datos).replace(/</g, '\\u003c')}</script>` };
+}
+
 export function listingPage(ctx, { path, title, heading, description, operacion = '', zona = '', tipo = '', intro = '', alternates = null, contenido = '', imagen = '', precios = [], entrada = null }) {
 	const heroImg = imagen || ctx.site.hero.imagenes[0] || '/images/hero_bg_1.webp';
 	const t = tr(ctx);
@@ -824,61 +908,24 @@ export function listingPage(ctx, { path, title, heading, description, operacion 
 		itemListElement: list.filter((p) => !p._prueba).slice(0, 50).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: absUrl(ctx, propertyUrl(p)), name: p.titulo }))
 	};
 
-	// Introducción y precios: debajo del buscador, que sube sobre la portada (sin taparlos).
+	// Introducción y precios: entre el buscador y las casas.
 	const contexto = `${intro ? `<p class="lead text-black-50 mb-4">${esc(intro)}</p>` : ''}
 			${bloquePrecios(ctx, precios, zona)}`;
+	// Con buscador (venta, renta y todas, con casas): en computadora sin portada (el título va en la barra del listado,
+	// la búsqueda arriba de los resultados); en celular la portada corta lleva el título a la vista.
+	const conBuscador = !vac && list.length > 0;
+	const b = conBuscador ? buscadorListado(ctx, { list, operacion, tipo, hayVacacional }) : null;
 	const body = `
-	${pageHero(ctx, heading, heroImg, crumbs)}
+	${pageHero(ctx, heading, heroImg, crumbs, { sinH1: conBuscador })}
 	<div class="section">
 		<div class="container">
 			${vac ? vacBuscador(ctx, list) : ''}
 			${vac ? contexto : ''}
-			${vac || !list.length ? '' : `<form class="listing-filters row g-2 align-items-end mb-md-4" id="listing-filters" role="search" aria-label="${t.filtrar}">
-				<div class="col-12 filtros-cabeza d-md-none">
-					<strong>${t.buscar}</strong>
-					<button type="button" class="btn btn-outline-secondary btn-ico" id="filtros-cerrar" aria-label="${t.cerrarFiltros}">${ic('close')}</button>
-				</div>
-				${ctx.site.ia && ctx.site.ia.busquedaPublica ? `<div class="col-12 ia-search">
-					<label class="form-label" for="ia-texto">${t.busquedaInteligente}</label>
-					<div class="input-group">
-						<input class="form-control" id="ia-texto" maxlength="300" placeholder="${esc(t.iaPh)}">
-						<button class="btn btn-primary" type="button" id="ia-buscar">${ic('search')}${t.buscarIA}</button>
-					</div>
-					<p class="ia-search-status small mt-2 mb-0" aria-live="polite"></p>
-				</div>` : ''}
-				<div class="col-12 col-md-6 col-lg-4">
-					<label class="form-label" for="f-q">${t.buscar}</label>
-					<input class="form-control" id="f-q" name="q" type="search" autocomplete="off" placeholder="${t.buscarPh}">
-				</div>
-				<div class="col-12 col-md-6 col-lg-4">
-					<label class="form-label" for="f-zona">${t.zona}</label>
-					<select class="form-select" id="f-zona" name="zona">
-						<option value="">${t.todas}</option>
-						${zonas.map((z) => `<option value="${esc(z)}"${z === zona ? ' selected' : ''}>${esc(z)}</option>`).join('')}
-					</select>
-				</div>
-				<div class="col-6 col-lg-2">
-					<label class="form-label" for="f-min">${t.precioMin} (US$)</label>
-					<input class="form-control" id="f-min" name="min" type="number" min="0" step="1000" inputmode="numeric">
-				</div>
-				<div class="col-6 col-lg-2">
-					<label class="form-label" for="f-max">${t.precioMax} (US$)</label>
-					<input class="form-control" id="f-max" name="max" type="number" min="0" step="1000" inputmode="numeric">
-				</div>
-				${chips('col-12 col-lg-6', t.operacion, 'operacion', [['', t.todas], ['venta', t.venta], ['renta', t.renta], ['vacacional', t.vacacional]]
-					.filter(([v]) => !v || v === operacion || (v === 'vacacional' ? hayVacacional : visible(ctx, rt(ctx)[v]))), operacion)}
-				${chips('col-12 col-lg-6', t.tipo, 'tipo', [['', t.todos], ...tipos.map((tp) => [tp, (ctx.lang === 'en' ? TIPOS_EN[tp] : TIPOS[tp]) || tp])], tipo)}
-				${chips('col-12 col-md-8 col-lg-6', t.fHabitaciones, 'habitaciones', [['', t.todas], ['1', '1+'], ['2', '2+'], ['3', '3+'], ['4', '4+']])}
-				<div class="col-12 col-md-4 col-lg-6 filtros-pie">
-					<button type="reset" class="btn btn-link">${t.limpiar}</button>
-					<button type="submit" class="btn btn-primary d-md-none" id="listing-ver">${t.jsVer} ${plural(list.length, t.propiedad, t.propiedadesN)}</button>
-				</div>
-			</form>
-			${contexto}
-
+			${conBuscador ? `<div class="listado">
 			<div class="listing-barra">
+				<h1 class="listado-titulo">${esc(heading)}</h1>
 				<p class="mb-0" id="listing-count" aria-live="polite">${plural(list.length, t.propiedad, t.propiedadesN)}</p>
-				<button type="button" class="btn btn-outline-primary btn-ico d-md-none" id="filtros-abrir" aria-label="${t.buscarFiltrar}" aria-controls="listing-filters" aria-expanded="false">${ic('search')}</button>
+				${b.boton}
 				<label class="listing-orden btn btn-outline-primary btn-ico">
 					${ic('sort')}<span class="visually-hidden">${t.ordenar}</span>
 					<select class="form-select" id="f-orden" name="orden" form="listing-filters">
@@ -887,15 +934,21 @@ export function listingPage(ctx, { path, title, heading, description, operacion 
 						<option value="precio-desc">${t.precioDesc}</option>
 					</select>
 				</label>
-			</div>`}
+			</div>
+			${b.avanzada}
+			${b.simple}
+			<div class="chips chips-activos" id="chips-activos"></div>
+			${contexto}` : vac ? '' : contexto}
 
 			${list.length ? `<div class="row rejilla-tarjetas" id="${vac ? 'vac-grid' : 'listing-grid'}">
-				${list.map((p, i) => `<div class="col-md-6 col-lg-4 listing-col">${propertyCard(p, { lazy: i > 1, prioridad: !i })}</div>`).join('\n')}
+				${list.map((p, i) => `<div class="col-md-6 col-lg-4 listing-col">${propertyCard(p, { lazy: i > 1, prioridad: !i, buscador: conBuscador })}</div>`).join('\n')}
 			</div>
 			<p class="text-center text-black-50 py-5" id="listing-empty" hidden>${vac ? t.vlSinCasas : t.sinResultados} <a href="#contacto-listado">${t.cuentanos}</a> ${t.teAyudamos}</p>
 			<nav class="custom-pagination text-center" id="listing-pagination" aria-label="${t.paginacion}"></nav>`
 			// Listado sin casas (no es un filtro): se dice así y se ofrece lo que sí hay, sin buscador que no filtraría nada.
 			: `<p class="text-center text-black-50 py-5" id="listing-empty">${t.listadoVacio}${path === rt(ctx).propiedades ? '' : ` <a href="${rt(ctx).propiedades}">${t.verTodasPropiedades}</a>.`} <a href="#contacto-listado">${t.cuentanos}</a> ${t.teAyudamos}</p>`}
+			${conBuscador ? `${b.datos}
+			</div>` : ''}
 			${vac ? `<h2 class="h5 mt-4 mb-3">${t.vlComo}</h2>
 			<ol class="vac-pasos">${[t.vlPaso1, t.vlPaso2, t.vlPaso3].map((x) => `<li>${x}</li>`).join('')}</ol>` : ''}
 		</div>
@@ -932,7 +985,9 @@ export function listingPage(ctx, { path, title, heading, description, operacion 
 		image: imagen || (list.length ? firstPhoto(list[0]) : undefined),
 		extraJs: vac ? VAC_JS : '',
 		preloadImage: heroImg,
-		bodyAttrs: `data-listing="1" data-preset-operacion="${esc(operacion)}" data-preset-zona="${esc(zona)}" data-preset-tipo="${esc(tipo)}" data-base="${rt(ctx).propiedades}" data-ruta-venta="${rt(ctx).venta}" data-ruta-renta="${rt(ctx).renta}"${hayVacacional ? ` data-ruta-vacacional="${rt(ctx).vacacional}"` : ''}`
+		// Con buscador, la portada solo se ve en el celular: en computadora no se descarga.
+		preloadMedia: conBuscador ? '(max-width: 767.98px)' : '',
+		bodyAttrs: `data-listing="1"${conBuscador ? ' data-buscador="1"' : ''} data-preset-operacion="${esc(operacion)}" data-preset-zona="${esc(zona)}" data-preset-tipo="${esc(tipo)}" data-base="${rt(ctx).propiedades}" data-ruta-venta="${rt(ctx).venta}" data-ruta-renta="${rt(ctx).renta}"${hayVacacional ? ` data-ruta-vacacional="${rt(ctx).vacacional}"` : ''}`
 	}, body);
 }
 
@@ -1035,6 +1090,7 @@ function factsList(p) {
 		['building', t.fTipo, tipoLabel(p)],
 		['tag', t.fOperacion, opNombre(p, t)],
 		['info-circle', t.fEstado, estadoLabel(p)],
+		['certificate', t.fCondicion, condicionTexto(condicionDe(p), lng(p))],
 		['layers', t.fNiveles, p.niveles],
 		['calendar', t.fAnio, p.anioConstruccion],
 		['wrench', t.fMantenimiento, p.mantenimiento ? formatPrice(p.mantenimiento, p.moneda, 'renta', lng(p)) : ''],
@@ -1050,15 +1106,21 @@ const facts = (rows) => `<dl class="prop-facts">${rows.filter(([, , v]) => v).ma
 // Ícono según lo que dice el texto (amenidades y reglas); si nada calza, el genérico que se pida.
 const ICONOS_TEXTO = [
 	// Primero los más específicos (una «vista al lago» no es una piscina; «ropa de cama» no es una cama aparte).
-	[/c[aá]mara|vigilancia|camera|cctv/, 'video-camera'], [/juego|billar|futbolito|ping ?pong|consola|game|pool table/, 'videogame_asset'],
+	// Infantil antes que juego: «Juegos infantiles» son para niños, no una consola.
+	[/c[aá]mara|vigilancia|camera|cctv/, 'video-camera'], [/ni[ñn]o|infantil|cuna|beb[eé]|kid|child|crib/, 'toys'],
+	[/juego|billar|futbolito|ping ?pong|consola|game|pool table/, 'videogame_asset'],
+	// Las de la lista común (admin/js/estados.js AMENIDADES_COMUNES) que no tenían el suyo.
+	[/[aá]rea social|social area/, 'people'], [/estudio|study/, 'laptop'], [/amueblad|furnished/, 'weekend'],
+	[/cuarto de servicio|service quarters/, 'room_service'], [/cisterna|cistern/, 'opacity'], [/terraza|terrace/, 'wb_sunny'],
+	[/bodega|storage/, 'storage'],
 	[/vista|mirador|volc[aá]n|monta[ñn]a|view|mountain/, 'terrain'], [/muelle|embarcadero|dock|pier/, 'anchor'],
 	[/lancha|bote|barco|velero|yate|boat/, 'directions_boat'], [/kayak|canoa|remo|paddle|sup\b/, 'rowing'],
-	[/hamaca|hammock|terraza|balc[oó]n|sala\b|lounge|deck/, 'weekend'], [/rancho|palapa|p[eé]rgola|sombra|gazebo/, 'umbrella'],
+	[/hamaca|hammock|balc[oó]n|sala\b|lounge|deck/, 'weekend'], [/rancho|palapa|p[eé]rgola|sombra|gazebo/, 'umbrella'],
 	[/ropa de cama|s[aá]bana|cama|habitaci|dormitor|bed|linen/, 'bed'], [/toalla|towel|ba[ñn]o|bath/, 'bath'],
 	[/planta el[eé]ctrica|generador|energ[ií]a|luz|power|generator|solar/, 'flash_on'],
 	[/\bbar\b|cantina|cocteler/, 'local_bar'],
 	[/spa|sauna|temazcal|masaje|massage/, 'spa'], [/golf/, 'golf_course'], [/bicicleta|bike|bicycle/, 'directions_bike'],
-	[/m[uú]sica|bocina|sonido|speaker|sound/, 'speaker'], [/ni[ñn]o|infantil|cuna|beb[eé]|kid|child|crib/, 'child_friendly'],
+	[/m[uú]sica|bocina|sonido|speaker|sound/, 'speaker'],
 	[/accesible|silla de ruedas|wheelchair|accessible/, 'accessible'], 
 	[/agua pura|purificada|filtrada|drinking water/, 'local_drink'], [/tienda|supermercado|store|shop/, 'local_convenience_store'],
 	[/cocinera|chef|servicio a la|room service|mesero|limpieza diaria|housekeep/, 'room_service'], [/lago|\br[ií]o\b|\bmar\b|lake|river|\bsea\b/, 'beach_access'],

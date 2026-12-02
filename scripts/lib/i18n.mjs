@@ -87,11 +87,13 @@ const ES = {
 	// Asesor
 	asesorInmobiliario: 'Asesor inmobiliario', correoBtn: 'Correo', msgAsesor: 'Hola {nombre}, me interesa la propiedad "{titulo}".',
 	// Listado
-	filtrar: 'Filtrar propiedades', busquedaInteligente: 'Búsqueda inteligente',
-	iaPh: 'Describe lo que buscas: casa de 3 habitaciones en zona 16 hasta US$ 300,000', buscarIA: 'Buscar',
-	buscarPh: 'Zona, residencial, tipo…', operacion: 'Operación', todas: 'Todas', todos: 'Todos', venta: 'Venta', renta: 'Renta', vacacional: 'Renta vacacional',
+	busquedaAvanzada: 'Búsqueda avanzada', lugar: 'Lugar', lugarPh: 'Zona o municipio', departamento: 'Departamento', todosDepartamentos: 'Todos los departamentos',
+	municipio: 'Municipio', municipioDe: 'Municipio · {dep}', sinResultadosGrupo: 'Sin resultados', precio: 'Precio', moneda: 'Moneda', minimo: 'Mínimo', maximo: 'Máximo',
+	masFiltros: 'Más filtros', residencial: 'Residencial o colonia', areaM2: 'Área m²', fCondicion: 'Condición', verTodasN: 'Ver todas ({n})',
+	quitar: 'Quitar', desde: 'Desde', hasta: 'Hasta', filtrosPuestos: 'Búsqueda avanzada ({n} filtros puestos)', vacacionalCorto: 'Vacacional',
+	operacion: 'Operación', todas: 'Todas', todos: 'Todos', venta: 'Venta', renta: 'Renta', vacacional: 'Renta vacacional',
 	tipo: 'Tipo', zona: 'Zona', ordenar: 'Ordenar', recientes: 'Más recientes', precioAsc: 'Precio: menor a mayor', precioDesc: 'Precio: mayor a menor',
-	precioMin: 'Precio mínimo', precioMax: 'Precio máximo', limpiar: 'Limpiar', propiedad: 'propiedad', propiedadesN: 'propiedades',
+	precioMax: 'Precio máximo', limpiar: 'Limpiar', propiedad: 'propiedad', propiedadesN: 'propiedades',
 	sinResultados: 'No encontramos propiedades con esos filtros.', listadoVacio: 'Por ahora no hay propiedades aquí.', verTodasPropiedades: 'Ve todas las propiedades', cuentanos: 'Cuéntanos qué buscas', teAyudamos: 'y te ayudamos.',
 	paginacion: 'Paginación', noEncuentras: '¿No encuentras lo que buscas? Te ayudamos',
 	// Ficha
@@ -158,9 +160,8 @@ const ES = {
 	jsErrorDatos: 'Escribe tu nombre y un teléfono válido.', jsErrorCorreo: 'Revisa tu correo (p. ej. nombre@correo.com).',
 	jsGracias: '¡Gracias! Recibimos tus datos y un asesor te contactará pronto.',
 	jsFallo: 'No pudimos enviar el formulario.', jsSinChat: 'Recibimos tu solicitud, pero no pudimos abrir su chat: te contactaremos.', jsSoy: 'Hola, soy ', jsVisita: ' Me gustaría visitarla el ', jsTel: ' Mi teléfono: ',
-	buscarFiltrar: 'Buscar y filtrar', cerrarFiltros: 'Cerrar filtros', jsVer: 'Ver',
-	jsUna: '1 propiedad', jsVarias: ' propiedades', jsEscribe: 'Escribe qué estás buscando.', jsBuscando: 'Buscando…',
-	jsSinConexion: 'No pudimos conectar. Usa los filtros de abajo.',
+	cerrarFiltros: 'Cerrar filtros', jsVer: 'Ver',
+	jsUna: '1 propiedad', jsVarias: ' propiedades',
 	jsCuota: 'Cuota aproximada: ', jsAlMes: ' al mes', jsEnganche: 'Enganche ', jsPrestamo: ' · Préstamo '
 };
 
@@ -239,11 +240,13 @@ const EN = {
 	fechaVisita: 'Date (optional)', tipoVisita: 'Visit type', presencial: 'In person', videollamada: 'Video tour',
 	enviar: 'Send', trampa: 'Leave blank', msgInteres: 'Hi, I\'m interested in "{titulo}". Could you send me more information?',
 	asesorInmobiliario: 'Real estate advisor', correoBtn: 'Email', msgAsesor: 'Hi {nombre}, I\'m interested in "{titulo}".',
-	filtrar: 'Filter properties', busquedaInteligente: 'Smart search',
-	iaPh: 'Describe what you want: 3-bedroom house in Zona 16 under $300,000', buscarIA: 'Search',
-	buscarPh: 'Area, community, type…', operacion: 'Listing type', todas: 'All', todos: 'All', venta: 'For sale', renta: 'For rent', vacacional: 'Vacation rental',
+	busquedaAvanzada: 'Advanced search', lugar: 'Location', lugarPh: 'Zone or town', departamento: 'Department', todosDepartamentos: 'All departments',
+	municipio: 'Town', municipioDe: 'Town · {dep}', sinResultadosGrupo: 'No results', precio: 'Price', moneda: 'Currency', minimo: 'Min', maximo: 'Max',
+	masFiltros: 'More filters', residencial: 'Community or neighborhood', areaM2: 'Area m²', fCondicion: 'Condition', verTodasN: 'See all ({n})',
+	quitar: 'Remove', desde: 'From', hasta: 'Up to', filtrosPuestos: 'Advanced search ({n} filters on)', vacacionalCorto: 'Vacation',
+	operacion: 'Listing type', todas: 'All', todos: 'All', venta: 'For sale', renta: 'For rent', vacacional: 'Vacation rental',
 	tipo: 'Property type', zona: 'Area', ordenar: 'Sort by', recientes: 'Newest', precioAsc: 'Price: low to high', precioDesc: 'Price: high to low',
-	precioMin: 'Min price', precioMax: 'Max price', limpiar: 'Clear', propiedad: 'property', propiedadesN: 'properties',
+	precioMax: 'Max price', limpiar: 'Clear', propiedad: 'property', propiedadesN: 'properties',
 	sinResultados: 'No properties match those filters.', listadoVacio: 'There are no properties here yet.', verTodasPropiedades: 'See all properties', cuentanos: 'Tell us what you are looking for', teAyudamos: 'and we will help.',
 	paginacion: 'Pagination', noEncuentras: "Can't find what you need? We'll search for you",
 	calcTitulo: 'Estimate your monthly payment', enganche: 'Down %', tasa: 'Interest %', anios: 'Years',
@@ -304,9 +307,8 @@ const EN = {
 	jsErrorDatos: 'Please enter your name and a valid phone number.', jsErrorCorreo: 'Please check your email (e.g. name@email.com).',
 	jsGracias: 'Thank you! We received your request and an advisor will contact you shortly.',
 	jsFallo: 'We couldn\'t send the form.', jsSinChat: 'We received your request, but we couldn\'t open its chat: we will contact you.', jsSoy: 'Hi, my name is ', jsVisita: ' I would like to visit on ', jsTel: ' My phone: ',
-	buscarFiltrar: 'Search and filter', cerrarFiltros: 'Close filters', jsVer: 'Show',
-	jsUna: '1 property', jsVarias: ' properties', jsEscribe: 'Tell us what you are looking for.', jsBuscando: 'Searching…',
-	jsSinConexion: 'We couldn\'t connect. Please use the filters below.',
+	cerrarFiltros: 'Close filters', jsVer: 'Show',
+	jsUna: '1 property', jsVarias: ' properties',
 	jsCuota: 'Estimated payment: ', jsAlMes: ' per month', jsEnganche: 'Down payment ', jsPrestamo: ' · Loan '
 };
 
@@ -321,7 +323,7 @@ export const GRUPOS_TEXTOS = [
 	['Tarjetas y botones', ['buscarPropiedades', 'buscar', 'escribir', 'enVenta', 'enRenta', 'enVacacional', 'verDetalles', 'precioRebajado', 'antes', 'precioConsultar', 'mes', 'habitacion', 'habitaciones', 'bano', 'banos', 'asesorInmobiliario', 'correoBtn', 'anterior', 'siguiente']],
 	['Formularios', ['nombre', 'telefono', 'telefonoPh', 'correo', 'mensaje', 'fechaVisita', 'tipoVisita', 'presencial', 'videollamada', 'enviar', 'jsErrorDatos', 'jsErrorCorreo', 'jsGracias', 'jsFallo', 'jsSinChat']],
 	['Mensajes de WhatsApp', ['msgInteres', 'msgAsesor', 'msgWaFicha', 'msgWaCerrada', 'msgWaVip', 'jsSoy', 'jsVisita', 'jsTel']],
-	['Listados y búsqueda', ['filtrar', 'busquedaInteligente', 'iaPh', 'buscarIA', 'buscarPh', 'operacion', 'todas', 'todos', 'venta', 'renta', 'vacacional', 'tipo', 'zona', 'ordenar', 'recientes', 'precioAsc', 'precioDesc', 'precioMin', 'precioMax', 'limpiar', 'propiedad', 'propiedadesN', 'sinResultados', 'listadoVacio', 'verTodasPropiedades', 'cuentanos', 'teAyudamos', 'noEncuentras', 'buscarFiltrar', 'cerrarFiltros', 'jsVer', 'jsUna', 'jsVarias', 'jsEscribe', 'jsBuscando', 'jsSinConexion']],
+	['Listados y búsqueda', ['busquedaAvanzada', 'lugar', 'lugarPh', 'departamento', 'todosDepartamentos', 'municipio', 'municipioDe', 'sinResultadosGrupo', 'precio', 'moneda', 'minimo', 'maximo', 'masFiltros', 'residencial', 'areaM2', 'fCondicion', 'verTodasN', 'quitar', 'desde', 'hasta', 'filtrosPuestos', 'vacacionalCorto', 'operacion', 'todas', 'todos', 'venta', 'renta', 'vacacional', 'tipo', 'zona', 'ordenar', 'recientes', 'precioAsc', 'precioDesc', 'precioMax', 'limpiar', 'propiedad', 'propiedadesN', 'sinResultados', 'listadoVacio', 'verTodasPropiedades', 'cuentanos', 'teAyudamos', 'noEncuentras', 'cerrarFiltros', 'jsVer', 'jsUna', 'jsVarias']],
 	['Ficha de propiedad', ['verFotosN', 'caracteristicas', 'anteriorFoto', 'siguienteFoto', 'descripcion', 'amenidades', 'video', 'ubicacion', 'agendaVisita', 'agendarVisita', 'llamar', 'quieroInfo', 'similares', 'fTipo', 'fOperacion', 'fEstado', 'fHabitaciones', 'fBanos', 'fParqueos', 'fConstruccion', 'fTerreno', 'fNiveles', 'fAnio', 'fMantenimiento', 'fUbicacion', 'fPrecioM2', 'fCodigo', 'compartir', 'compartirWa', 'compartirFb', 'copiarEnlace']],
 	['Propiedad vendida o no disponible', ['avisoVendida', 'avisoRentada', 'avisoCerradaTexto', 'verSimilares', 'buscasParecida', 'noDisponibleTitulo', 'noDisponibleTexto']],
 	['Calculadora de cuota', ['calcTitulo', 'enganche', 'tasa', 'anios', 'calcNota', 'jsCuota', 'jsAlMes', 'jsEnganche', 'jsPrestamo']],

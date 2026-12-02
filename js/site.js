@@ -9,14 +9,14 @@
 		faltaNombre: 'Please enter your name.', faltaTelefono: 'Please enter a valid phone number.', errorFecha: 'Pick a date from today on.', faltaCorreo: 'Please enter your email: we will let you know there when they reply.', revisa: 'Please check the fields marked in red.',
 		gracias: 'Thank you! We received your request and an advisor will contact you shortly.',
 		fallo: 'We couldn\'t send the form.', escribenos: 'Message us on WhatsApp', soy: 'Hi, my name is ', visita: ' I would like to visit on ', tel: ' My phone: ',
-		ver: 'Show', enviando: 'Sending…', una: '1 property', varias: ' properties', escribe: 'Tell us what you are looking for.', buscando: 'Searching…', sinConexion: 'We couldn\'t connect. Please use the filters below.',
+		ver: 'Show', enviando: 'Sending…', una: '1 property', varias: ' properties',
 		cuota: 'Estimated payment: ', alMes: ' per month', enganche: 'Down payment ', prestamo: ' · Loan '
 	} : {
 		errorCorreo: 'Revisa tu correo (p. ej. nombre@correo.com).', quisiste: '¿Quisiste decir {correo}?', usar: 'Usar ese', estaBien: 'Si el tuyo está bien, toca enviar otra vez.',
 		faltaNombre: 'Escribe tu nombre.', faltaTelefono: 'Escribe un teléfono válido (8 dígitos en Guatemala).', errorFecha: 'Elige una fecha de hoy en adelante.', faltaCorreo: 'Escribe tu correo: ahí te avisamos cuando te respondan.', revisa: 'Revisa los campos marcados en rojo.',
 		gracias: '¡Gracias! Recibimos tus datos y un asesor te contactará pronto.',
 		fallo: 'No pudimos enviar el formulario.', escribenos: 'Escríbenos por WhatsApp', soy: 'Hola, soy ', visita: ' Me gustaría visitarla el ', tel: ' Mi teléfono: ',
-		ver: 'Ver', enviando: 'Enviando…', una: '1 propiedad', varias: ' propiedades', escribe: 'Escribe qué estás buscando.', buscando: 'Buscando…', sinConexion: 'No pudimos conectar. Usa los filtros de abajo.',
+		ver: 'Ver', enviando: 'Enviando…', una: '1 propiedad', varias: ' propiedades',
 		cuota: 'Cuota aproximada: ', alMes: ' al mes', enganche: 'Enganche ', prestamo: ' · Préstamo '
 	};
 
@@ -425,268 +425,328 @@
 		});
 	});
 
-	// ------------------------------------------------------------ Filtros del listado
+	// ------------------------------------------------------------ Buscador del listado
+	// Búsqueda sencilla y avanzada con un solo estado (admin/js/buscador.js, window.EQBuscador), que va en la dirección:
+	// la búsqueda se comparte y sobrevive a volver atrás. El HTML lo arma scripts/lib/templates.mjs buscadorListado.
 
 	var grid = document.getElementById('listing-grid');
-	if (grid) {
+	var form = document.getElementById('listing-filters');
+	if (grid && form && window.EQBuscador) (function () {
+		var B = window.EQBuscador;
+		var F = window.EQFormato;
+		var D = JSON.parse(document.getElementById('buscador-datos').textContent);
+		var TB = D.t;
 		var PER_PAGE = 12;
-		var form = document.getElementById('listing-filters');
-		var cols = Array.prototype.slice.call(grid.querySelectorAll('.listing-col'));
+		var f = form.elements;
+		var sform = document.getElementById('busqueda-simple'), sf = sform.elements;
+		var lugarIn = document.getElementById('bs-lugar'), sug = document.getElementById('bs-sugerencias');
+		var abrirBtn = document.getElementById('filtros-abrir');
+		var orden = document.getElementById('f-orden');
 		var countEl = document.getElementById('listing-count');
 		var emptyEl = document.getElementById('listing-empty');
 		var pager = document.getElementById('listing-pagination');
-		var verBtn = document.getElementById('listing-ver');
-		var abrirBtn = document.getElementById('filtros-abrir');
-		var preset = document.body.getAttribute('data-preset-operacion') || '';
-		var rutas = { '': document.body.getAttribute('data-base') || '/propiedades/', venta: document.body.getAttribute('data-ruta-venta') || '/propiedades/venta/', renta: document.body.getAttribute('data-ruta-renta') || '/propiedades/renta/', vacacional: document.body.getAttribute('data-ruta-vacacional') || '' };
-		var presetZona = document.body.getAttribute('data-preset-zona') || '';
-		var presetTipo = document.body.getAttribute('data-preset-tipo') || '';
-		var page = 1;
-		var lastSearch = '';
+		var chipsEl = document.getElementById('chips-activos');
+		var dato = function (a) { return document.body.getAttribute(a) || ''; };
+		var rutas = { '': dato('data-base') || '/propiedades/', venta: dato('data-ruta-venta'), renta: dato('data-ruta-renta'), vacacional: dato('data-ruta-vacacional') };
+		var esc = function (x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+		var ic = function (n) { return '<span class="icon-' + n + ' eq-ic" aria-hidden="true"></span>'; };
+		var cuantas = function (n) { return n === 1 ? T.una : n + T.varias; };
 
-		var params = new URLSearchParams(location.search);
-		['q', 'tipo', 'zona', 'habitaciones', 'min', 'max', 'orden'].forEach(function (k) {
-			if (params.get(k) && form.elements[k]) form.elements[k].value = params.get(k);
+		// Cada casa, de los data-* de su tarjeta.
+		var cols = Array.prototype.slice.call(grid.querySelectorAll('.listing-col'));
+		var casas = cols.map(function (col) {
+			var d = col.firstElementChild.dataset;
+			return { col: col, operacion: d.operacion || '', tipo: d.tipo || '', departamento: d.departamento || '', ciudad: d.ciudad || '', zona: d.zona || '',
+				precio: +d.precio || 0, habitaciones: +d.habitaciones || 0, banos: +d.banos || 0, parqueos: +d.parqueos || 0, m2c: +d.m2c || 0, m2t: +d.m2t || 0,
+				amenidades: (d.amenidades || '').split(' ').filter(Boolean), condicion: d.condicion || '', texto: d.texto || '' };
 		});
-		page = Math.max(1, parseInt(params.get('pagina'), 10) || 1);
 
-		var normalize = function (s) {
-			return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+		// Lo que la página ya trae (su operación, zona o tipo). La de una zona abre con el lugar de sus casas.
+		var fijos = { operacion: dato('data-preset-operacion'), zona: dato('data-preset-zona'), tipo: dato('data-preset-tipo') };
+		if (fijos.zona) {
+			var unico = function (k) { var v = casas.map(function (c) { return c[k]; }).filter(function (x, i, l) { return l.indexOf(x) === i; }); return v.length === 1 ? v[0] : ''; };
+			var dep = unico('departamento'), mun = dep && unico('ciudad');
+			fijos.lugar = { dep: dep, mun: mun, zona: !mun || B.zonasDe(D.lugares, dep, mun).indexOf(fijos.zona) > -1 ? fijos.zona : '' };
+		}
+		var s = B.estadoDeUrl(location.search, fijos);
+		var page = Math.max(1, parseInt(new URLSearchParams(location.search).get('pagina'), 10) || 1);
+		var ultimaBusqueda = '';
+
+		// ---------------------------------------------------------- Lugares con cuántas casas (con los demás filtros puestos)
+		var opciones = function (lista, conteo, vacio) {
+			var orden = function (a, b) { return a.localeCompare(b, 'es', { numeric: true }); };
+			var con = lista.filter(function (x) { return conteo[x]; }).sort(function (a, b) { return conteo[b] - conteo[a] || orden(a, b); });
+			var sin = lista.filter(function (x) { return !conteo[x]; }).sort(orden);
+			var op = function (x) { return '<option value="' + esc(x) + '">' + esc(x) + (conteo[x] ? ' (' + conteo[x] + ')' : '') + '</option>'; };
+			return '<option value="">' + esc(vacio) + '</option>' + con.map(op).join('') + (sin.length ? '<optgroup label="' + esc(TB.sinResultadosGrupo) + '">' + sin.map(op).join('') + '</optgroup>' : '');
+		};
+		var pintarLugares = function () {
+			f.dep.innerHTML = opciones(Object.keys(D.lugares), B.contar(B.conCambio(casas, s, { dep: '', mun: '', zona: '' }), function (c) { return c.departamento; }), TB.todosDepartamentos);
+			f.dep.value = s.dep;
+			var par = document.getElementById('mun-zona');
+			par.hidden = !s.dep;
+			if (s.dep) {
+				f.mun.innerHTML = opciones(Object.keys(D.lugares[s.dep] || {}), B.contar(B.conCambio(casas, s, { mun: '', zona: '' }), function (c) { return c.departamento === s.dep && c.ciudad; }), TB.municipio);
+				f.mun.value = s.mun;
+			}
+			var zonas = s.mun ? B.zonasDe(D.lugares, s.dep, s.mun) : [];
+			f.zona.hidden = !zonas.length;
+			par.classList.toggle('uno', !zonas.length);
+			if (zonas.length) {
+				f.zona.innerHTML = opciones(zonas, B.contar(B.conCambio(casas, s, { zona: '' }), function (c) { return c.departamento === s.dep && c.ciudad === s.mun && c.zona; }), TB.zona);
+				f.zona.value = s.zona;
+			}
 		};
 
-		var apply = function (pushState) {
-			var f = form.elements;
-			var q = normalize(f.q.value.trim());
-			var min = parseFloat(f.min.value) || 0;
-			var max = parseFloat(f.max.value) || Infinity;
-			var hab = parseInt(f.habitaciones.value, 10) || 0;
+		// ---------------------------------------------------------- Del estado a los formularios
+		var marcar = function (name, v) {
+			form.querySelectorAll('input[name=' + name + ']').forEach(function (i) { i.checked = Array.isArray(v) ? v.indexOf(i.value) > -1 : i.value === v; });
+		};
+		var cifra = function (v) { return v ? F.miles(B.numero(v)) : ''; };
+		var verTodas = function () { var r = form.querySelector('.chips-resto'), b = document.getElementById('ver-todas'); if (r) { r.hidden = false; b.hidden = true; } };
+		var aForm = function () {
+			f.q.value = s.q;
+			pintarLugares();
+			['operacion', 'tipo', 'area', 'habitaciones', 'banos', 'parqueos', 'condicion', 'amenidades'].forEach(function (k) { marcar(k, s[k]); });
+			f['moneda-min'].value = f['moneda-max'].value = s.moneda;
+			['min', 'max', 'amin', 'amax'].forEach(function (k) { if (f[k] !== document.activeElement) f[k].value = cifra(s[k]); });
+			orden.value = s.orden;
+			// Una amenidad marcada que estaba plegada se deja ver.
+			var resto = form.querySelector('.chips-resto');
+			if (resto && resto.querySelector('input:checked')) verTodas();
+		};
+		// La búsqueda sencilla muestra el mismo estado (lo que se está escribiendo no se toca).
+		var aSimple = function () {
+			sf.operacion.value = s.operacion; sf.tipo.value = s.tipo; sf.moneda.value = s.moneda;
+			if (sf.max !== document.activeElement) sf.max.value = cifra(s.max);
+			if (lugarIn !== document.activeElement) lugarIn.value = B.lugarNombre(s);
+		};
 
-			var visible = cols.filter(function (col) {
-				var d = col.firstElementChild.dataset;
-				var precio = parseFloat(d.precio) || 0;
-				return (!q || q.split(/\s+/).every(function (w) { return normalize(d.texto).indexOf(w) > -1; }))
-					&& (!f.tipo.value || d.tipo === f.tipo.value)
-					&& (!f.zona.value || d.zona === f.zona.value)
-					&& (!hab || (parseInt(d.habitaciones, 10) || 0) >= hab)
-					&& (precio >= min || !precio) && (precio <= max);
-			});
+		// ---------------------------------------------------------- Filtros puestos, como chips que se quitan con un toque
+		var precioTexto = function (v) { return F.montoPrecio(B.numero(v), s.moneda); };
+		var areaTexto = function () {
+			var m = function (v) { return F.miles(B.numero(v)); };
+			return (s.area === 'terreno' ? TB.fTerreno : TB.fConstruccion) + ' ' + (s.amin && s.amax ? m(s.amin) + '–' + m(s.amax)
+				: s.amin ? TB.desde.toLowerCase() + ' ' + m(s.amin) : TB.hasta.toLowerCase() + ' ' + m(s.amax)) + ' m²';
+		};
+		var etiqueta = function (a) {
+			switch (a.k) {
+				case 'lugar': return [ic('map-marker') + esc(B.lugarCorto(s)), ''];
+				case 'operacion': return [esc(D.operaciones[s.operacion] || s.operacion), ''];
+				case 'tipo': return [esc(D.tipos[s.tipo] || s.tipo), ''];
+				case 'habitaciones': return [ic('bed') + s.habitaciones + '+', TB.fHabitaciones];
+				case 'banos': return [ic('bath') + s.banos + '+', TB.fBanos];
+				case 'parqueos': return [ic('car') + s.parqueos + '+', TB.fParqueos];
+				case 'precio': return [esc(s.min && s.max ? precioTexto(s.min) + ' – ' + precioTexto(s.max) : s.min ? TB.desde + ' ' + precioTexto(s.min) : TB.hasta + ' ' + precioTexto(s.max)), ''];
+				case 'q': return ['«' + esc(s.q) + '»', ''];
+				case 'area': return [esc(areaTexto()), ''];
+				case 'condicion': return [esc(D.condiciones[s.condicion] || s.condicion), ''];
+				default: var am = D.amenidades[a.valor] || [a.valor, 'check']; return [ic(am[1]) + esc(am[0]), ''];
+			}
+		};
+		var activos = [];
 
-			var orden = f.orden.value;
-			visible.sort(function (a, b) {
-				var da = a.firstElementChild.dataset, db = b.firstElementChild.dataset;
-				if (orden === 'precio-asc') return (parseFloat(da.precio) || Infinity) - (parseFloat(db.precio) || Infinity);
-				if (orden === 'precio-desc') return (parseFloat(db.precio) || 0) - (parseFloat(da.precio) || 0);
-				return cols.indexOf(a) - cols.indexOf(b);
-			});
-
-			var pages = Math.max(1, Math.ceil(visible.length / PER_PAGE));
+		// ---------------------------------------------------------- Pintar
+		var pintar = function () {
+			aSimple();
+			var visibles = casas.filter(function (c) { return B.pasa(c, s); });
+			if (s.orden !== 'recientes') visibles.sort(function (a, b) { return s.orden === 'precio-asc' ? (a.precio || Infinity) - (b.precio || Infinity) : (b.precio || 0) - (a.precio || 0); });
+			var pages = Math.max(1, Math.ceil(visibles.length / PER_PAGE));
 			page = Math.min(page, pages);
 			cols.forEach(function (c) { c.hidden = true; });
-			visible.forEach(function (c, i) {
-				grid.appendChild(c);
-				c.hidden = i < (page - 1) * PER_PAGE || i >= page * PER_PAGE;
-			});
-
-			countEl.textContent = visible.length === 1 ? T.una : visible.length + T.varias;
-			verBtn.textContent = T.ver + ' ' + countEl.textContent;
-			emptyEl.hidden = visible.length > 0;
+			visibles.forEach(function (c, i) { grid.appendChild(c.col); c.col.hidden = i < (page - 1) * PER_PAGE || i >= page * PER_PAGE; });
+			countEl.textContent = cuantas(visibles.length);
+			document.getElementById('listing-ver').textContent = T.ver + ' ' + cuantas(visibles.length);
+			emptyEl.hidden = visibles.length > 0;
 			pager.innerHTML = '';
-			if (pages > 1) {
-				for (var i = 1; i <= pages; i++) {
-					var a = document.createElement('a');
-					a.href = '#';
-					a.textContent = i;
-					a.dataset.page = i;
-					if (i === page) { a.className = 'active'; a.setAttribute('aria-current', 'page'); }
-					pager.appendChild(a);
-				}
+			for (var i = 1; pages > 1 && i <= pages; i++) {
+				var a = document.createElement('a');
+				a.href = '#';
+				a.textContent = i;
+				a.dataset.page = i;
+				if (i === page) { a.className = 'active'; a.setAttribute('aria-current', 'page'); }
+				pager.appendChild(a);
 			}
-
-			if (pushState) {
-				var qs = new URLSearchParams();
-				['q', 'tipo', 'zona', 'habitaciones', 'min', 'max', 'orden'].forEach(function (k) {
-					if (f[k].value && !(k === 'orden' && f[k].value === 'recientes') && !(k === 'tipo' && f[k].value === presetTipo)) qs.set(k, f[k].value);
-				});
-				if (page > 1) qs.set('pagina', page);
-				history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs : ''));
-				var signature = qs.toString();
-				if (signature && signature !== lastSearch) {
-					lastSearch = signature;
-					track('Search', { search_string: f.q.value || f.zona.value || f.tipo.value });
-				}
+			activos = B.activos(s);
+			chipsEl.innerHTML = activos.map(function (a, i) {
+				var e = etiqueta(a);
+				return '<button type="button" data-i="' + i + '" aria-label="' + esc(TB.quitar + ' ' + (e[1] ? e[1] + ' ' : '') + e[0].replace(/<[^>]+>/g, '')) + '">' + e[0] + ic('close') + '</button>';
+			}).join('') + (activos.length > 1 ? '<button type="button" class="btn btn-link" data-limpiar>' + esc(TB.limpiar) + '</button>' : '');
+			// El botón dice cuántos filtros hay puestos; «Más filtros», cuántos de los suyos.
+			var badge = document.getElementById('filtros-num');
+			badge.textContent = activos.length;
+			badge.hidden = !activos.length;
+			abrirBtn.setAttribute('aria-label', activos.length ? TB.filtrosPuestos.replace('{n}', activos.length) : TB.busquedaAvanzada);
+			var mas = activos.filter(function (a) { return a.mas; }).length;
+			document.getElementById('mas-n').textContent = mas ? '(' + mas + ')' : '';
+		};
+		var escribirUrl = function () {
+			var qs = B.urlDeEstado(s, fijos, page);
+			history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+			var firma = B.urlDeEstado(s, fijos);
+			if (firma && firma !== ultimaBusqueda) {
+				ultimaBusqueda = firma;
+				track('Search', { search_string: s.q || B.lugarCorto(s) || D.tipos[s.tipo] || s.operacion });
 			}
 		};
+		// Un cambio: si pide casas que esta página no tiene (otra operación, otra zona u otro tipo que el de la página),
+		// se va a la de su operación con la búsqueda en la dirección; si no, se filtra aquí.
+		var cambio = function () {
+			if (B.pideOtraPagina(s, fijos)) {
+				var destino = s.operacion && rutas[s.operacion] ? s.operacion : '';
+				var qs = B.urlDeEstado(s, destino ? { operacion: destino } : {});
+				location.href = rutas[destino] + (qs ? '?' + qs : '');
+				return;
+			}
+			page = 1;
+			aForm();
+			pintar();
+			escribirUrl();
+		};
 
-		// Va al listado de una operación conservando los filtros de la dirección; «cambios» pone o quita los suyos.
-		function ir(op, cambios) {
-			var params = new URLSearchParams(location.search);
-			Object.keys(cambios).forEach(function (k) { cambios[k] ? params.set(k, cambios[k]) : params.delete(k); });
-			var qs = params.toString();
-			location.href = (rutas[op] || rutas['']) + (qs ? '?' + qs : '');
-		}
-
-		// La operación cambia de página para que cada listado tenga su propia URL indexable.
-		form.addEventListener('change', function (e) {
-			if (e.target.name !== 'operacion') return;
-			var op = form.elements.operacion.value;
-			if (op === preset) return;
-			// En la página de una zona o de un tipo, ese filtro se conserva en el nuevo listado.
-			var fijos = {};
-			if (presetZona) fijos.zona = presetZona;
-			if (presetTipo) fijos.tipo = presetTipo;
-			ir(op, fijos);
-		});
-
-		// En la página de una zona o de un tipo («Casas en venta»), elegir otra zona u otro tipo lleva al
-		// listado de la operación con ese filtro.
-		if (presetZona) form.elements.zona.addEventListener('change', function () { ir(preset, { zona: form.elements.zona.value }); });
-		if (presetTipo) {
-			form.addEventListener('change', function (e) {
-				if (e.target.name === 'tipo') ir(preset, { tipo: form.elements.tipo.value });
-			});
-		}
-
-		var timer;
+		// ---------------------------------------------------------- Búsqueda avanzada
+		var leer = function (e) {
+			var n = e && e.target && e.target.name;
+			s.q = f.q.value;
+			if (n === 'dep') { s.dep = f.dep.value; s.mun = ''; s.zona = ''; }
+			if (n === 'mun') { s.mun = f.mun.value; s.zona = ''; }
+			if (n === 'zona') s.zona = f.zona.value;
+			var uno = function (k) { var x = form.querySelector('input[name=' + k + ']:checked'); return x ? x.value : ''; };
+			['operacion', 'tipo', 'condicion', 'habitaciones', 'banos', 'parqueos'].forEach(function (k) { s[k] = uno(k); });
+			s.area = n === 'tipo' ? B.areaDeTipo(s.tipo) : uno('area') || 'construccion';
+			// Otra moneda (en cualquiera de los dos campos): las dos cambian y lo escrito se pasa al cambio.
+			if (n === 'moneda-min' || n === 'moneda-max') {
+				s.min = B.cambiarMoneda(f.min.value, e.target.value);
+				s.max = B.cambiarMoneda(f.max.value, e.target.value);
+				s.moneda = e.target.value;
+				f.min.value = cifra(s.min); f.max.value = cifra(s.max);
+			} else ['min', 'max'].forEach(function (k) { s[k] = B.numero(f[k].value) ? String(B.numero(f[k].value)) : ''; });
+			['amin', 'amax'].forEach(function (k) { s[k] = B.numero(f[k].value) ? String(B.numero(f[k].value)) : ''; });
+			s.amenidades = Array.prototype.map.call(form.querySelectorAll('input[name=amenidades]:checked'), function (i) { return i.value; });
+			cambio();
+		};
+		// Miles con coma mientras se escribe, sin mover el cursor de su cifra.
+		var alEscribir = function (el) {
+			var pos = el.selectionStart, cifras = el.value.slice(0, pos).replace(/\D/g, '').length;
+			var d = el.value.replace(/\D/g, '').slice(0, 12);
+			el.value = d ? F.miles(+d) : '';
+			var i = 0, k = 0;
+			while (i < el.value.length && k < cifras) { if (/\d/.test(el.value[i])) k++; i++; }
+			el.setSelectionRange(i, i);
+		};
+		var espera;
+		form.addEventListener('change', function (e) { if (e.target.name !== 'q' && e.target !== orden) leer(e); });
 		form.addEventListener('input', function (e) {
-			if (e.target.name === 'operacion' || (presetZona && e.target.name === 'zona') || (presetTipo && e.target.name === 'tipo')) return;
-			clearTimeout(timer);
-			timer = setTimeout(function () { page = 1; apply(true); }, 250);
+			if (/^(min|max|amin|amax)$/.test(e.target.name)) alEscribir(e.target);
+			if (/^(min|max|amin|amax|q)$/.test(e.target.name)) { clearTimeout(espera); espera = setTimeout(function () { leer(e); }, 250); }
 		});
-		form.elements.orden.addEventListener('change', function () { page = 1; apply(true); });
-		form.addEventListener('submit', function (e) { e.preventDefault(); page = 1; apply(true); filtros(false); });
+		orden.addEventListener('change', function () { s.orden = orden.value; page = 1; pintar(); escribirUrl(); });
+		// «Limpiar»: todo menos lo que la página ya trae (su operación, zona o tipo).
+		var limpiar = function () { s = B.estadoDeUrl('', fijos); s.orden = orden.value; cambio(); };
+		form.addEventListener('reset', function (e) { e.preventDefault(); limpiar(); });
+		form.addEventListener('submit', function (e) { e.preventDefault(); hoja(false); });
+		var vt = document.getElementById('ver-todas');
+		if (vt) vt.addEventListener('click', verTodas);
 
-		// En celular los filtros son un panel inferior que abre la lupa.
-		var filtros = function (abrir) {
+		// Hoja abajo en el celular, panel a la derecha en computadora. Escape y tocar fuera la cierran; el foco vuelve al botón.
+		var hoja = function (abrir) {
+			if (form.classList.contains('abierto') === abrir) return;
 			form.classList.toggle('abierto', abrir);
 			abrirBtn.setAttribute('aria-expanded', abrir);
+			if (abrir) setTimeout(function () { document.getElementById('filtros-cerrar').focus(); }, 50);
+			else if (form.contains(document.activeElement) || document.activeElement === document.body) abrirBtn.focus();
 		};
-		abrirBtn.addEventListener('click', function () { filtros(true); form.elements.q.focus(); });
-		document.getElementById('filtros-cerrar').addEventListener('click', function () { filtros(false); });
-		document.addEventListener('keydown', function (e) { if (e.key === 'Escape') filtros(false); });
-		document.addEventListener('click', function (e) {
-			if (!form.contains(e.target) && !abrirBtn.contains(e.target)) filtros(false);
+		abrirBtn.addEventListener('click', function () { hoja(true); });
+		document.getElementById('filtros-cerrar').addEventListener('click', function () { hoja(false); });
+		document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && form.classList.contains('abierto')) hoja(false); });
+		document.addEventListener('mousedown', function (e) { if (form.classList.contains('abierto') && !form.contains(e.target) && !abrirBtn.contains(e.target)) hoja(false); });
+
+		// ---------------------------------------------------------- Búsqueda sencilla
+		sform.addEventListener('change', function (e) {
+			var n = e.target.name;
+			if (n === 'operacion') s.operacion = e.target.value;
+			else if (n === 'tipo') { s.tipo = e.target.value; s.area = B.areaDeTipo(s.tipo); }
+			else if (n === 'moneda') { s.min = B.cambiarMoneda(s.min, e.target.value); s.max = B.cambiarMoneda(sf.max.value, e.target.value); s.moneda = e.target.value; sf.max.value = cifra(s.max); }
+			else return;
+			cambio();
 		});
-		form.addEventListener('reset', function () {
-			setTimeout(function () {
-				form.elements.operacion.value = preset;
-				if (presetZona) form.elements.zona.value = presetZona;
-				page = 1;
-				apply(true);
-			});
+		sf.max.addEventListener('input', function () {
+			alEscribir(sf.max);
+			clearTimeout(espera);
+			espera = setTimeout(function () { s.max = B.numero(sf.max.value) ? String(B.numero(sf.max.value)) : ''; cambio(); }, 250);
+		});
+
+		// Lugar: combobox con su lista de sugerencias (flechas para moverse, Enter elige, Escape cierra).
+		var sugLista = [], activa = -1;
+		var cerrarSug = function () { sug.hidden = true; activa = -1; lugarIn.setAttribute('aria-expanded', 'false'); lugarIn.removeAttribute('aria-activedescendant'); };
+		var marcarActiva = function () {
+			sug.querySelectorAll('li').forEach(function (li, i) { li.setAttribute('aria-selected', String(i === activa)); });
+			if (activa > -1) lugarIn.setAttribute('aria-activedescendant', 'sug-' + activa); else lugarIn.removeAttribute('aria-activedescendant');
+		};
+		var donde = function (x) { return x.tipo === 'departamento' ? TB.departamento : x.tipo === 'municipio' ? TB.municipioDe.replace('{dep}', x.dep) : x.mun + ', ' + x.dep; };
+		var abrirSug = function () {
+			sugLista = B.sugerir(D.lugares, casas, s, lugarIn.value);
+			activa = -1;
+			sug.innerHTML = sugLista.map(function (x, i) {
+				return '<li role="option" id="sug-' + i + '" data-i="' + i + '" aria-selected="false"' + (x.n ? '' : ' class="bs-sug-cero"') + '>' + ic(x.tipo === 'zona' ? 'map-marker' : x.tipo === 'municipio' ? 'home' : 'globe')
+					+ '<span class="bs-sug-nombre">' + esc(x.nombre) + '</span><span class="bs-sug-donde">' + esc(donde(x)) + '</span><span class="bs-sug-n">' + x.n + '</span></li>';
+			}).join('');
+			sug.hidden = !sugLista.length;
+			lugarIn.setAttribute('aria-expanded', String(!!sugLista.length));
+		};
+		var elegir = function (x) { s.dep = x.dep; s.mun = x.mun; s.zona = x.zona; cerrarSug(); lugarIn.value = B.lugarNombre(s); cambio(); };
+		lugarIn.addEventListener('input', function () {
+			if (!lugarIn.value.trim() && (s.dep || s.mun || s.zona)) { s.dep = s.mun = s.zona = ''; cambio(); }
+			abrirSug();
+		});
+		lugarIn.addEventListener('keydown', function (e) {
+			if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && sugLista.length) {
+				e.preventDefault();
+				if (sug.hidden) { sug.hidden = false; lugarIn.setAttribute('aria-expanded', 'true'); }
+				activa = (activa + (e.key === 'ArrowDown' ? 1 : sugLista.length - 1 + (activa < 0 ? 1 : 0))) % sugLista.length;
+				marcarActiva();
+			} else if (e.key === 'Enter' && !sug.hidden && sugLista.length) {
+				e.preventDefault();
+				elegir(sugLista[Math.max(0, activa)]);
+			} else if (e.key === 'Escape' && !sug.hidden) {
+				e.stopPropagation();
+				cerrarSug();
+			}
+		});
+		sug.addEventListener('mousedown', function (e) { var li = e.target.closest('li'); if (li) { e.preventDefault(); elegir(sugLista[+li.dataset.i]); } });
+		lugarIn.addEventListener('blur', function () { setTimeout(function () { cerrarSug(); if (document.activeElement !== lugarIn) lugarIn.value = B.lugarNombre(s); }, 100); });
+		// Buscar: con un lugar escrito y sin elegir, el primero de la lista; después, a los resultados.
+		sform.addEventListener('submit', function (e) {
+			e.preventDefault();
+			if (lugarIn.value.trim() && lugarIn.value !== B.lugarNombre(s)) {
+				var primera = B.sugerir(D.lugares, casas, s, lugarIn.value)[0];
+				if (primera) elegir(primera);
+			}
+			cerrarSug();
+			countEl.scrollIntoView({ block: 'nearest' });
+		});
+
+		chipsEl.addEventListener('click', function (e) {
+			var b = e.target.closest('button');
+			if (!b) return;
+			if (b.hasAttribute('data-limpiar')) return limpiar();
+			var c = activos[+b.dataset.i].cambio;
+			Object.keys(c).forEach(function (k) { s[k] = c[k]; });
+			cambio();
 		});
 		pager.addEventListener('click', function (e) {
 			var a = e.target.closest('a[data-page]');
 			if (!a) return;
 			e.preventDefault();
 			page = parseInt(a.dataset.page, 10);
-			apply(true);
+			pintar();
+			escribirUrl();
 			grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
 		});
 
-		apply(false);
-
-		// Búsqueda por frase: se lee la frase del visitante y se convierte en filtros (sin IA).
-		var iaBtn = document.getElementById('ia-buscar');
-		if (iaBtn) {
-			var iaInput = document.getElementById('ia-texto');
-			var iaStatus = document.querySelector('.ia-search-status');
-			// Opciones de un desplegable o de un grupo de pastillas, con su texto visible.
-			var opciones = function (campo) {
-				return Array.prototype.map.call(campo.options || campo, function (o) {
-					return { value: o.value, texto: (o.labels ? o.labels[0] : o).textContent.trim() };
-				}).filter(function (o) { return o.value; });
-			};
-			var SINONIMOS = {
-				casa: ['casa', 'casas', 'house', 'houses', 'home', 'homes', 'chalet'],
-				apartamento: ['apartamento', 'apartamentos', 'apto', 'aptos', 'depto', 'departamento', 'apartment', 'apartments', 'condo', 'condos', 'penthouse', 'loft'],
-				terreno: ['terreno', 'terrenos', 'lote', 'lotes', 'lot', 'lots', 'land'],
-				oficina: ['oficina', 'oficinas', 'office', 'offices'],
-				local: ['local', 'locales', 'comercial', 'retail'],
-				bodega: ['bodega', 'bodegas', 'galera', 'warehouse'],
-				finca: ['finca', 'fincas', 'farm', 'rancho']
-			};
-			var monto = function (txt) {
-				var m = txt.match(/(\d+(?:[.,]\d+)*)\s*(millones|millon|mil|mm|k|m\b)?/);
-				if (!m) return 0;
-				var num = /^\d{1,3}([.,]\d{3})+$/.test(m[1]) ? m[1].replace(/[.,]/g, '') : m[1].replace(',', '.');
-				var v = parseFloat(num);
-				if (m[2] === 'k' || m[2] === 'mil') v *= 1000;
-				else if (m[2]) v *= 1000000;
-				return v;
-			};
-			var palabra = function (t, w) { return new RegExp('(^|[^a-z0-9])' + w + '([^a-z0-9]|$)').test(t); };
-			var leerFrase = function (texto) {
-				var t = normalize(texto);
-				var r = { operacion: '', tipo: '', zona: '', habitaciones: 0, max: 0, min: 0 };
-				if (/\b(rent|renta|rentar|alquiler|alquilar|arrendar|arrendamiento)\b/.test(t)) r.operacion = 'renta';
-				if (rutas.vacacional && /\b(vacacional|vacaciones|vacation|airbnb|por noche|per night|nightly|noches|nights)\b/.test(t)) r.operacion = 'vacacional';
-				else if (/\b(venta|vender|comprar|compra|buy|sale)\b/.test(t)) r.operacion = 'venta';
-				opciones(form.elements.tipo).some(function (o) {
-					var pals = (SINONIMOS[o.value] || []).concat([normalize(o.value), normalize(o.texto)]);
-					if (pals.some(function (w) { return w && palabra(t, w); })) { r.tipo = o.value; return true; }
-					return false;
-				});
-				var z = t.match(/\b(?:zona|zone|z\.?)\s*(\d{1,2})\b/);
-				opciones(form.elements.zona).some(function (o) {
-					var zn = normalize(o.value);
-					var hit = z ? new RegExp('\\b(zona|zone)\\s*' + z[1] + '\\b').test(zn) : (zn.length > 3 && !/^(zona|zone)\s*\d+$/.test(zn) && t.indexOf(zn) > -1);
-					if (hit) { r.zona = o.value; return true; }
-					return false;
-				});
-				var hab = t.match(/(\d+)\s*\+?\s*(?:habitacion|habitaciones|hab\b|cuartos?|recamaras?|dormitorios?|bedrooms?|beds?|bd\b|br\b)/);
-				if (hab) r.habitaciones = parseInt(hab[1], 10);
-				var tope = t.match(/(?:hasta|maximo|max|presupuesto(?:\s+de)?|no mas de|menos de|under|up to|below|less than|budget(?: of)?)\s*(?:de\s*)?(?:us\s*\$|usd|\$|q\.?)?\s*(\d[\d.,]*\s*(?:millones|millon|mil|mm|k|m\b)?)/);
-				var piso = t.match(/(?:desde|minimo|mas de|from|at least|over|more than)\s*(?:us\s*\$|usd|\$|q\.?)?\s*(\d[\d.,]*\s*(?:millones|millon|mil|mm|k|m\b)?)/);
-				var suelto = t.match(/(?:us\s*\$|usd|\$|\bq\.?)\s*(\d[\d.,]*\s*(?:millones|millon|mil|mm|k|m\b)?)|(\d[\d.,]*\s*(?:millones|millon|mil|mm|k)\b)/);
-				r.max = tope ? monto(tope[1]) : 0;
-				r.min = piso ? monto(piso[1]) : 0;
-				if (!r.max && !r.min && suelto) r.max = monto(suelto[1] || suelto[2]);
-				if (r.max < 100) r.max = 0;
-				if (r.min < 100) r.min = 0;
-				// Los filtros de precio van en US$ (data-precio): un monto en quetzales se convierte con el tipo de cambio único.
-				r.moneda = /(^|[^a-z])(q\.?\s*\d|quetzal)/.test(t) ? 'GTQ' : 'USD';
-				return r;
-			};
-			var etiqueta = function (sel, v) {
-				var o = opciones(sel).filter(function (x) { return x.value === v; })[0];
-				return o ? o.texto : v;
-			};
-			var buscarIA = function () {
-				var texto = iaInput.value.trim();
-				if (texto.length < 3) { iaStatus.textContent = T.escribe; return; }
-				var r = leerFrase(texto);
-				track('Search', { search_string: texto });
-				var f = form.elements;
-				var hab = Math.min(4, r.habitaciones || 0);
-				var usd = function (v) { return v ? String(Math.round(EQFormato.enUSD(v, r.moneda))) : ''; };
-				var valores = { tipo: r.tipo, zona: r.zona, habitaciones: hab ? String(hab) : '', max: usd(r.max), min: usd(r.min), q: '' };
-				var nada = !r.operacion && !r.tipo && !r.zona && !hab && !r.max && !r.min;
-				if (nada) {
-					var VACIAS = /^(busco|buscamos|quiero|necesito|una?|unos?|unas?|el|la|los|las|de|del|en|con|para|por|que|y|o|me|mi|i|want|need|looking|for|a|an|the|in|with|and|or|of|to)$/;
-					valores.q = normalize(texto).split(/[^a-z0-9]+/).filter(function (w) { return w.length > 2 && !VACIAS.test(w); }).slice(0, 3).join(' ');
-				}
-				if (r.operacion && r.operacion !== preset) {
-					var qs = new URLSearchParams();
-					Object.keys(valores).forEach(function (k) { if (valores[k]) qs.set(k, valores[k]); });
-					location.href = rutas[r.operacion] + (qs.toString() ? '?' + qs : '');
-					return;
-				}
-				Object.keys(valores).forEach(function (k) { if (f[k] && !(presetZona && k === 'zona')) f[k].value = valores[k]; });
-				page = 1;
-				apply(true);
-				var partes = [];
-				if (r.tipo) partes.push(etiqueta(f.tipo, r.tipo));
-				if (r.zona) partes.push(etiqueta(f.zona, r.zona));
-				if (hab) partes.push(hab + (EN ? '+ bedrooms' : '+ habitaciones'));
-				var montoTexto = function (v) { return EQFormato.montoPrecio(Math.round(v), r.moneda) + (r.moneda === 'GTQ' ? ' (≈ ' + EQFormato.montoPrecio(Math.round(EQFormato.enUSD(v, 'GTQ')), 'USD') + ')' : ''); };
-				if (r.max) partes.push((EN ? 'up to ' : 'hasta ') + montoTexto(r.max));
-				if (r.min) partes.push((EN ? 'from ' : 'desde ') + montoTexto(r.min));
-				iaStatus.textContent = partes.length ? (EN ? 'Showing: ' : 'Mostrando: ') + partes.join(' · ') : (EN ? 'Searching by keywords. You can refine with the filters below.' : 'Buscando por palabras. Puedes afinar con los filtros de abajo.');
-			};
-			iaBtn.addEventListener('click', buscarIA);
-			iaInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); buscarIA(); } });
-		}
-	}
+		aForm();
+		pintar();
+	})();
 
 	// ------------------------------------------------------------ Calculadora de cuota
 

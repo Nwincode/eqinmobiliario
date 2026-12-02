@@ -63,6 +63,12 @@ export const AMENIDADES_COMUNES = [
 	['Gimnasio', 'Gym'], ['Área social', 'Social area'], ['Juegos infantiles', 'Playground'], ['Acepta mascotas', 'Pets allowed'],
 	['Aire acondicionado', 'Air conditioning'], ['Bodega', 'Storage room'], ['Cisterna', 'Water cistern'], ['Paneles solares', 'Solar panels']
 ];
+// Condición de una casa en venta (opcional, sin valor por defecto): la ficha, la casa nueva del socio, el importador, la
+// página de la casa y el buscador del sitio. [valor, español, inglés].
+export const CONDICIONES = [['nueva', 'Nueva', 'New'], ['usada', 'Usada', 'Resale'], ['preventa', 'Preventa', 'Pre-construction']];
+export const condicionTexto = (v, lang = 'es') => (CONDICIONES.find(([x]) => x === v) || [])[lang === 'en' ? 2 : 1] || '';
+// La de una casa: solo en venta (una que pasó a renta conserva el dato guardado, pero ya no cuenta).
+export const condicionDe = (p) => (p && p.operacion === 'venta' && condicionTexto(p.condicion) ? p.condicion : '');
 // Qué estados y qué tipos de inmueble aplican a cada operación: una venta no queda «Rentada», una renta no queda
 // «Vendida», y una casa por noche ni se vende ni recibe ofertas (sus fechas se reservan una por una) ni es un
 // terreno, una oficina, un local o una bodega.
@@ -169,6 +175,10 @@ const DICCIONARIO_EN = {
 };
 const llaveAmenidad = (a) => String(a ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 const AMENIDAD_EN = new Map(AMENIDADES_COMUNES.map(([es, en]) => [llaveAmenidad(es), en]));
+// La amenidad de la lista común que es esta (escrita en español o en inglés, con o sin tildes: «garita de seguridad»,
+// «24/7 gated security») o '' si no es una de la lista. El buscador del sitio filtra por estas (scripts/lib/templates.mjs).
+const COMUN_DE = new Map(AMENIDADES_COMUNES.flatMap(([es, en]) => [es, en, DICCIONARIO_EN[llaveAmenidad(es)]].filter(Boolean).map((x) => [llaveAmenidad(x), es])));
+export const amenidadComun = (a) => COMUN_DE.get(llaveAmenidad(a)) || '';
 export const amenidadEn = (a) => AMENIDAD_EN.get(llaveAmenidad(a)) || DICCIONARIO_EN[llaveAmenidad(a)] || String(a ?? '').trim();
 export const amenidadesEn = (lista) => (lista || []).map(amenidadEn).filter(Boolean);
 // La lista en inglés, una por cada amenidad en español y nunca una que ya no esté:
