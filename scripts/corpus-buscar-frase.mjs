@@ -7,11 +7,11 @@
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 
-if (!process.env.ANTHROPIC_API_KEY) {
-	console.log('Sin ANTHROPIC_API_KEY: el corpus con la IA de verdad se salta (npm test revisa las respuestas guardadas).');
+if (!(process.env.IA_PROVEEDOR === 'deepseek' ? process.env.DEEPSEEK_API_KEY : process.env.ANTHROPIC_API_KEY)) {
+	console.log('Sin la llave de la IA (ANTHROPIC_API_KEY, o DEEPSEEK_API_KEY con IA_PROVEEDOR=deepseek): el corpus con la IA de verdad se salta (npm test revisa las respuestas guardadas).');
 	process.exit(0);
 }
-const { client, MODEL_FRASE } = await import('../netlify/lib/ia-cliente.mjs');
+const { clientFrase: client, MODEL_FRASE } = await import('../netlify/lib/ia-cliente.mjs');
 const { listasDe, filtrosDeFrase } = await import('../netlify/lib/buscar-frase.mjs');
 
 const P95_MAX_MS = 6_000, ACIERTO_MIN = 0.9;

@@ -6,11 +6,11 @@
 // Sin ANTHROPIC_API_KEY se salta (npm test revisa el corpus sin red). Gasta tokens: unas 31 llamadas cortas.
 import { readFileSync } from 'node:fs';
 
-if (!process.env.ANTHROPIC_API_KEY) {
-	console.log('Sin ANTHROPIC_API_KEY: el corpus con la IA de verdad se salta (npm test revisa el corpus sin red).');
+if (!(process.env.IA_PROVEEDOR === 'deepseek' ? process.env.DEEPSEEK_API_KEY : process.env.ANTHROPIC_API_KEY)) {
+	console.log('Sin la llave de la IA (ANTHROPIC_API_KEY, o DEEPSEEK_API_KEY con IA_PROVEEDOR=deepseek): el corpus con la IA de verdad se salta (npm test revisa el corpus sin red).');
 	process.exit(0);
 }
-const { client, MODEL_FRASE } = await import('../netlify/lib/ia-cliente.mjs');
+const { clientFrase: client, MODEL_FRASE } = await import('../netlify/lib/ia-cliente.mjs');
 const { listaParaIA, idDePregunta } = await import('../netlify/lib/pregunta.mjs');
 const { faltaRespuesta } = await import('../admin/js/preguntas.js');
 
