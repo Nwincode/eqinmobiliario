@@ -189,7 +189,7 @@
       }
     },
     "ia": {
-      "busquedaPublica": false
+      "busquedaFrase": false
     },
     "calculadora": {
       "visible": true,

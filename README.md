@@ -58,10 +58,10 @@ Sección **Asistente IA** del panel (usa Claude, de Anthropic, a través de la f
 | Clientes que buscan | Al captar una propiedad, encuentra entre los clientes guardados a quién ofrecérsela, con un mensaje para cada uno. |
 | Asistente | Chat para el día a día: mensajes, objeciones, comparaciones, cálculos y organización. |
 
-En el sitio público, la **búsqueda inteligente** convierte una frase ("casa de 3 habitaciones en zona 16 hasta 300 mil") en filtros. Se activa en *Contenido del sitio → IA y herramientas*.
+En el sitio público, la **búsqueda con IA (frase)** de «Búsqueda avanzada» convierte una frase («Casa en zona 15 con 3 habitaciones hasta US$ 400,000») solo en filtros del buscador, elegidos de las casas publicadas; nunca escribe texto al visitante. Viene apagada: se enciende en *Contenido del sitio → Herramientas → Búsqueda con IA (frase)* después de probarla (`npm run test:ia-frase`). Tiene topes de gasto por IP, por hora y por día (`netlify/functions/buscar-frase.mjs`, `TOPES`).
 
 **Activación:** crea una clave en [console.anthropic.com](https://console.anthropic.com) (requiere método de pago) y agrégala en Netlify →
-*Site configuration → Environment variables* como `ANTHROPIC_API_KEY`. Vuelve a publicar. La IA solo funciona para usuarios activos del
+*Site configuration → Environment variables* como `ANTHROPIC_API_KEY`. Vuelve a publicar. Las tareas del panel solo funcionan para usuarios activos del
 panel (verifica el inicio de sesión de Firebase) y nunca inventa propiedades: solo usa el inventario publicado.
 Costo orientativo: centavos de dólar por tarea; conviene fijar un límite de gasto mensual en la consola de Anthropic.
 

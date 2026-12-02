@@ -485,7 +485,7 @@ test('404: además del botón, enlaces a las zonas y tipos que se indexan', () =
 	// Un enlace de Contenido (el botón del bloque para EE. UU.) que apunta al listado vacío.
 	datos.settings.bloqueExterior.enlace = '/propiedades/renta/';
 	// Aprovecha esta segunda generación: la búsqueda con IA encendida en Contenido.
-	datos.settings.ia = { busquedaPublica: true };
+	datos.settings.ia = { busquedaFrase: true };
 	datos.properties.find((p) => p.operacion === 'venta' && p.zona === 'Zona 16').direccion = 'Lomas de San Isidro, zona 16';
 	writeFileSync(seedSin, JSON.stringify(datos));
 	const distSin = path.join(tmp, 'dist-sin-renta');

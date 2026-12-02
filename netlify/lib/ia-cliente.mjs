@@ -3,6 +3,9 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 export const MODEL = 'claude-opus-5-5';
+// El de la búsqueda por frase del sitio (netlify/lib/buscar-frase.mjs), aparte: el dueño puede pasar solo esta a
+// 'claude-haiku-5-5' después de probarla con la IA de verdad (npm run test:ia-frase). Por ahora, el mismo.
+export const MODEL_FRASE = MODEL;
 export const client = new Anthropic({ timeout: 25_000, maxRetries: 0 });
 export const iaConfigurada = () => Boolean(process.env.ANTHROPIC_API_KEY);
 export { Anthropic };

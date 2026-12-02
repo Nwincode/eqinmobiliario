@@ -736,13 +736,17 @@
 		});
 
 		// ---------------------------------------------------------- Búsqueda por frase (IA; solo encendida en Contenido)
-		// La IA solo elige filtros (netlify/functions/buscar-frase.mjs): se ponen como una búsqueda nueva sobre lo que la
-		// página ya trae y se ven como los demás filtros puestos. Si no pudo (apagada, sin clave, límite, error o sin
+		// La IA solo elige filtros (netlify/functions/buscar-frase.mjs, que arma sus listas con las casas publicadas: aquí solo
+		// se manda la frase y lo fijo de la página): se ponen como una búsqueda nueva sobre lo que la página ya trae, revisados
+		// contra sus datos, y se ven como los demás filtros puestos. Si no pudo (apagada, sin clave, límite, error o sin
 		// filtros), una línea lo dice y los filtros siguen igual.
 		if (iaIn && D.ia) (function () {
 			var boton = document.getElementById('ia-buscar'), nota = document.getElementById('ia-nota');
 			var aviso = function (error) { nota.textContent = error ? TB.iaError : TB.iaNota; nota.classList.toggle('ia-error', error); };
 			var pidiendo = false;
+			// Lo que esta página puede filtrar: lo que vuelva de la IA se revisa otra vez contra esto.
+			var permitidos = { lugares: D.lugares, operaciones: Object.keys(D.operaciones), tipos: Object.keys(D.tipos), condiciones: Object.keys(D.condiciones),
+				amenidades: Object.keys(D.amenidades), residenciales: D.ia.residenciales };
 			var buscarFrase = function () {
 				var frase = iaIn.value.trim();
 				if (frase.length < 3 || pidiendo) return;
@@ -751,10 +755,10 @@
 				var ctl = window.AbortController ? new AbortController() : null;
 				var tope = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
 				fetch('/api/buscar-frase', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl ? ctl.signal : undefined,
-					body: JSON.stringify({ frase: frase, lugares: D.lugares, residenciales: D.ia.residenciales, operaciones: Object.keys(D.operaciones), tipos: Object.keys(D.tipos) }) })
+					body: JSON.stringify({ frase: frase, operacion: fijos.operacion, tipo: fijos.tipo, zona: fijos.zona }) })
 					.then(function (r) { return r.ok ? r.json() : null; })
 					.then(function (d) {
-						var nuevo = d && B.conFiltros(B.estadoDeUrl('', fijos), d.filtros, D.lugares);
+						var nuevo = d && B.conFiltros(B.estadoDeUrl('', fijos), d.filtros, permitidos);
 						if (!nuevo) return aviso(true);
 						nuevo.orden = s.orden;
 						s = nuevo;

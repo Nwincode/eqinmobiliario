@@ -179,11 +179,12 @@ export function pideOtraPagina(s, fijos = {}) {
 
 // ---------------------------------------------------------------- La búsqueda por frase (IA)
 // Los filtros que devolvió /api/buscar-frase (netlify/functions/buscar-frase.mjs, ya revisados allá), puestos sobre
-// `base` (lo que la página ya trae: una frase nueva es una búsqueda nueva). Aquí se revisan otra vez con la misma regla
-// de la dirección (estadoDeUrl): solo campos del buscador, con su forma; un lugar que no está en `lugares`, fuera.
-// null si no queda ningún filtro.
+// `base` (lo que la página ya trae: una frase nueva es una búsqueda nueva). Aquí se revisan otra vez contra los datos de
+// esta página (`permitidos`: { lugares, operaciones, tipos, condiciones, amenidades, residenciales }, de #buscador-datos)
+// y con la forma de la dirección (estadoDeUrl): lo que no está en sus listas se descarta. null si no queda ningún filtro.
 const JUNTOS = { dep: ['dep', 'mun', 'zona'], min: ['min', 'max', 'moneda'], max: ['min', 'max', 'moneda'], amin: ['amin', 'amax', 'area'], amax: ['amin', 'amax', 'area'] };
-export function conFiltros(base, filtros, lugares) {
+export function conFiltros(base, filtros, permitidos = {}) {
+	const lista = (k) => (Array.isArray(permitidos[k]) ? permitidos[k] : []);
 	if (!filtros || typeof filtros !== 'object' || Array.isArray(filtros)) return null;
 	const p = new URLSearchParams();
 	for (const k of CAMPOS_URL) {
@@ -193,7 +194,9 @@ export function conFiltros(base, filtros, lugares) {
 	}
 	// La condición solo cuenta en venta: sin operación en la frase, la de la página.
 	if (!p.get('operacion') && base.operacion) p.set('operacion', base.operacion);
-	const leido = estadoDeUrl(p.toString(), {}, lugares);
+	const leido = estadoDeUrl(p.toString(), {}, permitidos.lugares || {});
+	for (const [k, de] of [['operacion', 'operaciones'], ['tipo', 'tipos'], ['condicion', 'condiciones'], ['q', 'residenciales']]) if (!lista(de).includes(leido[k])) leido[k] = '';
+	leido.amenidades = leido.amenidades.filter((a) => lista('amenidades').includes(a));
 	const s = { ...base, amenidades: [...(base.amenidades || [])] };
 	let puestos = 0;
 	for (const k of ['dep', 'operacion', 'tipo', 'habitaciones', 'banos', 'parqueos', 'min', 'max', 'amin', 'amax', 'condicion', 'q']) {

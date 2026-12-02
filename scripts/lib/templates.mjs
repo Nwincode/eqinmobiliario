@@ -846,9 +846,10 @@ function buscadorListado(ctx, { list, operacion, tipo, hayVacacional }) {
 		.map(([es, ing]) => chip('amenidades', [slugify(es), `${ic(iconoTexto(es, 'check'))}${esc(en ? ing : es)}`], 'checkbox'));
 	const chev = '<svg class="filtro-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5.5 9.5 12 16l6.5-6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 	const n = plural(list.length, t.propiedad, t.propiedadesN);
-	// Búsqueda por frase (IA): solo con la casilla de Contenido encendida (ia.busquedaPublica). La IA elige filtros de
-	// estas mismas listas (netlify/functions/buscar-frase.mjs); js/site.js los pone como cualquier otro filtro.
-	const conIA = Boolean(ctx.site.ia && ctx.site.ia.busquedaPublica);
+	// Búsqueda por frase (IA): solo con la casilla de Contenido encendida (ia.busquedaFrase). El servidor arma las listas
+	// de la IA como estas (netlify/functions/buscar-frase.mjs); js/site.js revisa lo que vuelve contra los datos de esta
+	// página (los residenciales, solo para eso) y lo pone como cualquier otro filtro.
+	const conIA = Boolean(ctx.site.ia && ctx.site.ia.busquedaFrase);
 	const frase = conIA ? `<div class="filtro-ia"><label class="form-label" for="ia-frase">${esc(t.iaFrase)}</label><div class="ia-fila"><textarea class="form-control" id="ia-frase" rows="2" maxlength="200" autocomplete="off" enterkeyhint="search" placeholder="${esc(t.iaFrasePh)}"></textarea><button type="button" class="btn btn-primary btn-ico" id="ia-buscar" aria-label="${esc(t.iaBuscar)}" title="${esc(t.iaBuscar)}">${ic('search')}</button></div><p class="filtro-nota" id="ia-nota" role="status">${esc(t.iaNota)}</p></div>` : '';
 	const avanzada = `<form class="listing-filters buscador" id="listing-filters" autocomplete="off" role="search" aria-label="${t.busquedaAvanzada}">
 				<div class="filtros-cabeza"><h2 class="filtros-titulo">${t.busquedaAvanzada}</h2><button type="button" class="btn btn-outline-secondary btn-ico" id="filtros-cerrar" aria-label="${t.cerrarFiltros}">${ic('close')}</button></div>${frase ? `
