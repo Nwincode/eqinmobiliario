@@ -422,7 +422,7 @@
 	}
 
 	// Comisión de una reserva confirmada: el socio la paga a EQ el día de llegada (hora de Guatemala, UTC−6).
-	// 0 al día (o nada que cobrar) · 1 vencida · 2 más de 24 h (sus clientes escriben a EQ) · 3 más de 72 h (sus casas salen del sitio).
+	// 0 al día (o nada que cobrar) · 1 vencida · 2 más de 24 h (solo el aviso en rojo) · 3 más de 72 h (sus casas salen del sitio).
 	// Horas que lleva vencida la comisión de una reserva (desde el fin del día de llegada); null si no hay nada que cobrar.
 	function horasAtrasoComision(r, ahora) {
 		var c = r && r.comision;
