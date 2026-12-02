@@ -154,3 +154,4 @@
 - [x] 2026-12-02 «1 si recomendado 2respecto a las preguntas! estas bien de la memoria, ya he hecho las reglas a menos que tengas neuvas?» → subtítulo VIP sin precio (queda como está). Reglas: comprobado, r10 publicada pero r11 (Preguntas) no: se le reenvió firestore.rules.txt.
 - [x] 2026-12-02 «1 listo 2, 3 y 4 al despertar» → comprobado: reglas/r11 responde 404, las reglas de Preguntas están publicadas. Preguntas, cuenta de la empresa y llave de la IA quedan para mañana.
 - [x] 2026-12-02 «que tengo pendiente para ti?» → lista dada: aprobar Preguntas (4 [completar]), cuenta de la empresa, llave de la IA, encender «Armar la página» cuando esté lista.
+- [~] 2026-12-02 «eso debo de verificar en la pagina ? la ia te daré la de deepseek tengo tokens disponibles.» → sí, en el panel (dónde está cada uno). DeepSeek: todo usa Claude hoy (comprobantes con foto, traducción, buscador, preguntas); 3 opciones + Otra, recomendado seguir con Claude; espera su elección.
