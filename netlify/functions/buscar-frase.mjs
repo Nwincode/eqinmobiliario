@@ -2,9 +2,9 @@
 // { filtros } con la forma del estado del buscador (admin/js/buscador.js). Sin sesión. La página solo dice su operación,
 // tipo o zona fijos; las listas permitidas las arma el servidor con las casas publicadas.
 // Solo corre si está encendida en Contenido (settings/site → ia.busquedaFrase, leída aquí y no de quien llama) y con
-// ANTHROPIC_API_KEY en Netlify. Las reglas y la revisión de lo que responde la IA: netlify/lib/buscar-frase.mjs.
+// la llave de su IA en Netlify (ANTHROPIC_API_KEY, o DEEPSEEK_API_KEY con IA_PROVEEDOR=deepseek: netlify/lib/ia-cliente.mjs). Las reglas y la revisión de lo que responde la IA: netlify/lib/buscar-frase.mjs.
 // Cualquier falla responde un error sin texto de la IA: el sitio dice una sola línea y los filtros siguen funcionando.
-import { client, MODEL_FRASE, Anthropic, iaConfigurada } from '../lib/ia-cliente.mjs';
+import { clientFrase, MODEL_FRASE, Anthropic, iaFraseConfigurada } from '../lib/ia-cliente.mjs';
 import { json } from '../lib/auth.mjs';
 import { leerPublico, donde } from '../lib/firestore.mjs';
 import { escrituraConfigurada } from '../lib/firestore-escritura.mjs';
@@ -67,7 +67,7 @@ function casasPublicadas() {
 
 export default async (req, context) => {
 	if (req.method !== 'POST') return json(405, ERROR);
-	if (!iaConfigurada() || !escrituraConfigurada()) return json(503, ERROR);
+	if (!iaFraseConfigurada() || !escrituraConfigurada()) return json(503, ERROR);
 
 	let body;
 	try {
@@ -96,12 +96,13 @@ export default async (req, context) => {
 	}
 
 	try {
-		const { filtros } = await filtrosDeFrase(client, MODEL_FRASE, frase, listas);
+		const { filtros } = await filtrosDeFrase(clientFrase, MODEL_FRASE, frase, listas);
 		return filtros ? json(200, { filtros }) : json(422, ERROR);
 	} catch (err) {
 		if (err instanceof Anthropic.APIConnectionTimeoutError) return json(504, ERROR);
 		if (err instanceof Anthropic.RateLimitError) return json(429, ERROR);
-		if (err instanceof Anthropic.APIError) return json(502, ERROR);
+		// Llave mala, saldo agotado o modelo que ya no existe: que quede en el registro de Netlify (sin el texto de la IA).
+		if (err instanceof Anthropic.APIError) { console.error(`Buscar frase (IA ${MODEL_FRASE}):`, err.status || '', err.constructor.name); return json(502, ERROR); }
 		console.error('Buscar frase:', err);
 		return json(500, ERROR);
 	}

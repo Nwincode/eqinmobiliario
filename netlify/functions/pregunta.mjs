@@ -1,12 +1,12 @@
 // «Preguntas» del sitio (Netlify Functions v2), sin sesión:
 //  POST /api/pregunta { pregunta, lang } → { id } de la pregunta aprobada que la responde, o 422 si ninguna. La IA solo
 //    elige un id de la lista (netlify/lib/pregunta.mjs); la página muestra la respuesta aprobada que ya trae. Solo corre
-//    encendida en Contenido → Herramientas (settings/site → ia.respuestasPreguntas, leída aquí) y con ANTHROPIC_API_KEY.
+//    encendida en Contenido → Herramientas (settings/site → ia.respuestasPreguntas, leída aquí) y con la llave de su IA (netlify/lib/ia-cliente.mjs).
 //  POST /api/pregunta-voto { id, voto: 'si' | 'no' } → 204. «¿Te sirvió?»: suma 1 a votosPreguntas/{id} (anónimo; una
 //    vez por respuesta y por IP al día, y con topes). No necesita la IA.
 // Sin la cuenta de escritura, 503: los topes viven en la base (uno en memoria no aguanta a varias instancias).
 // Cualquier falla responde la línea fija, sin texto de la IA: el sitio muestra la lista y el WhatsApp.
-import { client, MODEL_FRASE, Anthropic, iaConfigurada } from '../lib/ia-cliente.mjs';
+import { clientFrase, MODEL_FRASE, Anthropic, iaFraseConfigurada } from '../lib/ia-cliente.mjs';
 import { json } from '../lib/auth.mjs';
 import { leerPublico, donde } from '../lib/firestore.mjs';
 import { escrituraConfigurada, sumar } from '../lib/firestore-escritura.mjs';
@@ -88,7 +88,7 @@ async function votar(req, context) {
 export default async (req, context) => {
 	if (req.method !== 'POST') return json(405, ERROR);
 	if (new URL(req.url).pathname === '/api/pregunta-voto') return votar(req, context);
-	if (!iaConfigurada() || !escrituraConfigurada()) return json(503, ERROR);
+	if (!iaFraseConfigurada() || !escrituraConfigurada()) return json(503, ERROR);
 	const { body, status } = await cuerpo(req);
 	if (status) return json(status, ERROR);
 	const pregunta = preguntaValida(body?.pregunta);
@@ -111,12 +111,13 @@ export default async (req, context) => {
 	}
 
 	try {
-		const { id } = await idDePregunta(client, MODEL_FRASE, pregunta, lista);
+		const { id } = await idDePregunta(clientFrase, MODEL_FRASE, pregunta, lista);
 		return id ? json(200, { id }) : json(422, ERROR);
 	} catch (err) {
 		if (err instanceof Anthropic.APIConnectionTimeoutError) return json(504, ERROR);
 		if (err instanceof Anthropic.RateLimitError) return json(429, ERROR);
-		if (err instanceof Anthropic.APIError) return json(502, ERROR);
+		// Llave mala, saldo agotado o modelo que ya no existe: que quede en el registro de Netlify (sin el texto de la IA).
+		if (err instanceof Anthropic.APIError) { console.error(`Pregunta (IA ${MODEL_FRASE}):`, err.status || '', err.constructor.name); return json(502, ERROR); }
 		console.error('Pregunta:', err);
 		return json(500, ERROR);
 	}

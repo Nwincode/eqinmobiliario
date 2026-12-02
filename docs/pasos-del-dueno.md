@@ -45,3 +45,15 @@ Los pasos (de la documentación de Firebase que se conoce; no se pudo abrir desd
 **Si un administrador pierde el teléfono:** otro administrador le quita el segundo paso en Firebase → Authentication →
 Usuarios → la cuenta → «Multifactor» (o con la API de administración). Si es el único administrador, lo hace el dueño de
 la cuenta de Google del proyecto. Por eso conviene tener **dos administradores** con el segundo paso activo.
+
+## IA del buscador y de las preguntas: DeepSeek en pruebas, Anthropic después
+
+Solo la búsqueda con IA (frase) y las respuestas del «?» usan esta IA; los comprobantes, la traducción del chat y el
+Asistente del panel siguen con Anthropic.
+
+- **Pruebas con DeepSeek:** en Netlify → Site configuration → Environment variables, agrega `IA_PROVEEDOR` = `deepseek`
+  y `DEEPSEEK_API_KEY` = tu llave de DeepSeek. Si DeepSeek cambió el nombre de su modelo, ponlo en `IA_MODELO_DEEPSEEK`
+  (si no, se usa `deepseek-chat`). Publica de nuevo (Deploys → Trigger deploy) para que lo tome.
+- **Pasar a Anthropic:** cambia `IA_PROVEEDOR` a `anthropic` (o bórrala), asegúrate de tener `ANTHROPIC_API_KEY` y publica
+  de nuevo. No hay que reprogramar nada.
+- Las dos se encienden en el panel, Contenido → Herramientas, después de la prueba real (debe acertar 90 % o más).

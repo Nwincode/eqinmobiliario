@@ -92,6 +92,7 @@ await t('lo que va a la IA: la frase y qué es cada amenidad (las listas van una
 	// Haiku 5.5 no tiene respuesta de respaldo del servidor: con ese modelo no se pide.
 	assert.ok(conRespaldo('claude-opus-5-5'));
 	assert.ok(!conRespaldo('claude-haiku-5-5'));
+	assert.ok(!conRespaldo('deepseek-chat'), 'el respaldo es solo de Anthropic');
 });
 
 await t('frase: de 3 a 200 letras, sin controles ni < >', () => {
