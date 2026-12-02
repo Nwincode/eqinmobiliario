@@ -1,40 +1,23 @@
-// Función de IA (Netlify Functions v2). POST /api/ia { tarea, datos }
-// Las tareas del panel exigen un usuario activo de Firebase; la búsqueda pública no.
+// Función de IA del panel (Netlify Functions v2). POST /api/ia { tarea, datos }
+// Cada tarea exige un usuario activo de Firebase. La búsqueda por frase del sitio, sin sesión, es otra función:
+// netlify/functions/buscar-frase.mjs.
 // Requiere la variable de entorno ANTHROPIC_API_KEY en Netlify.
 import { client, MODEL, Anthropic } from '../lib/ia-cliente.mjs';
 import siteConfig from '../../site.config.json' with { type: 'json' };
 import { TAREAS, SISTEMA, acotado } from '../lib/tareas.mjs';
 import { staffUser, usuario as usuarioDelPanel, json } from '../lib/auth.mjs';
-import { leerPublico } from '../lib/firestore.mjs';
-import { limitador, limitadorDurable, ipDe } from '../lib/limite.mjs';
+import { limitadorDurable } from '../lib/limite.mjs';
 import { contextoDelChat } from '../lib/sugerir-respuesta.mjs';
 
 const SITE_URL = siteConfig.siteUrl.replace(/\/$/, '');
 
-// Límite por IP para la búsqueda pública (por instancia; evita abusos obvios): 8 por minuto. Un pedido rechazado no cuenta.
-const publicRateLimited = limitador(8, 60_000);
 // «Sugerir respuesta»: 40 por hora por persona (guardado en la base: lo comparten todas las instancias).
 const porPersonaChat = limitadorDurable('ia-respuesta-chat', 40, 60 * 60_000, { siFalla: 'memoria' });
 
 const cut = (v, n) => String(v ?? '').slice(0, n);
 
-// La búsqueda pública solo corre si está encendida en Contenido (settings/site → ia.busquedaPublica), leído aquí y no
-// de lo que mande quien llama. Se recuerda 5 minutos por instancia.
-let publica = { hasta: 0, activa: false };
-async function busquedaPublicaActiva() {
-	if (Date.now() < publica.hasta) return publica.activa;
-	const site = await leerPublico('settings/site').catch(() => null);
-	publica = { hasta: Date.now() + 5 * 60_000, activa: Boolean(site?.ia?.busquedaPublica) };
-	return publica.activa;
-}
-// Lo único que entra de una tarea sin sesión: la frase y las listas de zonas y tipos, cortas. Ningún inventario.
-const datosPublicos = (d = {}) => ({
-	texto: cut(d.texto, 300),
-	zonas: (Array.isArray(d.zonas) ? d.zonas : []).slice(0, 80).map((z) => cut(z, 60)),
-	tipos: (Array.isArray(d.tipos) ? d.tipos : []).slice(0, 20).map((t) => cut(t, 30))
-});
-// Tamaño máximo del pedido: sin sesión, el de una frase y sus listas; con sesión, el del inventario del panel.
-const MAX_PUBLICO = 12_000, MAX_PANEL = 2_000_000;
+// Tamaño máximo del pedido: el del inventario del panel.
+const MAX_PANEL = 2_000_000;
 
 // Inventario compacto y acotado: solo campos útiles, con el enlace público de cada propiedad.
 function inventario(list) {
@@ -80,18 +63,13 @@ function construirPrompt(tarea, datos) {
 			bloques.push(`<propiedad>\n${JSON.stringify(inventario([datos.propiedad || {}])[0])}\n</propiedad>`);
 			bloques.push(`<requerimientos>\n${JSON.stringify((datos.requerimientos || []).slice(0, 200).map((r) => ({ id: cut(r.id, 60), cliente: cut(r.cliente, 80), texto: cut(r.texto, 800), criterios: r.criterios || {} })))}\n</requerimientos>`);
 			break;
-		case 'busquedaPublica':
-			bloques.push(`<zonas_disponibles>${JSON.stringify((datos.zonas || []).slice(0, 80).map((z) => cut(z, 60)))}</zonas_disponibles>`);
-			bloques.push(`<tipos_disponibles>${JSON.stringify((datos.tipos || []).slice(0, 20).map((t) => cut(t, 30)))}</tipos_disponibles>`);
-			bloques.push(`<busqueda>${cut(datos.texto, 300)}</busqueda>`);
-			break;
 		default:
 			break;
 	}
 	return bloques.join('\n\n');
 }
 
-export default async (req, context) => {
+export default async (req) => {
 	// El panel pregunta si la IA está encendida (no revela la clave).
 	if (req.method === 'GET') return json(200, { activa: Boolean(process.env.ANTHROPIC_API_KEY) });
 	if (req.method !== 'POST') return json(405, { error: 'Método no permitido' });
@@ -107,8 +85,7 @@ export default async (req, context) => {
 	}
 	const def = TAREAS[body?.tarea];
 	if (!def) return json(400, { error: 'Tarea desconocida' });
-	if (!def.staff && crudo.length > MAX_PUBLICO) return json(413, { error: 'La búsqueda es demasiado larga.' });
-	const datos = def.staff || def.chat ? body.datos || {} : datosPublicos(body.datos);
+	const datos = body.datos || {};
 
 	let usuario = null;
 	let contextoChat = '';
@@ -122,17 +99,13 @@ export default async (req, context) => {
 		if (!ctx) return json(403, { error: 'Esta conversación no es tuya.' });
 		usuario = u;
 		contextoChat = ctx;
-	} else if (def.staff) {
+	} else {
 		try {
 			usuario = await staffUser(req);
 		} catch {
 			usuario = null;
 		}
 		if (!usuario) return json(401, { error: 'Inicia sesión en el panel para usar la IA.' });
-	} else if (!(await busquedaPublicaActiva())) {
-		return json(403, { error: 'La búsqueda por frase no está activa.' });
-	} else if (publicRateLimited(ipDe(req, context))) {
-		return json(429, { error: 'Demasiadas búsquedas seguidas. Intenta en un minuto.' });
 	}
 
 	let messages;
@@ -152,7 +125,7 @@ export default async (req, context) => {
 	try {
 		const response = await client.beta.messages.create({
 			model: MODEL,
-			max_tokens: def.maxTokens || (def.staff ? 8000 : 1000),
+			max_tokens: def.maxTokens || 8000,
 			betas: ['server-side-fallback-2026-07-01'],
 			fallbacks: 'default',
 			system: [

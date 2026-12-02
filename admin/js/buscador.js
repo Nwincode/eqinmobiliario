@@ -176,3 +176,34 @@ export function pideOtraPagina(s, fijos = {}) {
 	}
 	return false;
 }
+
+// ---------------------------------------------------------------- La búsqueda por frase (IA)
+// Los filtros que devolvió /api/buscar-frase (netlify/functions/buscar-frase.mjs, ya revisados allá), puestos sobre
+// `base` (lo que la página ya trae: una frase nueva es una búsqueda nueva). Aquí se revisan otra vez con la misma regla
+// de la dirección (estadoDeUrl): solo campos del buscador, con su forma; un lugar que no está en `lugares`, fuera.
+// null si no queda ningún filtro.
+const JUNTOS = { dep: ['dep', 'mun', 'zona'], min: ['min', 'max', 'moneda'], max: ['min', 'max', 'moneda'], amin: ['amin', 'amax', 'area'], amax: ['amin', 'amax', 'area'] };
+export function conFiltros(base, filtros, lugares) {
+	if (!filtros || typeof filtros !== 'object' || Array.isArray(filtros)) return null;
+	const p = new URLSearchParams();
+	for (const k of CAMPOS_URL) {
+		const v = filtros[k];
+		if (k === 'orden' || !propio(filtros, k)) continue;
+		if (k === 'amenidades' ? Array.isArray(v) && v.every((x) => typeof x === 'string') : typeof v === 'string') p.set(k, k === 'amenidades' ? v.join(',') : v);
+	}
+	// La condición solo cuenta en venta: sin operación en la frase, la de la página.
+	if (!p.get('operacion') && base.operacion) p.set('operacion', base.operacion);
+	const leido = estadoDeUrl(p.toString(), {}, lugares);
+	const s = { ...base, amenidades: [...(base.amenidades || [])] };
+	let puestos = 0;
+	for (const k of ['dep', 'operacion', 'tipo', 'habitaciones', 'banos', 'parqueos', 'min', 'max', 'amin', 'amax', 'condicion', 'q']) {
+		if (!leido[k] || !propio(filtros, k)) continue;
+		for (const j of JUNTOS[k] || [k]) s[j] = leido[j];
+		puestos++;
+	}
+	if (propio(filtros, 'amenidades') && leido.amenidades.length) { s.amenidades = leido.amenidades; puestos++; }
+	if (!puestos) return null;
+	if (!s.amin && !s.amax) s.area = areaDeTipo(s.tipo);
+	s.condicion = condicionDe(s);
+	return s;
+}

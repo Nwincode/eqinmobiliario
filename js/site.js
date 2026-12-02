@@ -446,6 +446,7 @@
 		var emptyEl = document.getElementById('listing-empty');
 		var pager = document.getElementById('listing-pagination');
 		var chipsEl = document.getElementById('chips-activos');
+		var iaIn = document.getElementById('ia-frase');
 		var dato = function (a) { return document.body.getAttribute(a) || ''; };
 		var rutas = { '': dato('data-base') || '/propiedades/', venta: dato('data-ruta-venta'), renta: dato('data-ruta-renta'), vacacional: dato('data-ruta-vacacional') };
 		var esc = function (x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
@@ -643,7 +644,7 @@
 			el.setSelectionRange(i, i);
 		};
 		var espera;
-		form.addEventListener('change', function (e) { if (e.target.name !== 'q' && e.target !== orden) leer(e); });
+		form.addEventListener('change', function (e) { if (e.target.name !== 'q' && e.target !== orden && e.target !== iaIn) leer(e); });
 		form.addEventListener('input', function (e) {
 			if (/^(min|max|amin|amax)$/.test(e.target.name)) alEscribir(e.target);
 			if (/^(min|max|amin|amax|q)$/.test(e.target.name)) { clearTimeout(espera); espera = setTimeout(function () { leer(e); }, 250); }
@@ -733,6 +734,42 @@
 			cerrarSug();
 			countEl.scrollIntoView({ block: 'nearest' });
 		});
+
+		// ---------------------------------------------------------- Búsqueda por frase (IA; solo encendida en Contenido)
+		// La IA solo elige filtros (netlify/functions/buscar-frase.mjs): se ponen como una búsqueda nueva sobre lo que la
+		// página ya trae y se ven como los demás filtros puestos. Si no pudo (apagada, sin clave, límite, error o sin
+		// filtros), una línea lo dice y los filtros siguen igual.
+		if (iaIn && D.ia) (function () {
+			var boton = document.getElementById('ia-buscar'), nota = document.getElementById('ia-nota');
+			var aviso = function (error) { nota.textContent = error ? TB.iaError : TB.iaNota; nota.classList.toggle('ia-error', error); };
+			var pidiendo = false;
+			var buscarFrase = function () {
+				var frase = iaIn.value.trim();
+				if (frase.length < 3 || pidiendo) return;
+				pidiendo = true;
+				boton.disabled = true;
+				var ctl = window.AbortController ? new AbortController() : null;
+				var tope = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
+				fetch('/api/buscar-frase', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl ? ctl.signal : undefined,
+					body: JSON.stringify({ frase: frase, lugares: D.lugares, residenciales: D.ia.residenciales, operaciones: Object.keys(D.operaciones), tipos: Object.keys(D.tipos) }) })
+					.then(function (r) { return r.ok ? r.json() : null; })
+					.then(function (d) {
+						var nuevo = d && B.conFiltros(B.estadoDeUrl('', fijos), d.filtros, D.lugares);
+						if (!nuevo) return aviso(true);
+						nuevo.orden = s.orden;
+						s = nuevo;
+						aviso(false);
+						hoja(false);
+						cambio();
+					})
+					.catch(function () { aviso(true); })
+					.then(function () { clearTimeout(tope); pidiendo = false; boton.disabled = false; });
+			};
+			boton.addEventListener('click', buscarFrase);
+			// Enter busca con la frase (no envía el formulario, que cerraría la búsqueda avanzada).
+			iaIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); buscarFrase(); } });
+			iaIn.addEventListener('input', function () { if (nota.classList.contains('ia-error')) aviso(false); });
+		})();
 
 		chipsEl.addEventListener('click', function (e) {
 			var b = e.target.closest('button');

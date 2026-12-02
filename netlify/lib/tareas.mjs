@@ -20,7 +20,6 @@ export const TAREAS = {
 	// Búsqueda por requerimiento: el asesor describe lo que pide un cliente.
 	buscar: {
 		effort: 'medium',
-		staff: true,
 		instrucciones: `El asesor te pega el requerimiento de un cliente (puede ser un mensaje de WhatsApp tal cual).
 1. Extrae los criterios.
 2. Evalúa cada propiedad del inventario contra esos criterios y devuelve solo las que valga la pena ofrecer (máximo 8), de la más a la menos adecuada. Puntaje 0-100.
@@ -50,7 +49,6 @@ export const TAREAS = {
 	// Seguimiento de un lead: qué hacer ahora y qué escribirle.
 	seguimiento: {
 		effort: 'low',
-		staff: true,
 		instrucciones: `Te paso un lead (cliente potencial) con su historial de notas y, si aplica, la propiedad que le interesó, además del inventario.
 Clasifica qué tan cerca está de cerrar, propone el siguiente paso concreto y redacta los mensajes para contactarlo.
 Si el lead preguntó por una propiedad que ya no está disponible o hay otras que le pueden interesar, sugiere hasta 3 del inventario.`,
@@ -68,7 +66,6 @@ Si el lead preguntó por una propiedad que ya no está disponible o hay otras qu
 	// Redacción de la ficha: descripción, SEO, landing VIP y publicaciones para redes.
 	descripcion: {
 		effort: 'medium',
-		staff: true,
 		instrucciones: `Te paso los datos de una propiedad y notas del asesor. Escribe el material de venta:
 - Una descripción atractiva y verídica de 150 a 250 palabras en markdown simple (párrafos y, si conviene, una lista). Destaca ubicación, espacios y estilo de vida. Sin exageraciones ni datos inventados.
 - Un título de anuncio claro (máx. 70 caracteres) que incluya el tipo de inmueble y la zona.
@@ -93,7 +90,6 @@ Si el lead preguntó por una propiedad que ya no está disponible o hay otras qu
 	// Versión en inglés de una propiedad para compradores de Estados Unidos.
 	traducir: {
 		effort: 'low',
-		staff: true,
 		// Una casa larga (descripción de hasta 12,000 letras, reglas, cancelación, cómo llegar) no cabe en 8,000: la
 		// respuesta salía incompleta («max_tokens») y no se traducía nada.
 		maxTokens: 16000,
@@ -123,7 +119,6 @@ Si el lead preguntó por una propiedad que ya no está disponible o hay otras qu
 	// Clientes que buscan algo parecido a una propiedad (al captar o publicar una nueva).
 	coincidencias: {
 		effort: 'low',
-		staff: true,
 		instrucciones: `Te paso una propiedad y la lista de requerimientos activos de clientes.
 Devuelve los requerimientos a los que vale la pena ofrecerles esta propiedad (puntaje 0-100, máximo 10), con un mensaje de WhatsApp personalizado para cada cliente que incluya el enlace de la propiedad.`,
 		schema: obj({
@@ -137,13 +132,11 @@ Devuelve los requerimientos a los que vale la pena ofrecerles esta propiedad (pu
 	// Asistente libre para el día a día del asesor.
 	chat: {
 		effort: 'medium',
-		staff: true,
 		instrucciones: `Conversa con el asesor y ayúdale con su trabajo diario: redactar mensajes y correos, preparar visitas, responder objeciones, comparar propiedades del inventario, calcular cuotas o comisiones, organizar su semana, etc.
 Responde en markdown breve. Si te pide algo que requiere datos que no tienes, dilo.`,
 		schema: null
 	},
 
-	// Buscador del sitio público: convierte una frase en filtros. Sin inicio de sesión.
 	// «Sugerir respuesta» en el chat de una reserva (Mensajes del panel): un borrador que la persona revisa y manda (nunca
 	// se manda solo). Lo piden el administrador y el socio de la casa; el chat, sus mensajes y la casa los lee el servidor
 	// (netlify/functions/ia.mjs), no los manda el navegador.
@@ -157,23 +150,6 @@ Usa solo lo que dicen los datos de la casa y la reserva; si algo no está, di qu
 Nunca escribas teléfonos, correos, enlaces, redes sociales ni la dirección: en este chat no se comparten.
 No confirmes ni canceles la reserva ni des datos de pago: eso se hace con los botones del panel.`,
 		schema: obj({ respuesta: str('La respuesta propuesta, lista para revisar y enviar') })
-	},
-
-	busquedaPublica: {
-		effort: 'low',
-		staff: false,
-		instrucciones: `Un visitante del sitio describe lo que busca. Conviértelo en filtros del buscador.
-Usa solo valores de las listas de zonas y tipos disponibles; si no aplica, deja el campo vacío o en 0.
-"texto" son palabras clave que no encajan en los demás filtros (p. ej. el nombre de un residencial).`,
-		schema: obj({
-			operacion: { type: 'string', enum: ['', 'venta', 'renta'] },
-			tipo: str('Uno de los tipos disponibles o vacío'),
-			zona: str('Una de las zonas disponibles o vacío'),
-			habitaciones: { type: 'integer', description: 'Mínimo de habitaciones, 0 si no se indicó' },
-			precioMaximo: { type: 'number', description: '0 si no se indicó' },
-			texto: str('Palabras clave restantes'),
-			respuesta: str('Una frase amable confirmando lo que se buscará')
-		})
 	}
 };
 

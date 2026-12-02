@@ -232,6 +232,21 @@ export function lugaresPublicados(props = []) {
 	}))]));
 }
 
+// Los residenciales y colonias de las casas publicadas, para la búsqueda por frase del sitio (netlify/lib/buscar-frase.mjs):
+// la primera parte de la dirección («Vista Hermosa, zona 15» → Vista Hermosa), sin números (una calle no es uno) y que no
+// es la zona ni el municipio. Solo de las casas que muestran su dirección (no las de renta por noche): el buscador filtra
+// por la que ya va en la tarjeta (data-texto). Sin repetir, en orden alfabético.
+export function residencialesPublicados(props = []) {
+	const vistos = new Map();
+	for (const p of props) {
+		if (p.operacion === 'vacacional') continue;
+		const r = String(p.direccion || '').split(/[,;(]/)[0].replace(/\s+/g, ' ').trim();
+		if (r.length < 3 || r.length > 60 || /\d/.test(r) || [p.zona, p.ciudad].some((x) => sinTildes(x) === sinTildes(r))) continue;
+		if (!vistos.has(sinTildes(r))) vistos.set(sinTildes(r), r);
+	}
+	return [...vistos.values()].sort((a, b) => a.localeCompare(b, 'es'));
+}
+
 // La zona es obligatoria donde el municipio se divide en zonas (la capital, Mixco y Villa Nueva); en otro municipio, la
 // aldea o colonia es opcional. Lo usan la ficha, la casa nueva del socio y «Faltan» (pendientes-reglas.js).
 export const pideZona = (lugar = {}) => esCapital(lugar)

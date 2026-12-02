@@ -286,6 +286,9 @@ test('buscador del listado: datos de cada tarjeta, solo los lugares con casas, c
 		const tarjeta = /class="property-item"[^>]*data-departamento="Guatemala" data-ciudad="Guatemala"[^>]*data-amenidades="([^"]*)"/.exec(h);
 		assert.ok(tarjeta, `${u}: la tarjeta no lleva su lugar ni sus amenidades`);
 		assert.match(tarjeta[1], /garita-de-seguridad/, 'las amenidades van por su clave común, también en inglés');
+		// Búsqueda con IA apagada (como viene en data/seed.json): ni el campo ni sus datos.
+		assert.doesNotMatch(h, /id="ia-frase"/);
+		assert.equal(datos.ia, undefined);
 	}
 	// La portada y «similares» no cargan lo que solo usa el buscador.
 	assert.doesNotMatch(de('/'), /data-departamento=/);
@@ -481,6 +484,9 @@ test('404: además del botón, enlaces a las zonas y tipos que se indexan', () =
 	datos.properties = datos.properties.filter((p) => p.operacion !== 'renta');
 	// Un enlace de Contenido (el botón del bloque para EE. UU.) que apunta al listado vacío.
 	datos.settings.bloqueExterior.enlace = '/propiedades/renta/';
+	// Aprovecha esta segunda generación: la búsqueda con IA encendida en Contenido.
+	datos.settings.ia = { busquedaPublica: true };
+	datos.properties.find((p) => p.operacion === 'venta' && p.zona === 'Zona 16').direccion = 'Lomas de San Isidro, zona 16';
 	writeFileSync(seedSin, JSON.stringify(datos));
 	const distSin = path.join(tmp, 'dist-sin-renta');
 	execFileSync(process.execPath, [path.join(ROOT, 'scripts/build.mjs')], { cwd: ROOT, env: { ...env, SEED_FILE: seedSin, DIST_DIR: distSin }, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -495,6 +501,16 @@ test('404: además del botón, enlaces a las zonas y tipos que se indexan', () =
 		assert.doesNotMatch(h, /No encontramos propiedades con esos filtros|id="listing-filters"/);
 		assert.match(h, /<meta name="robots" content="noindex/);
 		assert.match(readFileSync(path.join(distSin, 'en/properties/for-rent/index.html'), 'utf8'), /There are no properties here yet\. <a href="\/en\/properties\/">See all properties<\/a>/);
+	});
+	test('búsqueda con IA encendida: el campo arriba de «Búsqueda avanzada», su línea y los residenciales de la página', () => {
+		const h = leer('propiedades/venta');
+		assert.match(h, /<h2 class="filtros-titulo">Búsqueda avanzada<\/h2>[\s\S]*?<\/div>\s*<div class="filtro-ia"><label class="form-label" for="ia-frase">Describe lo que buscas<\/label>/);
+		assert.match(h, /placeholder="Casa en zona 15 con 3 habitaciones hasta US\$ 400,000"/);
+		assert.match(h, /id="ia-nota" role="status">La IA solo elige filtros; las casas que ves son las publicadas\.<\/p>/);
+		const datos = JSON.parse(/<script type="application\/json" id="buscador-datos">([^<]*)<\/script>/.exec(h)[1]);
+		assert.deepEqual(datos.ia.residenciales, ['Centro Vivo', 'Lomas de San Isidro']);
+		assert.equal(datos.t.iaError, 'No pude entender la frase: usa los filtros');
+		assert.match(readFileSync(path.join(distSin, 'en/properties/for-sale/index.html'), 'utf8'), /Describe what you are looking for/);
 	});
 }
 

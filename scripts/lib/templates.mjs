@@ -7,7 +7,7 @@ import { buscar, paginaDeZona, zonasHermanas, padres, nombreTipo } from './landi
 import { TEXTOS, RUTAS, TIPOS_EN, ESTADOS_EN, M2_A_FT2, M2_A_V2, fmt, textosCliente } from './i18n.mjs';
 import { cssTema, colorTema } from '../../admin/js/tema-def.js';
 import { estadoDe, precioVisible, esDePrueba, amenidadComun, AMENIDADES_COMUNES, CONDICIONES, condicionTexto, condicionDe, entregaDe } from '../../admin/js/estados.js';
-import { lugarBuscador, lugaresPublicados } from '../../admin/js/lugares.js';
+import { lugarBuscador, lugaresPublicados, residencialesPublicados } from '../../admin/js/lugares.js';
 import { puntosConIcono } from '../../admin/js/puntos.js';
 import { textoCancelacion } from '../../admin/js/cancelacion.js';
 import { CODIGOS_PAIS, enUSD, piesCuadrados, slugify, TIPO_CAMBIO, dinero } from '../../admin/js/formato.js';
@@ -846,8 +846,13 @@ function buscadorListado(ctx, { list, operacion, tipo, hayVacacional }) {
 		.map(([es, ing]) => chip('amenidades', [slugify(es), `${ic(iconoTexto(es, 'check'))}${esc(en ? ing : es)}`], 'checkbox'));
 	const chev = '<svg class="filtro-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5.5 9.5 12 16l6.5-6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 	const n = plural(list.length, t.propiedad, t.propiedadesN);
+	// Búsqueda por frase (IA): solo con la casilla de Contenido encendida (ia.busquedaPublica). La IA elige filtros de
+	// estas mismas listas (netlify/functions/buscar-frase.mjs); js/site.js los pone como cualquier otro filtro.
+	const conIA = Boolean(ctx.site.ia && ctx.site.ia.busquedaPublica);
+	const frase = conIA ? `<div class="filtro-ia"><label class="form-label" for="ia-frase">${esc(t.iaFrase)}</label><div class="ia-fila"><textarea class="form-control" id="ia-frase" rows="2" maxlength="200" autocomplete="off" enterkeyhint="search" placeholder="${esc(t.iaFrasePh)}"></textarea><button type="button" class="btn btn-primary btn-ico" id="ia-buscar" aria-label="${esc(t.iaBuscar)}" title="${esc(t.iaBuscar)}">${ic('search')}</button></div><p class="filtro-nota" id="ia-nota" role="status">${esc(t.iaNota)}</p></div>` : '';
 	const avanzada = `<form class="listing-filters buscador" id="listing-filters" autocomplete="off" role="search" aria-label="${t.busquedaAvanzada}">
-				<div class="filtros-cabeza"><h2 class="filtros-titulo">${t.busquedaAvanzada}</h2><button type="button" class="btn btn-outline-secondary btn-ico" id="filtros-cerrar" aria-label="${t.cerrarFiltros}">${ic('close')}</button></div>
+				<div class="filtros-cabeza"><h2 class="filtros-titulo">${t.busquedaAvanzada}</h2><button type="button" class="btn btn-outline-secondary btn-ico" id="filtros-cerrar" aria-label="${t.cerrarFiltros}">${ic('close')}</button></div>${frase ? `
+				${frase}` : ''}
 				${grupo(t.ubicacion, `<div class="filtro-pila"><select class="form-select" name="dep" aria-label="${t.departamento}"></select><div class="filtro-par filtro-lugar" id="mun-zona" hidden><select class="form-select" name="mun" aria-label="${t.municipio}"></select><select class="form-select" name="zona" aria-label="${t.zona}"></select></div></div>`)}
 				${grupo(t.operacion, grupoChips('operacion', [['', t.todas], ...ops].map(([v, x, ti]) => [v, esc(x), ti])))}
 				${grupo(t.tipo, grupoChips('tipo', [['', t.todos], ...tipos.map((tp) => [tp, tipoNombre(tp)])].map(([v, x]) => [v, esc(x)])))}
@@ -876,8 +881,9 @@ function buscadorListado(ctx, { list, operacion, tipo, hayVacacional }) {
 		operaciones: Object.fromEntries(ops.map(([v, x]) => [v, x])),
 		amenidades: Object.fromEntries(AMENIDADES_COMUNES.map(([es, ing]) => [slugify(es), [en ? ing : es, iconoTexto(es, 'check')]])),
 		condiciones: Object.fromEntries(CONDICIONES.map(([v, es, ing]) => [v, en ? ing : es])),
+		...(conIA ? { ia: { residenciales: residencialesPublicados(list) } } : {}),
 		t: Object.fromEntries(['todosDepartamentos', 'municipio', 'zona', 'sinResultadosGrupo', 'departamento', 'municipioDe', 'quitar', 'desde', 'hasta', 'filtrosPuestos',
-			'busquedaAvanzada', 'fConstruccion', 'fTerreno', 'fHabitaciones', 'fBanos', 'fParqueos', 'propiedad', 'propiedadesN', 'jsVer', 'limpiar'].map((k) => [k, t[k]]))
+			'busquedaAvanzada', 'fConstruccion', 'fTerreno', 'fHabitaciones', 'fBanos', 'fParqueos', 'propiedad', 'propiedadesN', 'jsVer', 'limpiar', ...(conIA ? ['iaNota', 'iaError'] : [])].map((k) => [k, t[k]]))
 	};
 	return { avanzada, simple, boton, datos: `<script type="application/json" id="buscador-datos">${JSON.stringify(datos).replace(/</g, '\\u003c')}</script>` };
 }
