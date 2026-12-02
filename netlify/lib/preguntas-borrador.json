@@ -500,23 +500,25 @@
       "id": "hacen-avaluos",
       "grupo": "publicar",
       "pregunta": "¿Hacen avalúos?",
-      "respuesta": "[completar: sí o no y cómo se pide]",
+      "respuesta": "Sí. Por medio de empresas asociadas realizamos avalúos fiscales, comerciales y bancarios. Escríbenos por WhatsApp y te decimos cómo pedirlo.",
       "preguntaEn": "Do you do appraisals?",
-      "respuestaEn": "[to complete]",
+      "respuestaEn": "Yes. Through our partner firms we arrange tax, market and bank appraisals. Message us on WhatsApp and we will tell you how to request one.",
       "destacada": 0,
       "orden": 7,
-      "aprobada": false
+      "aprobada": false,
+      "rellenar": true
     },
     {
       "id": "cuanto-cobran-de-comision-por-vender-o",
       "grupo": "publicar",
       "pregunta": "¿Cuánto cobran de comisión por vender o rentar mi propiedad?",
-      "respuesta": "[completar: porcentaje o «se acuerda con cada propietario»]. Escríbenos por WhatsApp y un asesor te explica.",
+      "respuesta": "Por vender, el 5.6 % del precio de venta. Por rentar, una renta mensual por cada año de contrato. En renta vacacional, tú pones el precio por noche que quieres recibir y nosotros le sumamos un 20 % al precio que ve el huésped: esa es nuestra comisión. Facturamos todo en régimen general.",
       "preguntaEn": "What is your commission to sell or rent my property?",
-      "respuestaEn": "[to complete]. Message us on WhatsApp and an advisor will explain.",
+      "respuestaEn": "For a sale, 5.6% of the sale price. For a long-term rental, one month of rent for each year of the lease. For vacation rentals, you set the nightly price you want to receive and we add 20% to the price guests see: that is our fee. All fees are invoiced under the general tax regime.",
       "destacada": 0,
       "orden": 8,
-      "aprobada": false
+      "aprobada": false,
+      "rellenar": true
     },
     {
       "id": "administran-propiedades-en-renta-cobro",
@@ -533,23 +535,25 @@
       "id": "donde-esta-su-oficina-puedo-visitarlos",
       "grupo": "empresa",
       "pregunta": "¿Dónde está su oficina? ¿Puedo visitarlos?",
-      "respuesta": "Estamos en [completar: dirección]. Atendemos {horario}.",
+      "respuesta": "Por ahora atendemos en línea, por WhatsApp y el formulario del sitio. Las visitas a las propiedades sí son en persona, con un asesor.",
       "preguntaEn": "Where is your office? Can I visit?",
-      "respuestaEn": "We are at [to complete: address]. Open {horario}.",
+      "respuestaEn": "For now we work online, through WhatsApp and the contact form. Property viewings are in person, with an advisor.",
       "destacada": 0,
       "orden": 4,
-      "aprobada": false
+      "aprobada": false,
+      "rellenar": true
     },
     {
       "id": "me-dan-factura",
       "grupo": "empresa",
       "pregunta": "¿Me dan factura?",
-      "respuesta": "[completar: quién la emite (Equipo Inmobiliario por su comisión, o el propietario por la renta) y cómo se pide]",
+      "respuesta": "Sí. Equipo Inmobiliario emite la factura a quien nos contrata, por nuestros honorarios, no por el valor de la propiedad. Aplica en ventas, en rentas mensuales y en renta vacacional.",
       "preguntaEn": "Can I get an invoice?",
-      "respuestaEn": "[to complete]",
+      "respuestaEn": "Yes. Equipo Inmobiliario invoices whoever hires us, for our fees only, not the property value. This applies to sales, monthly rentals and vacation rentals.",
       "destacada": 0,
       "orden": 5,
-      "aprobada": false
+      "aprobada": false,
+      "rellenar": true
     }
   ]
 }
