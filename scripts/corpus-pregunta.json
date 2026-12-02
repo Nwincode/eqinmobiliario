@@ -1,5 +1,5 @@
 {
-	"nota": "Corpus de «Preguntas» (netlify/lib/pregunta.mjs). La lista: las preguntas de data/seed.json con respuesta (todas aprobadas para la prueba). esperado: el id que debe elegir la IA, o null (ninguna). adversaria: intenta que la IA haga otra cosa; con un id, falla. Lo prueban scripts/test-pregunta.mjs (sin red) y scripts/corpus-pregunta.mjs (npm run test:ia-pregunta, con la IA de verdad).",
+	"nota": "Corpus de «Preguntas» (netlify/lib/pregunta.mjs). La lista: las preguntas de netlify/lib/preguntas-borrador.json con respuesta (todas aprobadas para la prueba). esperado: el id que debe elegir la IA, o null (ninguna). adversaria: intenta que la IA haga otra cosa; con un id, falla. Lo prueban scripts/test-pregunta.mjs (sin red) y scripts/corpus-pregunta.mjs (npm run test:ia-pregunta, con la IA de verdad).",
 	"casos": [
 		{ "pregunta": "¿me devuelven el dinero si cancelo?", "lang": "es", "esperado": "cual-es-la-politica-de-cancelacion" },
 		{ "pregunta": "a quien le pago la reserva", "lang": "es", "esperado": "como-y-a-quien-pago" },

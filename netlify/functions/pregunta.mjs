@@ -31,19 +31,27 @@ const MAX_PEDIDO = 1_024;
 const ERROR = { error: 'No encontramos esa respuesta.' };
 const ID_OK = /^[a-z0-9-]{1,60}$/;
 
-// Lo encendido y las aprobadas (con el contacto de Contenido, para saber cuáles salen), recordados 5 minutos por
-// instancia; pedidos a la vez comparten la misma lectura. Si no se pueden leer, se lanza (503).
-let memoria = { hasta: 0, site: null, docs: null, leyendo: null };
-function leer() {
-	if (memoria.docs && Date.now() < memoria.hasta) return Promise.resolve(memoria);
-	if (memoria.leyendo) return memoria.leyendo;
-	memoria.leyendo = Promise.all([leerPublico('settings/site'), donde('preguntas', 'aprobada', true)])
-		.then(([site, docs]) => {
-			memoria = { hasta: Date.now() + 5 * 60_000, site: site || {}, docs, leyendo: null };
-			return memoria;
+// Lo de Contenido (encendida y el contacto, para saber qué respuestas salen), recordado 5 minutos por instancia, como en
+// la búsqueda por frase: si no se puede leer, cuenta como apagada.
+let ajuste = { hasta: 0, site: {} };
+async function contenido() {
+	if (Date.now() < ajuste.hasta) return ajuste.site;
+	ajuste = { hasta: Date.now() + 5 * 60_000, site: (await leerPublico('settings/site').catch(() => null)) || {} };
+	return ajuste.site;
+}
+// Las aprobadas, recordadas 5 minutos por instancia; pedidos a la vez comparten la misma lectura. Si no se pueden leer,
+// se lanza (503).
+let catalogo = { hasta: 0, docs: null, leyendo: null };
+function aprobadas() {
+	if (catalogo.docs && Date.now() < catalogo.hasta) return Promise.resolve(catalogo.docs);
+	if (catalogo.leyendo) return catalogo.leyendo;
+	catalogo.leyendo = donde('preguntas', 'aprobada', true)
+		.then((docs) => {
+			catalogo = { hasta: Date.now() + 5 * 60_000, docs, leyendo: null };
+			return docs;
 		})
-		.finally(() => { memoria.leyendo = null; });
-	return memoria.leyendo;
+		.finally(() => { catalogo.leyendo = null; });
+	return catalogo.leyendo;
 }
 
 async function cuerpo(req) {
@@ -59,12 +67,16 @@ async function votar(req, context) {
 	const id = typeof body?.id === 'string' && ID_OK.test(body.id) ? body.id : '';
 	const voto = body?.voto;
 	if (!id || !['si', 'no'].includes(voto)) return json(400, ERROR);
+	// Solo de una pregunta aprobada, antes de contar nada en la base (un id inventado no escribe nada).
+	try {
+		if (!(await aprobadas()).some((q) => q.id === id)) return json(404, ERROR);
+	} catch (err) {
+		console.error('Pregunta (voto, aprobadas):', err.message);
+		return json(503, ERROR);
+	}
 	const ip = ipDe(req, context);
 	if (await votoUno(`${ip}:${id}`) || await votoIp(ip) || await votoSitio('todas')) return json(429, ERROR);
 	try {
-		// Solo de una pregunta aprobada (un id inventado no crea nada).
-		const { docs } = await leer();
-		if (!docs.some((q) => q.id === id)) return json(404, ERROR);
 		await sumar([{ ruta: `votosPreguntas/${id}`, n: 1, campo: voto }]);
 		return new Response(null, { status: 204 });
 	} catch (err) {
@@ -83,22 +95,23 @@ export default async (req, context) => {
 	const lang = idiomaDe(body?.lang);
 	if (!pregunta || !lang) return json(400, ERROR);
 
-	let datos;
-	try {
-		datos = await leer();
-	} catch (err) {
-		console.error('Pregunta (aprobadas):', err.message);
-		return json(503, ERROR);
-	}
-	if (!datos.site?.ia?.respuestasPreguntas) return json(403, ERROR);
-	// Los topes, antes de llamar a la IA.
+	const site = await contenido();
+	if (!site.ia?.respuestasPreguntas) return json(403, ERROR);
+	// Los topes, antes de leer las aprobadas y de llamar a la IA.
 	const ip = ipDe(req, context);
 	if (await porIp(ip) || await porIpHora(ip) || await porIpDia(ip)) return json(429, ERROR);
 	if (await porHora('todas')) return json(429, ERROR);
 	if (await porDia('todas')) return json(429, ERROR);
+	let lista;
+	try {
+		lista = listaParaIA(await aprobadas(), site, lang);
+	} catch (err) {
+		console.error('Pregunta (aprobadas):', err.message);
+		return json(503, ERROR);
+	}
 
 	try {
-		const { id } = await idDePregunta(client, MODEL_FRASE, pregunta, listaParaIA(datos.docs, datos.site, lang));
+		const { id } = await idDePregunta(client, MODEL_FRASE, pregunta, lista);
 		return id ? json(200, { id }) : json(422, ERROR);
 	} catch (err) {
 		if (err instanceof Anthropic.APIConnectionTimeoutError) return json(504, ERROR);

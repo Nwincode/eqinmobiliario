@@ -3800,6 +3800,7 @@ input[type="password"]::-ms-clear { display: none; }
 .pq-adm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
 .pq-adm-tit { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .pq-adm-ayuda { font-size: 14px; line-height: 20px; color: var(--adm-muted); }
+.pq-adm-pagina { margin-top: 12px; }
 .pq-adm-sec { display: flex; gap: 8px; margin: 24px 0 8px; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--adm-primary); }
 .pq-adm-sec span { color: var(--adm-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
 .pq-adm-filas { display: grid; gap: 8px; }

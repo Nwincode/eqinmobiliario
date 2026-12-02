@@ -619,5 +619,53 @@ test('formularios: la trampa para bots no se parece a nada que el autollenado de
 	assert.ok(n > 0, 'no hay formularios con trampa');
 });
 
+// «Preguntas»: ningún texto sin aprobar llega al sitio (el borrador va solo con /api/sembrar-preguntas), y la página de
+// preguntas frecuentes queda con lo escrito en Páginas hasta que el dueño enciende «Armar la página…» con 2 o más.
+{
+	const borrador = JSON.parse(readFileSync(path.join(ROOT, 'netlify/lib/preguntas-borrador.json'), 'utf8')).preguntas;
+	const archivos = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? archivos(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+	const textos = (dir) => archivos(dir).filter((f) => /\.(html|json|js|txt|xml|css)$/.test(f)).map((f) => [f.slice(dir.length), readFileSync(f, 'utf8')]);
+	// Respuestas que solo están en el borrador (no en las páginas escritas a mano).
+	const soloBorrador = borrador.map((q) => q.respuesta).filter((r) => r.length > 60 && !JSON.stringify(ejemplo.pages).replace(/\]\([^)]*\)/g, '').replace(/\[/g, '').includes(r.slice(0, 50)));
+	test('ningún texto del borrador de preguntas llega al sitio (ni /data/seed.json ni el archivo de la función)', () => {
+		assert.ok(soloBorrador.length > 20);
+		assert.ok(!existsSync(path.join(dist, 'netlify')));
+		for (const [f, t] of textos(dist)) for (const r of soloBorrador) assert.ok(!t.includes(r.slice(0, 50)), `${f}: ${r.slice(0, 50)}`);
+		assert.ok(!('preguntas' in JSON.parse(readFileSync(path.join(dist, 'data/seed.json'), 'utf8'))));
+		assert.match(readFileSync(path.join(dist, 'index.html'), 'utf8'), /^(?![\s\S]*pq-flot)/, 'sin aprobadas, sin «?»');
+	});
+	// Con 5 aprobadas: el «?» sale; la página, según el interruptor.
+	const conPreguntas = (armarPagina) => {
+		const datos = JSON.parse(JSON.stringify(ejemplo));
+		datos.preguntas = borrador.map((q, i) => ({ ...q, aprobada: i < 5 }));
+		datos.settings.preguntas = { armarPagina };
+		const f = path.join(tmp, `seed-preguntas-${armarPagina}.json`), d = path.join(tmp, `dist-preguntas-${armarPagina}`);
+		writeFileSync(f, JSON.stringify(datos));
+		execFileSync(process.execPath, [path.join(ROOT, 'scripts/build.mjs')], { cwd: ROOT, env: { ...env, SEED_FILE: f, DIST_DIR: d }, stdio: ['ignore', 'pipe', 'pipe'] });
+		const leerP = (u) => readFileSync(path.join(d, u, 'index.html'), 'utf8');
+		return { es: leerP('preguntas-frecuentes'), en: leerP('en/faq'), inicio: leerP(''), d };
+	};
+	const faq = (h) => ldDe(h, 'FAQPage');
+	const apagada = conPreguntas(false), encendida = conPreguntas(true);
+	test('preguntas: con el interruptor apagado, la página queda con lo escrito en Páginas y su FAQPage', () => {
+		assert.match(apagada.inicio, /class="btn btn-primary pq-flot btn-ico"/);
+		for (const [h, pagina] of [[apagada.es, ejemplo.pages.find((x) => x.id === 'preguntas-frecuentes')], [apagada.en, ejemplo.pages.find((x) => x.id === 'faq-en')]]) {
+			const ld = faq(h);
+			assert.ok(ld && ld.mainEntity.length >= 2);
+			assert.equal(ld.mainEntity[0].name, pagina.contenido.match(/^##\s+(.+)$/m)[1]);
+			assert.ok(!ld.mainEntity.some((x) => x.name === borrador[0].pregunta || x.name === borrador[0].preguntaEn));
+		}
+	});
+	test('preguntas: encendido (con 2 o más), la página y su FAQPage salen de las aprobadas', () => {
+		const ld = faq(encendida.es);
+		assert.deepEqual(ld.mainEntity.map((x) => x.name), borrador.slice(0, 5).map((q) => q.pregunta));
+		assert.match(encendida.es, new RegExp(borrador[0].respuesta.slice(0, 40).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+		assert.deepEqual(faq(encendida.en).mainEntity.map((x) => x.name), borrador.slice(0, 5).map((q) => q.preguntaEn));
+		assert.ok(!encendida.es.includes(borrador[5].respuesta.slice(0, 50)), 'nada sin aprobar');
+		const feed = JSON.parse(readFileSync(path.join(encendida.d, 'feeds/preguntas-es.json'), 'utf8'));
+		assert.deepEqual(feed.map((q) => q.id), borrador.slice(0, 5).map((q) => q.id));
+	});
+}
+
 if (!process.env.GUARDAR) rmSync(tmp, { recursive: true, force: true });
 console.log(`${ok} pruebas del sitio generado pasan${process.exitCode ? ' (con fallas)' : ''}.`);

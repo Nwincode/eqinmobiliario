@@ -1524,15 +1524,19 @@ await espera('equipo sí escribe en una cancelada', crear('admin1', msj(), m('eq
 	await espera('un asesor lee un borrador (control)', leer('asesor7', 'preguntas/p2'), true);
 	await espera('el administrador borra una pregunta', fetch(`${H}/preguntas/p2`, { method: 'DELETE', headers: cab('admin1') }).then((r) => r.status), true);
 	await espera('un asesor borra una pregunta', fetch(`${H}/preguntas/p1`, { method: 'DELETE', headers: cab('asesor7') }).then((r) => r.status), false);
+	await espera('reglas/r11 se lee sin sesión (las de Preguntas publicadas)', leer(null, 'reglas/r11').then((s) => (s === 404 ? 200 : s)), true);
+	await espera('reglas/r12 no se lee (aún no existe)', leer(null, 'reglas/r12').then((s) => (s === 404 ? 200 : s)), false);
 	await poner('votosPreguntas/p1', { si: 3, no: 1 });
 	await espera('el administrador lee los votos (control)', leer('admin1', 'votosPreguntas/p1'), true);
 	await espera('anónimo lee los votos', leer(null, 'votosPreguntas/p1'), false);
 	await espera('un asesor lee los votos', leer('asesor7', 'votosPreguntas/p1'), false);
 	await espera('anónimo escribe un voto', escribir(null, 'votosPreguntas/p1', { si: 100 }), false);
 	await espera('el administrador escribe un voto', escribir('admin1', 'votosPreguntas/p1', { si: 100 }), false);
-	await espera('el administrador marca que puso el borrador', crear('admin1', 'meta/preguntas', { sembradas: true }), true);
+	await espera('el administrador escribe la marca del borrador (la pone el servidor)', crear('admin1', 'meta/preguntas', { sembradas: 50 }), false);
+	await poner('meta/preguntas', { sembradas: 50 });
+	await espera('el administrador lee la marca (control)', leer('admin1', 'meta/preguntas'), true);
 	await espera('un asesor lee la marca', leer('asesor7', 'meta/preguntas'), false);
-	await espera('el administrador cambia la marca (no se vuelve a sembrar)', escribir('admin1', 'meta/preguntas', { sembradas: false }), false);
+	await espera('el administrador cambia la marca (no se vuelve a sembrar)', escribir('admin1', 'meta/preguntas', { sembradas: 0 }), false);
 }
 console.log(`\n${n - fallas} de ${n} correctos`);
 if (fallas) process.exit(1);

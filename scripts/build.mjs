@@ -24,7 +24,7 @@ import { separarCasas, casaReparada, ajustesSanos, fichasEnSitemap, revisarCatal
 import { escrituraConfigurada, transaccion } from '../netlify/lib/firestore-escritura.mjs';
 import { urlPagina, redireccionesPaginas } from '../admin/js/rutas.js';
 import { huellaDelPanel } from './lib/huella-panel.mjs';
-import { publicas, contenidoFaq } from '../admin/js/preguntas.js';
+import { publicas, contenidoFaq, MIN_PAGINA } from '../admin/js/preguntas.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // DIST_DIR: otra carpeta de salida (las pruebas generan un sitio de ejemplo sin tocar dist/).
@@ -75,9 +75,14 @@ async function loadData(config) {
 		db.queryTrue('testimonials', 'activo'),
 		db.queryTrue('pages', 'publicado'),
 		db.queryTrue('posts', 'publicado'),
-		// Las preguntas aprobadas (Contenido → Preguntas frecuentes). Si no se pueden leer (p. ej. las reglas nuevas aún no
-		// están publicadas), se publica sin ellas: el «?» no sale y las páginas de preguntas quedan como están.
-		db.queryTrue('preguntas', 'aprobada').catch((err) => { console.warn(`  ⚠ No se leyeron las preguntas aprobadas (${err.message.slice(0, 120)}): se publica sin el «?».`); return []; })
+		// Las preguntas aprobadas (Contenido → Preguntas frecuentes). Solo si las reglas no dejan leerlas (las nuevas aún no
+		// están publicadas: 403), se publica sin ellas (sin «?»; las páginas de preguntas quedan como están). Cualquier otra
+		// falla detiene la publicación, como las demás lecturas.
+		db.queryTrue('preguntas', 'aprobada').catch((err) => {
+			if (!/respondió 403|PERMISSION_DENIED/.test(err.message)) throw err;
+			console.warn('  ⚠ Las reglas no dejan leer las preguntas aprobadas (¿falta publicar firestore.rules?): se publica sin el «?».');
+			return [];
+		})
 	]);
 	// «Importar datos iniciales» (Publicar, en el panel) solo sirve con la base vacía: con casas guardadas no se ofrece.
 	if (!settings) throw new Error(`Firestore no tiene settings/site: no se publica (el sitio anterior sigue en línea). ${properties.length
@@ -688,11 +693,13 @@ async function main() {
 	if (siteEn) siteEn.contacto = { ...siteEn.contacto, horario: horarioEn(site.contacto.horario) };
 	const pagesEn = enActivo ? normalizePages(data.pagesEn, '/en') : [];
 	// «Preguntas»: las aprobadas de cada idioma (admin/js/preguntas.js), con el contacto y las redes de Contenido puestos.
-	// Con una aprobada o más, la página de preguntas frecuentes de ese idioma se arma con ellas (su introducción se queda);
-	// sin ninguna, queda como está (el texto de Páginas).
+	// La página de preguntas frecuentes de ese idioma se arma con ellas (su introducción se queda) solo con el interruptor
+	// del dueño encendido (Contenido → Preguntas frecuentes, settings/site → preguntas.armarPagina) y MIN_PAGINA o más;
+	// si no, queda como está (el texto de Páginas, con sus datos para Google).
+	const armarFaq = Boolean(site.preguntas && site.preguntas.armarPagina === true);
 	const preguntasDe = (lang, lista, paginas, slug) => {
 		const faq = paginas.find((x) => x.slug === slug);
-		if (faq && lista.length) Object.assign(faq, { contenido: contenidoFaq(faq.contenido, lista), _preguntas: lista });
+		if (faq && armarFaq && lista.length >= MIN_PAGINA) Object.assign(faq, { contenido: contenidoFaq(faq.contenido, lista), _preguntas: lista });
 		return { lista, ia: Boolean(site.ia && site.ia.respuestasPreguntas), todas: faq ? faq.url : '' };
 	};
 	const preguntasEs = preguntasDe('es', publicas(data.preguntas || [], site, 'es'), pages, 'preguntas-frecuentes');

@@ -519,12 +519,13 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     // «¿Te sirvió?» de cada respuesta: lo cuenta el servidor (netlify/functions/pregunta.mjs, cuenta de escritura) y lo
-    // lee el administrador. Y la marca de que las preguntas del borrador ya se pusieron (el panel lo hace una sola vez).
+    // lee el administrador. Y la marca de que las preguntas del borrador ya se pusieron: la escribe el servidor
+    // (netlify/functions/sembrar-preguntas.mjs) una sola vez; el administrador la lee.
     match /votosPreguntas/{id} {
       allow read: if isAdmin();
     }
     match /meta/preguntas {
-      allow read, create: if isAdmin();
+      allow read: if isAdmin();
     }
 
     // Requerimientos de clientes (búsquedas guardadas por los asesores).
@@ -929,7 +930,8 @@ service cloud.firestore {
       // r9: la foto del chat en fotosChat/{solicitud}/, el tope de mensajes del cliente (id c1 … c200) y el comprobante de la comisión por ruta.
       // r10: las de los pedidos del dueño, la ubicación por listas y los datos de pago por partes (desde aquí se comprueba
       // sin entrar si ya se publicaron: un get anónimo de reglas/r10 da 404 con estas y 403 con las de antes).
-      allow get: if version in ['r5', 'r6', 'r7', 'r8', 'r9', 'r10'];
+      // r11: Preguntas (preguntas, votosPreguntas, meta/preguntas).
+      allow get: if version in ['r5', 'r6', 'r7', 'r8', 'r9', 'r10', 'r11'];
     }
     match /chatsPorSolicitud/{leadId} {
       // Lo crea el servidor junto con su solicitud y su chat (netlify/functions/solicitud.mjs). El administrador se lo pone a

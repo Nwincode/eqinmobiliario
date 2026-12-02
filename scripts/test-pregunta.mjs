@@ -6,11 +6,13 @@
 import './simulado/activar.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { S, limpiar, poner, leer } from './simulado/base.mjs';
-import { publicas, destacadas, rellenar, faltaRespuesta, contenidoFaq, revisarPregunta, DESTACADAS } from '../admin/js/preguntas.js';
+import { S, limpiar, poner, leer, hijos } from './simulado/base.mjs';
+import { publicas, destacadas, rellenar, faltaRespuesta, contenidoFaq, revisarPregunta, marcasQueFaltan, textoSimple, DESTACADAS } from '../admin/js/preguntas.js';
 import { preguntaValida, idiomaDe, listaParaIA, esquema, pedido, sanear, SISTEMA, PREGUNTA_MAX } from '../netlify/lib/pregunta.mjs';
 
-const seed = JSON.parse(readFileSync(new URL('../data/seed.json', import.meta.url), 'utf8'));
+// El borrador va solo con la función que lo siembra (no en data/seed.json, que se publica).
+const seed = JSON.parse(readFileSync(new URL('../netlify/lib/preguntas-borrador.json', import.meta.url), 'utf8'));
+const seedPublico = JSON.parse(readFileSync(new URL('../data/seed.json', import.meta.url), 'utf8'));
 const corpus = JSON.parse(readFileSync(new URL('./corpus-pregunta.json', import.meta.url), 'utf8'));
 const site = { contacto: { telefono: '+502 5913-1276', email: 'hola@ejemplo.gt', horario: 'Lunes a sábado, 9:00 a 18:00' }, redes: { instagram: 'https://instagram.com/x', facebook: 'https://facebook.com/x' } };
 // Para probar: todas las del borrador que tienen respuesta, aprobadas.
@@ -21,6 +23,7 @@ const t = async (nombre, fn) => { limpiar(); S.pedidosIA = []; S.ia = null; S.ia
 
 await t('borrador: 50 preguntas, ninguna aprobada; las de «[completar: …]» no se pueden aprobar', () => {
 	assert.equal(seed.preguntas.length, 50);
+	assert.ok(!('preguntas' in seedPublico), 'el borrador no va en data/seed.json (se publica en /data/seed.json)');
 	assert.ok(seed.preguntas.every((q) => q.aprobada === false));
 	assert.equal(new Set(seed.preguntas.map((q) => q.id)).size, 50, 'ids únicos');
 	assert.ok(seed.preguntas.every((q) => /^[a-z0-9-]{1,60}$/.test(q.id) && ['noche', 'comprar', 'publicar', 'empresa'].includes(q.grupo)));
@@ -39,6 +42,14 @@ await t('al publicar: contacto, horario y redes de Contenido; sin el dato, esa r
 	const lista = publicas(aprobadas, { ...site, redes: {} });
 	assert.ok(!lista.some((q) => q.id === 'tienen-redes-sociales'), 'sin redes, no sale');
 	assert.match(lista.find((q) => q.id === 'como-los-contacto-y-en-que-horario').r, /\+502 5913-1276.*lunes a sábado/);
+});
+
+await t('lo que falta en Contenido para una respuesta; el formato de Markdown se quita (texto simple)', () => {
+	assert.deepEqual(marcasQueFaltan('Sí: {redes}; al {telefono}.', { contacto: { telefono: '+502 1' }, redes: {} }), ['redes']);
+	assert.deepEqual(marcasQueFaltan('Sí: {redes}.', site), []);
+	assert.equal(textoSimple('**Sí**. Lee la [guía](/blog/x/).\n# Nota\n- uno `dos`'), 'Sí. Lee la guía.\nNota\nuno dos');
+	const [q] = publicas([{ id: 'x', grupo: 'noche', aprobada: true, pregunta: '¿**Pago**?', respuesta: 'Mira [aquí](/x/).' }], site);
+	assert.deepEqual([q.p, q.r], ['¿Pago?', 'Mira aquí.']);
 });
 
 await t('aprobadas: en el orden de los grupos; en inglés solo las que tienen su inglés; un documento roto no sale', () => {
@@ -65,6 +76,8 @@ await t('página de preguntas frecuentes: su introducción se queda y las aproba
 	const lista = publicas(aprobadas, site).slice(0, 3);
 	const md = contenidoFaq('Te ayudamos.\n\n## ¿Vieja?\n\nSí.', lista);
 	assert.match(md, /^Te ayudamos\.\n\n## ¿Cómo reservo una casa por noche\?\n\nElige fechas/);
+	const cancela = publicas(aprobadas, site).find((q) => q.id === 'cual-es-la-politica-de-cancelacion');
+	assert.match(contenidoFaq('', [cancela]), /Son tres:\n\nFlexible:/, 'cada renglón, su párrafo');
 	assert.doesNotMatch(md, /Vieja/);
 });
 
@@ -228,9 +241,9 @@ await t(`función: ${TOPES.porIpPorMinuto} por minuto, ${TOPES.porIpPorHora} por
 	S.reloj += 3_600_000;
 	while (bien < TOPES.porIpPorDia) { S.reloj += 61_000; if (bien % TOPES.porIpPorHora === 0) S.reloj += 3_600_000; for (let i = 0; i < TOPES.porIpPorMinuto && bien < TOPES.porIpPorDia; i++) bien += (await pedir('¿a quién pago?', {}, una)).status === 200; }
 	S.reloj += 3_600_000;
-	S.pedidosIA = [];
+	S.pedidosIA = []; S.lecturasDonde = []; otroRato();
 	assert.equal((await pedir('¿a quién pago?', {}, una)).status, 429, 'el día');
-	assert.equal(S.pedidosIA.length, 0);
+	assert.deepEqual([S.pedidosIA.length, S.lecturasDonde.filter((x) => x.col === 'preguntas').length], [0, 0], 'ni se leen las aprobadas');
 	assert.equal((await pedir('¿a quién pago?')).status, 200, 'otra IP sigue');
 });
 
@@ -265,8 +278,12 @@ await t('«¿Te sirvió?»: suma al contador de esa respuesta, sin saber quién;
 	assert.equal((await votar('como-y-a-quien-pago', 'si', '5.5.5.5')).status, 204, 'otro día');
 });
 
-await t('«¿Te sirvió?»: un borrador o un id inventado no se cuenta; voto raro → 400; sin cuenta de escritura → 503', async () => {
+await t('«¿Te sirvió?»: un borrador o un id inventado no se cuenta ni escribe nada en la base; voto raro → 400; sin cuenta de escritura → 503', async () => {
 	preparar();
+	const limites = () => [...S.docs.keys()].filter((k) => k.startsWith('limites/')).length;
+	const antes = limites();
+	for (let i = 0; i < 20; i++) assert.equal((await votar(`inventado-${i}`, 'si', '3.3.3.3')).status, 404);
+	assert.equal(limites(), antes, 'ningún contador escrito');
 	assert.equal((await votar('me-dan-factura', 'si')).status, 404);
 	assert.equal((await votar('no-existe', 'si')).status, 404);
 	assert.equal(leer('votosPreguntas/no-existe'), null);
@@ -284,6 +301,26 @@ await t(`«¿Te sirvió?»: ${TOPES_VOTO.porIpPorDia} votos por IP al día`, asy
 	let bien = 0;
 	for (let i = 0; i < TOPES_VOTO.porIpPorDia + 5; i++) bien += (await votar(ids[i], 'si', '4.4.4.4')).status === 204;
 	assert.equal(bien, TOPES_VOTO.porIpPorDia);
+});
+
+// ---------------------------------------------------------------- El borrador (POST /api/sembrar-preguntas)
+const { default: sembrar } = await import('../netlify/functions/sembrar-preguntas.mjs');
+const sembrarComo = (staff) => { S.staff = staff; return sembrar(new Request('http://x/api/sembrar-preguntas', { method: 'POST' })); };
+
+await t('borrador: solo el administrador; pone las 50 sin aprobar una sola vez (meta/preguntas)', async () => {
+	assert.equal((await sembrarComo(null)).status, 403);
+	assert.equal((await sembrarComo({ uid: 'a', admin: false })).status, 403, 'un asesor no');
+	assert.equal(hijos('preguntas').length, 0);
+	S.sinEscritura = true;
+	assert.equal((await sembrarComo({ uid: 'a', admin: true })).status, 503);
+	S.sinEscritura = false;
+	const r = await sembrarComo({ uid: 'a', admin: true });
+	assert.deepEqual(await r.json(), { sembradas: 50 });
+	assert.equal(hijos('preguntas').length, 50);
+	assert.ok(hijos('preguntas').every((q) => q.aprobada === false && Object.keys(q).sort().join() === 'aprobada,destacada,grupo,id,orden,pregunta,preguntaEn,respuesta,respuestaEn,updatedAt'));
+	poner('preguntas/como-y-a-quien-pago', { ...leer('preguntas/como-y-a-quien-pago'), aprobada: true, respuesta: 'Editada por el dueño.' });
+	assert.deepEqual(await (await sembrarComo({ uid: 'a', admin: true })).json(), { sembradas: 0 });
+	assert.equal(leer('preguntas/como-y-a-quien-pago').respuesta, 'Editada por el dueño.', 'no escribe encima');
 });
 
 console.log(`${n} pruebas de «Preguntas» pasan.`);

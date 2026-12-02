@@ -2098,7 +2098,8 @@ export function portalPage(ctx) {
 		// Los enlaces viejos llevan el id del resumen después de «#t=»: sin Analytics ni nada que lo mande a terceros.
 		noReferrer: true,
 		sinRastreo: true,
-		// El WhatsApp ya está en la página («Pedir mi acceso»): sin el flotante, que tapaba el texto.
-		sinFlotante: true
+		// El WhatsApp ya está en la página («Pedir mi acceso»): sin el flotante, que tapaba el texto (ni el «?», que va con él).
+		sinFlotante: true,
+		sinPreguntas: true
 	}, body);
 }

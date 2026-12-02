@@ -18,6 +18,8 @@ export const MAX_PREGUNTA = 200;
 export const MAX_RESPUESTA = 2000;
 // Las destacadas que salen en el «?»: 8, con lo de la página primero (en una casa por noche, lo de reservar).
 export const DESTACADAS = 8;
+// La página de preguntas frecuentes se arma con las aprobadas solo con el interruptor encendido y al menos estas.
+export const MIN_PAGINA = 2;
 const ORDEN = { noche: ['noche', 'empresa', 'comprar', 'publicar'], otra: ['comprar', 'publicar', 'empresa', 'noche'] };
 
 // Sin respuesta, o con un hueco «[completar: …]» del borrador: no se puede aprobar.
@@ -25,6 +27,19 @@ export const faltaRespuesta = (texto) => !String(texto || '').trim() || /\[compl
 
 // Lo que sale de Contenido → Contacto y redes, puesto al publicar: {telefono}, {correo}, {horario} y {redes}. Si falta el
 // dato, null (esa respuesta no sale hasta que se llene).
+// Lo que falta en Contenido para que salga una respuesta con llaves: ['redes'], [] si no falta nada.
+export function marcasQueFaltan(texto, site = {}, lang = 'es') {
+	return [...new Set([...String(texto || '').matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].filter((k) => MARCAS.includes(k) && rellenar(`{${k}}`, site, lang) === null);
+}
+
+// Las respuestas son texto simple: el formato de Markdown que se cuele (**negrita**, [enlace](url), # título, `código`)
+// se quita, para que el «?», la página y sus datos para Google digan exactamente lo mismo.
+export const textoSimple = (t) => String(t || '')
+	.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+	.replace(/(\*\*|__|`)/g, '')
+	.replace(/^\s{0,3}#{1,6}\s+/gm, '')
+	.replace(/^\s{0,3}[*+-]\s+/gm, '');
+
 const REDES = [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['linkedin', 'LinkedIn'], ['tiktok', 'TikTok'], ['youtube', 'YouTube']];
 export const MARCAS = ['telefono', 'correo', 'horario', 'redes'];
 export function rellenar(texto, site = {}, lang = 'es') {
@@ -57,9 +72,9 @@ export function publicas(docs = [], site = {}, lang = 'es') {
 	return (Array.isArray(docs) ? docs : [])
 		.filter((q) => q && q.aprobada === true && typeof q.id === 'string')
 		.map((q) => {
-			const p = texto(en ? q.preguntaEn : q.pregunta, MAX_PREGUNTA);
+			const p = textoSimple(texto(en ? q.preguntaEn : q.pregunta, MAX_PREGUNTA));
 			const crudo = texto(en ? q.respuestaEn : q.respuesta, MAX_RESPUESTA);
-			const r = crudo && !faltaRespuesta(crudo) ? rellenar(crudo, site, lang) : null;
+			const r = crudo && !faltaRespuesta(crudo) ? rellenar(textoSimple(crudo), site, lang) : null;
 			return p && r ? { id: q.id, g: grupos.includes(q.grupo) ? q.grupo : 'empresa', p, r, d: Number(q.destacada) > 0 ? Number(q.destacada) : 0, o: Number(q.orden) || 0 } : null;
 		})
 		.filter(Boolean)
@@ -77,7 +92,8 @@ export function destacadas(lista = [], noche = false) {
 // Así la página y sus datos para Google (FAQPage) dicen lo mismo que el «?».
 export function contenidoFaq(introDe, lista) {
 	const intro = String(introDe || '').split(/^##\s+/m)[0].trim();
-	return [intro, ...lista.map((q) => `## ${q.p}\n\n${q.r}`)].filter(Boolean).join('\n\n');
+	// Cada renglón de la respuesta, su párrafo (como se ve en el «?»).
+	return [intro, ...lista.map((q) => `## ${q.p}\n\n${q.r.split('\n').filter((x) => x.trim()).join('\n\n')}`)].filter(Boolean).join('\n\n');
 }
 
 // Lo que el panel revisa antes de guardar (las reglas revisan lo mismo). '' si está bien.
