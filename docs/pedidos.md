@@ -8,7 +8,7 @@
 - [x] 2026-11-25 «una skill que haga que se cumpla lo que pido» → no existe; se agregó este control (hook).
 - [x] 2026-11-25 Tarea 2 del usuario: publicar las reglas en Firebase → «reglas publicadas» (26-nov).
 - [x] 2026-11-25 Tarea 3 del usuario: migración → «ya funcionó» (26-nov), tras dar los roles de Storage.
-- [~] 2026-11-25 Cola 4 a 25 (contador) → 4 (dos pasos): encendido en Google (26-nov); falta que el usuario inscriba su teléfono.
+- [~] 2026-11-25 Cola 4 a 25 (contador) → 4 (dos pasos): encendido en Google (26-nov); el usuario dice que ya lo inscribió (1-dic); sin comprobar desde aquí.
 - [x] 2026-11-25 «dame las instrucciones y las reglas.» → enviados los 2 archivos y los pasos.
 - [x] 2026-11-26 «no puedo abrir las rules dame el codigo de ambas» → página con las 2 reglas y botón Copiar.
 - [x] 2026-11-26 «reglas publicadas» → anotado; le pasé la tarea 3.
@@ -132,3 +132,4 @@
 - [~] 2026-12-01 «Sí, programalo, lo recomendado» → en curso: buscador sencillo + avanzado tal cual la maqueta, campo Condición, zonas solo con casas, cuenta de la empresa en el panel (Ver lo que debo y estado de cuenta). Respaldo: main antes = 115711e.
 - [x] 2026-12-01 «oye tengo pendientes ocntigo, recuerdame los pendientes si no te respondo lo que quieres por favor.» → lista de sus pendientes dada; regla en CLAUDE.md (§3): se los recuerdo al final si no responde.
 - [x] 2026-12-01 «ok dame las instrucciones que necesitas que haga.» → pasos dados: «Datos de antes» en Publicar, verificación en dos pasos con Google Authenticator, 5 decisiones de sí/no; reglas y cuenta, cuando avise.
+- [x] 2026-12-01 «1. Todo está en el formato nuevo desde el 28 nov 2026. 2. eso ya lo hicimos de autenticator! recuerda pero puedes confirmar si lo haz hecho. 3. Eso tambien lo hemos hecho 4. Eso tambien 5. pues hoy no me lo pidio.» → «Datos de antes» hecho (28 nov). Dos pasos: dice que ya inscribió Authenticator; no se puede confirmar desde aquí (sin acceso a Firebase); si la sesión ya estaba abierta no pide el código; prueba: cerrar sesión y volver a entrar.
