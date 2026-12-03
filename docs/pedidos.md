@@ -197,3 +197,4 @@
 - [x] 2026-12-03 «funciona o no funciona?» → sitio funciona y ve la clave; buscador con IA apagado y sin medir: no se sabe aún si acierta.
 - [x] 2026-12-03 «dejalo asi» → queda así: buscador con IA apagado, medición para otro día (opción 1).
 - [x] 2026-12-03 «que hay pendiente» → lista corta: capturas 14–17 (en curso), 50 preguntas FAQ, cuenta de empresa, medición IA (aplazada), clave sin vencer para Netlify.
+- [~] 2026-12-03 «que haces se han abierto pestañas en eq» → son las sesiones en segundo plano que abrí (mejoras 14–17 y dos de medición, ya paradas); la de PTG es aparte. Espera su sí para cerrar las dos de medición.
