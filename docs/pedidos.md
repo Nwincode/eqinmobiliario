@@ -168,3 +168,4 @@
 - [~] 2026-12-03 «ya clave ya esta puesta» — esta sesión no ve la clave (se carga al abrir una sesión nueva); la medición se corre allá.
 - [x] 2026-12-03 «ya te han abierto dspues de haberlo creado.» — la clave está guardada en el entorno, pero esta máquina arrancó antes y no la recibe; se lanzó una sesión nueva que corre la medición.
 - [x] 2026-12-03 «cerraré el medir ia del buscador. Haz una tarea diaria de vigilar el SEO de la pagina con los buscadores, ias, y en todos lados que la tenemos anexada y da recomendaciones donde mas podemos colocarlo» — tarea programada «Vigilancia SEO diaria», 5:40 a. m. hora de Guatemala, aviso al celular; historial en docs/seo-vigilancia.md de la rama vigilancia-seo.
+- [x] 2026-12-03 «es viable cerrar esta pestaña?»
