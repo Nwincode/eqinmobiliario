@@ -408,7 +408,7 @@ paso('La campana del socio avisa la solicitud con un enlace a ella', antesDeConf
 const waSocio = await socio.p.locator('.admin-main a[href*="wa.me"]').evaluateAll((a) => a.map((x) => decodeURIComponent(x.href)));
 paso('El socio no ve teléfono, correo ni WhatsApp del cliente', !/305\s?555|555 1234|ana@example/.test(await socio.p.locator('body').innerText()) && waSocio.every((u) => !/5551234/.test(u)));
 paso('El socio le escribe al equipo por WhatsApp con el código de la solicitud', waSocio.some((u) => u.includes('50259131276') && u.includes(codigo)), waSocio.join(' | ').slice(0, 200));
-paso('La solicitud marca «Mensaje sin responder»', /Mensaje sin responder/.test(await tarjeta.innerText()));
+paso('La solicitud marca el mensaje sin responder (número sobre el chat)', await tarjeta.locator('[aria-label*="mensaje sin responder"] .avisos-numero').count() === 1);
 // El chat vive en Mensajes: el icono de la solicitud lleva ahí (una sola conversación, sin ventana aparte).
 paso('El icono de chat de la solicitud lleva a Mensajes', await tarjeta.locator('[aria-label="Chat con el cliente"]').getAttribute('href') === `#/mensajes/${encodeURIComponent(codigo)}`);
 await tarjeta.locator('[aria-label="Chat con el cliente"]').click();
