@@ -180,3 +180,4 @@
 - [x] 2026-12-03 «dame una mezcla de antropic .... y eqinmobiliario para una mezcla» → nombres para la clave: eq-anthropic-prueba (recomendado), eqinmobiliario-anthropic, eqanthropic.
 - [x] 2026-12-03 «eqinmobiliario-anthropic le puse esta°!» → anotado; siguientes pasos: guardar la clave en el entorno y abrir conversación nueva para medir.
 - [x] 2026-12-03 «falta la informacion de alcance» → Alcance: «Espacio de trabajo predeterminado» (Default); si sale vacío, elegir esa opción en la lista.
+- [~] 2026-12-03 «no me aparece el 2» → le di dos lugares donde suele estar el menú del entorno y le pedí una captura si no lo encuentra.
