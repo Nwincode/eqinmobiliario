@@ -8,6 +8,13 @@
 //   GET  /api/mi-casa                                → { cambios: [...] } los avisos sin atender (30 días).
 //   POST /api/mi-casa { accion: 'deshacer', id, campos? } → vuelve a poner lo de antes donde sigue lo del dueño.
 //   POST /api/mi-casa { accion: 'listo', id }        → el aviso se va (el cambio se queda).
+// Sus datos de pago (la cuenta a la que le paga el cliente al confirmar): POST { pago: { banco, bancoOtro, tipoCuenta,
+// moneda, cuenta, titular } } → se revisa con admin/js/datos-pago.js (todo o nada, sin contacto en los textos) y se
+// escribe en su ficha (pago y datosPago), su resumen (portalPropietarios, lo que lee en su panel) y la bitácora de cambios
+// sensibles (con `avisado: false`: sale el correo al equipo, netlify/lib/avisos-pago.mjs). Un solo aviso de pago abierto
+// por persona (cambiosDueno, tipo «pago»): un cambio nuevo actualiza su «ahora» y conserva el «antes» del primero, así
+// «Deshacer» vuelve siempre a la cuenta que tenía antes de empezar (no a una intermedia). Hasta 3 cambios al día.
+// «Deshacer» de un aviso de pago: vuelve lo de antes solo si sigue lo del socio (si no, 409).
 // Los avisos de una casa nueva que subió el socio (netlify/functions/mi-casa-nueva.mjs, `nueva: true`) salen en la misma
 // lista; no se deshacen (409): se corrigen en la ficha o se elimina la casa.
 // Errores en JSON { error }: 400, 401, 403 no es suya, 404, 409 (no se puede pausar con huéspedes por venir),
@@ -20,7 +27,11 @@ import { transaccion, escrituraConfigurada, idNuevo } from '../lib/firestore-esc
 import { marcarPorPublicar } from '../lib/publicar.mjs';
 import { desde } from '../lib/firestore.mjs';
 import { purgarCasa } from '../lib/ocupacion.mjs';
-import { limitador } from '../lib/limite.mjs';
+import { limitador, limitadorDurable } from '../lib/limite.mjs';
+import { anotarEnTx } from '../lib/bitacora.mjs';
+import { avisarCambiosDePago } from '../lib/avisos-pago.mjs';
+import { fotoPropietario } from '../../admin/js/bitacora.js';
+import { limpiarPago, faltaEnPago, textoPago, pagoVacio } from '../../admin/js/datos-pago.js';
 import { revisarCambiosDueno, valoresDueno, paraDeshacer, CAMPOS_CON_INGLES } from '../../admin/js/mi-casa.js';
 import { historialCon } from '../../admin/js/cambios-casa.js';
 import { puede } from '../../admin/js/permisos-socio.js';
@@ -31,6 +42,8 @@ const BUCKET = siteConfig.firebase.storageBucket;
 const ORIGENES = ['https://firebasestorage.googleapis.com',
 	...(process.env.FIRESTORE_EMULATOR_HOST && siteConfig.firebase.projectId.startsWith('demo-') ? ['http://127.0.0.1:9199'] : [])];
 const porUsuario = limitador(40);
+// Cada cambio de datos de pago manda un correo al equipo: pocos al día, contados en la base y en la misma transacción.
+const cambiosDePago = limitadorDurable('mi-pago', 3, 24 * 3600000);
 const ID = /^[A-Za-z0-9_-]{1,60}$/;
 const DIAS_AVISO = 30;
 
@@ -92,9 +105,63 @@ async function guardarDelDueno(tx, socio, id, pedido) {
 	return { cambios: r.cambios.map((c) => c.campo), publicaSola };
 }
 
+// La ficha, el resumen y la bitácora con otros datos de pago, en la transacción. `pago` null: sin partes (un texto de antes).
+async function escribirPago(tx, id, ficha, { pago, datosPago }, quien) {
+	const despues = { ...ficha, datosPago };
+	const bitacoraId = anotarEnTx(tx, { tipo: 'propietario', objeto: id, antes: fotoPropietario(ficha), despues: fotoPropietario(despues) }, quien);
+	tx.cambiar(`propietarios/${id}`, { pago: pago || undefined, datosPago, ...(bitacoraId ? { bitacoraId } : {}) }, { ahora: ['updatedAt'] });
+	// Lo que lee en su panel (y lo que manda al chat si el servidor no responde): el mismo texto, en el mismo momento.
+	for (const r of await tx.consultar('portalPropietarios', 'propietarioId', id)) tx.cambiar(`portalPropietarios/${r.id}`, { datosPago });
+}
+
+async function guardarPagoDelDueno(tx, socio, partes) {
+	if (!partes || typeof partes !== 'object' || Array.isArray(partes) || pagoVacio(partes)) falla(400, 'Faltan tus datos de pago.');
+	const error = faltaEnPago(partes);
+	if (error) falla(422, error);
+	const id = socio.propietarioId;
+	const ficha = await tx.leer(`propietarios/${id}`);
+	if (!ficha) falla(404, 'No encontramos tu ficha: avísale al administrador.');
+	if (!ficha.porNoche && ficha.tipo !== 'socio') falla(403, 'Los datos de pago son para las casas por noche.');
+	const pago = limpiarPago(partes);
+	const datosPago = textoPago(pago);
+	const antes = { pago: ficha.pago || null, datosPago: typeof ficha.datosPago === 'string' ? ficha.datosPago : '' };
+	if (datosPago === antes.datosPago) return { cambio: false };
+	if (await cambiosDePago.enTransaccion(tx, socio.uid)) falla(429, 'Ya cambiaste tus datos de pago 3 veces en un día: si hace falta otro cambio, avísale al administrador.');
+	await escribirPago(tx, id, ficha, { pago, datosPago }, { quien: socio.uid, nombre: socio.nombre || '' });
+	// Un solo aviso de pago abierto por persona: conserva el «antes» del primero.
+	const abiertos = (await tx.consultar('cambiosDueno', 'propietarioId', id)).filter((c) => c.tipo === 'pago' && c.estado === 'nuevo');
+	// Sirve si su «ahora» sigue siendo lo que había (nadie cambió la cuenta en medio); si no, se cierra y nace otro con el
+	// «antes» de la ficha (así «Deshacer» nunca se salta lo que puso el administrador).
+	const abierto = abiertos.find((c) => c.ahora?.datosPago === antes.datosPago);
+	for (const c of abiertos) if (c !== abierto) tx.cambiar(`cambiosDueno/${c.id}`, { estado: 'visto', por: socio.uid }, { ahora: ['atendido'] });
+	const desde = abierto ? abierto.antes : antes;
+	const cambios = [{ campo: 'datosPago', etiqueta: 'Datos de pago', antes: desde.datosPago, ahora: datosPago }];
+	if (abierto) {
+		// Volvió a la cuenta de antes: no hay nada que revisar.
+		const igual = datosPago === desde.datosPago;
+		tx.cambiar(`cambiosDueno/${abierto.id}`, { ahora: { pago, datosPago }, cambios, ...(igual ? { estado: 'visto', por: socio.uid } : {}) }, { ahora: ['cuando'] });
+	} else {
+		tx.crear(`cambiosDueno/${idNuevo()}`, { tipo: 'pago', propietarioId: id, uid: socio.uid, nombre: socio.nombre || ficha.nombre || '', titulo: '',
+			antes, ahora: { pago, datosPago }, cambios, estado: 'nuevo' }, { ahora: ['cuando'] });
+	}
+	return { cambio: true, datosPago };
+}
+
+async function deshacerPago(tx, admin, avisoId, aviso) {
+	if (aviso.estado !== 'nuevo') falla(409, 'Este aviso ya se atendió.');
+	const id = aviso.propietarioId;
+	const ficha = await tx.leer(`propietarios/${id}`);
+	if (!ficha) falla(404, 'La ficha ya no existe.');
+	if ((ficha.datosPago || '') !== (aviso.ahora?.datosPago || '')) falla(409, 'Los datos de pago cambiaron después de este aviso: revísalos en su ficha.');
+	await escribirPago(tx, id, ficha, { pago: aviso.antes?.pago || null, datosPago: aviso.antes?.datosPago || '' }, { quien: admin.uid, nombre: admin.nombre || '' });
+	tx.cambiar(`cambiosDueno/${avisoId}`, { estado: 'deshecho', deshechos: ['datosPago'], por: admin.uid }, { ahora: ['atendido'] });
+	return { hechos: ['datos de pago'], saltados: [], pago: true };
+}
+
 async function deshacer(tx, admin, avisoId, campos) {
 	const aviso = await tx.leer(`cambiosDueno/${avisoId}`);
 	if (!aviso) falla(404, 'Ese aviso ya no existe.');
+	if (aviso.tipo === 'pago') return deshacerPago(tx, admin, avisoId, aviso);
 	// Una casa nueva del socio (netlify/functions/mi-casa-nueva.mjs) no tiene «lo de antes»: se corrige en su ficha o se elimina.
 	if (aviso.nueva) falla(409, 'Una casa nueva no se deshace: corrígela en su ficha o elimínala.');
 	const id = aviso.propertyId;
@@ -142,6 +209,12 @@ export default async (req) => {
 			// El límite es para lo que guarda el dueño. El administrador (la campana, «Deshacer», «Listo») no lo gasta:
 			// cada «Deshacer» vuelve a leer la campana y la pantalla, y con un solo límite la campana se quedaba sin avisos.
 			if (porUsuario(socio.uid)) return json(429, { error: 'Demasiados cambios seguidos: espera unos minutos.' });
+			if (cuerpo && typeof cuerpo === 'object' && 'pago' in cuerpo) {
+				const hecho = await transaccion((tx) => guardarPagoDelDueno(tx, socio, cuerpo.pago));
+				// El correo al equipo sale en seguida; si no, lo manda el control de cada hora (queda «sin avisar»).
+				if (hecho.cambio) await avisarCambiosDePago().catch((err) => console.error('Mi pago (correo):', err.message));
+				return json(200, { ok: true, ...hecho });
+			}
 			const id = String(cuerpo?.casa || '');
 			const pedido = cuerpo?.cambios;
 			if (!ID.test(id) || !pedido || typeof pedido !== 'object' || Array.isArray(pedido)) return json(400, { error: 'Solicitud inválida' });
@@ -161,7 +234,10 @@ export default async (req) => {
 		}
 		if (cuerpo.accion === 'deshacer') {
 			const campos = Array.isArray(cuerpo.campos) ? cuerpo.campos.map(String).slice(0, 40) : null;
-			return json(200, { ok: true, ...(await transaccion((tx) => deshacer(tx, admin, avisoId, campos))) });
+			const hecho = await transaccion((tx) => deshacer(tx, admin, avisoId, campos));
+			// Deshacer unos datos de pago deja su renglón «sin avisar» en la bitácora: el correo al equipo sale ya.
+			if (hecho.pago) await avisarCambiosDePago().catch((err) => console.error('Mi casa (correo de pago):', err.message));
+			return json(200, { ok: true, ...hecho });
 		}
 		return json(400, { error: 'Solicitud inválida' });
 	} catch (err) {

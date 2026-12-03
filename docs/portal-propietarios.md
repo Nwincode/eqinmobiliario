@@ -57,7 +57,7 @@ casa suya; la lee el equipo.
 - `properties`: el dueño lista y lee las suyas; cambia precios y calendario **solo** de las por noche. `privado/socio`
   y `privado/llegada`, solo de las por noche; `privado/acuerdo`, nunca.
 
-- Reservas, respuestas a solicitudes y mensajes del chat: el dueño solo en sus casas por noche. Confirmar, «No se dio»,
+- Reservas, respuestas a solicitudes y mensajes del chat: el dueño solo en sus casas por noche. Confirmar, «No se rentó»,
   cancelar y «Pago recibido» del dueño los escribe el servidor (`netlify/functions/reservas.mjs`, con la cuenta de
   escritura): el dueño solo escribe texto en el chat, su «visto», sus precios, días bloqueados y el comprobante de la
   comisión.

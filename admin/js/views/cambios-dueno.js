@@ -2,7 +2,8 @@
 // (netlify/functions/mi-casa.mjs). Cada cambio con lo de antes y lo de ahora; se deshace uno o todos (vuelve lo de
 // antes donde sigue lo del dueño), se abre la ficha para corregir o se marca «Listo». Llega desde la campana.
 // También la casa nueva que subió un socio (netlify/functions/mi-casa-nueva.mjs, `nueva`): ya publicada; se abre la
-// ficha para corregirla, se elimina o se marca «Listo» (no hay «lo de antes» que deshacer).
+// ficha para corregirla, se elimina o se marca «Listo» (no hay «lo de antes» que deshacer). Y los datos de pago que cambió
+// un socio (tipo «pago»: tarjetaPago).
 // Al marcar «Listo» (o deshacer) con textos cambiados, el inglés se rehace con el traductor del panel.
 // Y los pedidos del dueño de una casa en venta o renta (admin/js/pedido-dueno.js, comentariosPropietarios): «Pedir un
 // cambio» (texto y fotos: «Listo» cuando ya se hizo) y «Ya se vendió» / «Ya se rentó» («Aplicar»: la casa pasa a vendida o
@@ -101,8 +102,45 @@ function tarjetaNueva(c, alCambiar) {
 			}, 'Listo: la casa se queda publicada.') }, 'Listo')));
 }
 
+// Los datos de pago que el socio cambió él solo (netlify/functions/mi-casa.mjs, tipo «pago»): lo de antes tachado y lo de
+// ahora, «Deshacer» (vuelve a la cuenta que tenía antes de empezar, si nadie la cambió después), su ficha y «Listo».
+// Las reservas ya confirmadas conservan la cuenta que recibió el cliente en el chat.
+const renglonesPago = (antes = '', ahora = '') => {
+	const a = String(antes || '').split('\n'), b = String(ahora || '').split('\n');
+	return Array.from({ length: Math.max(a.length, b.length) }, (_, i) => (a[i] === b[i] ? h('div', {}, b[i])
+		: [a[i] ? h('div', { class: 'text-muted text-decoration-line-through' }, a[i]) : null, b[i] ? h('div', { class: 'fw-semibold' }, b[i]) : null]));
+};
+function tarjetaPago(c, alCambiar) {
+	const accion = accionDe(alCambiar);
+	const x = (c.cambios || [])[0] || {};
+	// Su WhatsApp, cuando se lee su ficha (para preguntarle si el cambio fue suyo).
+	const whatsappSocio = h('span', { class: 'd-inline-flex' });
+	getDoc(doc(db, 'propietarios', c.propietarioId)).then((f) => {
+		const tel = f.data()?.telefono;
+		if (tel) whatsappSocio.replaceChildren(iconoBtn('icon-whatsapp', `WhatsApp a ${c.nombre || 'el socio'}`, { href: whatsappUrl(tel, `Hola ${c.nombre || ''}, te escribo de Equipo Inmobiliario: ¿cambiaste tus datos de pago en el panel?`), target: '_blank', rel: 'noopener' }));
+	}).catch(() => {});
+	return h('div', { class: 'card mb-2' },
+		h('div', { class: 'card-header' },
+			h('div', { class: 'fw-semibold' }, `${c.nombre || 'El socio'} cambió sus datos de pago`),
+			h('div', { class: 'small text-muted' }, `${c.cuando ? formatDate(new Date(c.cuando)) : ''} · desde ahora van en sus reservas nuevas`)),
+		// Renglón por renglón (banco, cuenta, a nombre de): el que cambió, con lo de antes tachado encima; nada se recorta,
+		// porque lo que cambia suele ser el número de cuenta, al final del renglón.
+		h('div', { class: 'card-body small' }, renglonesPago(x.antes, x.ahora)),
+		h('div', { class: 'card-footer d-flex align-items-center gap-2' },
+			// «Deshacer» con su palabra (es dinero: el ícono solo no se entiende) y, para confirmar con el socio si fue él, su WhatsApp.
+			h('button', { type: 'button', class: 'btn btn-outline-secondary btn-toque', 'aria-label': 'Deshacer: volver a los datos de antes', onclick: (e) => accion(e.currentTarget, async () => {
+				if (!(await confirmDialog(`Las reservas que ${c.nombre || 'el socio'} confirme desde ahora usarán la cuenta de antes. Las que ya confirmó con la nueva la conservan.`, { titulo: '¿Volver a la cuenta de antes?', okText: 'Deshacer', danger: false }))) return false;
+				await api('POST', { accion: 'deshacer', id: c.id });
+			}, 'Datos de pago de antes, otra vez.') }, ic('icon-undo'), 'Deshacer'),
+			whatsappSocio,
+			iconoBtn('icon-user', 'Abrir su ficha', { href: `#/propietarios/${encodeURIComponent(c.propietarioId)}` }),
+			h('span', { class: 'flex-grow-1' }),
+			h('button', { type: 'button', class: 'btn btn-primary btn-toque', onclick: (e) => accion(e.currentTarget, listo(c), 'Listo: los datos nuevos se quedan.') }, ic('icon-check'), 'Listo')));
+}
+
 function tarjeta(c, alCambiar) {
 	if (c.nueva) return tarjetaNueva(c, alCambiar);
+	if (c.tipo === 'pago') return tarjetaPago(c, alCambiar);
 	const deshechos = new Set(c.deshechos || []);
 	const accion = accionDe(alCambiar);
 	const deshacer = (campos) => async () => {

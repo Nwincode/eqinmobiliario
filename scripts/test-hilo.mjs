@@ -46,7 +46,7 @@ t('una foto que no es el comprobante de la reserva y nadie revisó: oculta (la v
 	// Una de antes con su veredicto guardado sigue con él.
 	assert.equal(estadoDeFoto({ ...foto, id: 'vieja' }, { chat, rv: { mensaje: 'm1', fotos: { fvieja: { oculta: false } } }, ia: true, ahora }).ver, true);
 });
-t('eventos: pidió, confirmó y datos de pago por el mensaje de pago; «No se dio» solo con estadoEn (uno de antes no inventa)', () => {
+t('eventos: pidió, confirmó y datos de pago por el mensaje de pago; «No se rentó» solo con estadoEn (uno de antes no inventa)', () => {
 	const pago = { id: 'p', tipo: 'pago', de: 'socio', createdAt: ahora - 1000 };
 	const ev = eventosDe({ createdAt: ahora - 5000, estado: 'no' }, [pago]).map((e) => e.clave);
 	assert.deepEqual(ev, ['pidio', 'confirmo', 'datosPago']);
@@ -66,7 +66,7 @@ t('fotosOcultas: las del cliente que el socio no ve, la más nueva primero, solo
 	assert.deepEqual(fotosOcultas(fotos, { chat: { ...c, fotosVisibles: ['m1', 'm3'] }, rv, ia: true, ahora }), []);
 	assert.deepEqual(fotosOcultas(fotos, { chat: { ...c, estado: 'pagada' }, rv, ia: true, ahora }), []);
 });
-t('chatAbierto: ni cancelada ni «No se dio» esperan respuesta (Solicitudes ya no dice «Mensaje sin responder»)', () => {
+t('chatAbierto: ni cancelada ni «No se rentó» esperan respuesta (Solicitudes ya no dice «Mensaje sin responder»)', () => {
 	assert.equal(chatAbierto({ estado: 'cancelada', salida: '2099-01-01' }), false);
 	assert.equal(chatAbierto({ estado: 'no', salida: '2099-01-01' }), false);
 	assert.equal(chatAbierto({ estado: 'confirmada', salida: '2099-01-01' }), true);

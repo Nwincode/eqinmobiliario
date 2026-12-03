@@ -24,14 +24,14 @@ const TEXTOS_CLIENTE = {
 	fechasApartadas: ['Esas fechas se acaban de reservar, así que cerramos esta solicitud. Elige otras fechas en la ficha de la casa.', 'Those dates were just booked, so we closed this request. Choose other dates on the house page.']
 };
 export const textoCliente = (clave, en = false) => TEXTOS_CLIENTE[clave][en ? 1 : 0];
-// Lo que lee el cliente en su chat cuando «no se dio», según el motivo (no siempre fue por las fechas).
+// Lo que lee el cliente en su chat cuando «no se rentó», según el motivo (no siempre fue por las fechas).
 const CLAVE_NO = { 'Cliente no respondió': 'noRespondio', 'Precio': 'noSeConcreto', 'Otro': 'noSeConcreto' };
 export const textoNo = (motivo, en = false) => textoCliente(CLAVE_NO[motivo] || 'no', en);
 export const TEXTO_NO = textoCliente('no');
 export const TEXTO_CANCELADA = textoCliente('cancelada');
 
 // Plazos de una reserva por noche (netlify/functions/plazos-reservas.mjs los cumple; el panel y el chat los muestran):
-//  - el anfitrión responde la solicitud en 24 h; si no, se cierra sola («no se dio»);
+//  - el anfitrión responde la solicitud en 24 h; si no, se cierra sola («no se rentó»);
 //  - el cliente paga en 48 h desde que se confirmó, y a más tardar a las 23:00 de la víspera de su llegada; si no hay
 //    pago ni comprobante, se cancela sola y las fechas quedan libres. 24 h antes de vencer se le recuerda en el chat.
 //  - Confirmada a última hora (menos de 2 h antes de las 23:00 de la víspera): sin plazo automático (cancelarla sola
@@ -250,15 +250,15 @@ export function diaQueConfirmo(historial) {
 export function motivoParaNoConfirmar(lead, casa, montos, ahora = Date.now()) {
 	if (llegadaPasada(lead?.reserva?.llegada, ahora)) return TEXTO_LLEGADA_PASADA;
 	// La casa salió del sitio (oculta, pausada o retirada): no se toma una reserva que el equipo quitó.
-	if (visibilidadDe(casa) !== 'visible') return 'Esta casa ya no está publicada en el sitio: no se puede confirmar. Ciérrala con «No se dio».';
+	if (visibilidadDe(casa) !== 'visible') return 'Esta casa ya no está publicada en el sitio: no se puede confirmar. Ciérrala con «No se rentó».';
 	// La casa cambió de moneda después de la solicitud: los montos no se comparan entre monedas.
 	const moneda = casa.moneda || 'USD';
-	if ((lead?.reserva?.moneda || 'USD') !== moneda || (montos && montos.moneda !== moneda)) return 'La casa cambió de moneda después de esta solicitud: no se puede confirmar así. Ciérrala con «No se dio» y que el cliente la pida otra vez.';
+	if ((lead?.reserva?.moneda || 'USD') !== moneda || (montos && montos.moneda !== moneda)) return 'La casa cambió de moneda después de esta solicitud: no se puede confirmar así. Ciérrala con «No se rentó» y que el cliente la pida otra vez.';
 	// Menos noches que el mínimo de la casa (el general o el de esas fechas, guardados hoy): la misma regla de la página.
 	// Una solicitud que el servidor ya revisó al guardarla (`minimoAlPedir`) cumplió el de ese día: si el dueño lo subió
 	// después, se confirma igual (el cliente pidió de buena fe y su precio quedó fijo). Las de antes se revisan con el de hoy.
 	const corta = lead?.reserva?.minimoAlPedir === true ? 0 : minimoQueFalta(lead?.reserva, casa);
-	if (corta) return `Son ${nNoches(V().nochesEntre(lead.reserva.llegada, lead.reserva.salida))} y la casa pide al menos ${corta} en esas fechas: no se puede confirmar. Ciérrala con «No se dio».`;
+	if (corta) return `Son ${nNoches(V().nochesEntre(lead.reserva.llegada, lead.reserva.salida))} y la casa pide al menos ${corta} en esas fechas: no se puede confirmar. Ciérrala con «No se rentó».`;
 	return '';
 }
 // El mínimo de noches que la estancia { llegada, salida } no cumple con lo guardado en la casa (vacacional.nochesMin y
@@ -318,7 +318,7 @@ export function textoSinLeer(ext) {
 }
 export function choqueExterno(reserva, externas) {
 	const x = (externas || []).find((r) => seCruzan(reserva, { llegada: r.desde, salida: r.hasta }));
-	return x ? `Esas fechas ya están ocupadas en ${x.fuente || 'otra plataforma'} (${x.desde} a ${x.hasta}): no se puede confirmar. Ciérrala con «No se dio».` : '';
+	return x ? `Esas fechas ya están ocupadas en ${x.fuente || 'otra plataforma'} (${x.desde} a ${x.hasta}): no se puede confirmar. Ciérrala con «No se rentó».` : '';
 }
 export const MOTIVO_FECHAS_APARTADAS = 'Fechas ya reservadas';
 export const TEXTO_FECHAS_APARTADAS = textoCliente('fechasApartadas');
@@ -329,7 +329,7 @@ export const antesDeLlegar = (llegada, ahora = Date.now()) => V().esFecha(llegad
 // ¿Ya pasó el día de llegada? (día de Guatemala). Una solicitud así no se confirma: la comisión nacería vencida y la
 // casa quedaría con fechas que ya pasaron. El mismo día sí (el sitio deja pedir para hoy).
 export const llegadaPasada = (llegada, ahora = Date.now()) => !V().esFecha(llegada) || llegada < V().hoy(ahora);
-export const TEXTO_LLEGADA_PASADA = 'La fecha de llegada de esta solicitud ya pasó: no se puede confirmar. Ciérrala con «No se dio».';
+export const TEXTO_LLEGADA_PASADA = 'La fecha de llegada de esta solicitud ya pasó: no se puede confirmar. Ciérrala con «No se rentó».';
 
 // Por qué el socio NO puede cancelar esta reserva ('' = sí puede): solo mientras el cliente no ha pagado ni llegado.
 // `reserva` y `chat` guardados; `token` = el del índice chatsPorSolicitud de la solicitud.
@@ -364,7 +364,7 @@ export const DIAS_NO_LLEGO = globalThis.EQVacacional.DIAS_NO_LLEGO;
 const enMs = (v) => (typeof v === 'number' ? v : v?.toMillis?.() ?? (v instanceof Date ? v.getTime() : Date.parse(v || '') || 0));
 // ¿El cliente mandó un comprobante que sigue en pie? El de antes de «No me llegó» (pagoReabierto) queda guardado como
 // historia (el cron no cancela a quien mandó uno), pero ya no cuenta como enviado: se le pide otro.
-// ¿La conversación sigue abierta para responder? No cancelada ni «No se dio», y su salida fue hace menos de 7 días. Un
+// ¿La conversación sigue abierta para responder? No cancelada ni «No se rentó», y su salida fue hace menos de 7 días. Un
 // mensaje del cliente sin respuesta solo cuenta en una abierta: la misma regla para la campana, el número de Mensajes,
 // su lista y la etiqueta «Mensaje sin responder» de Solicitudes (admin/js/avisos.js, views/mensajes.js, solicitudes-base.js).
 export const chatAbierto = (chat, hoy = V().hoy()) => Boolean(chat) && !['no', 'cancelada'].includes(chat.estado || '') && String(chat.salida || '') >= V().sumarDias(hoy, -7);

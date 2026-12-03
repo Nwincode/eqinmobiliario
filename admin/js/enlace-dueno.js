@@ -50,7 +50,7 @@ export async function revisarSinDueno(casas) {
 	}
 }
 
-// Solicitudes de reserva (leads) y chats de una casa que todavía no terminan (ni «no se dio» ni cancelados): los
+// Solicitudes de reserva (leads) y chats de una casa que todavía no terminan (ni «no se rentó» ni cancelados): los
 // atiende su dueño. Solo el administrador cambia el dueño de un chat (reglas).
 async function pasarSolicitudes(casaId, nuevoId) {
 	const hoy = window.EQVacacional.hoy();

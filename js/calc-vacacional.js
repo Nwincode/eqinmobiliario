@@ -486,7 +486,7 @@
 	}
 
 	// Alerta de una solicitud para el administrador: 'tarde' (sin responder en 2 h), 'mora' (comisión con
-	// más de 72 h) o 'bloqueada' (dijeron que no se dio y esas fechas están bloqueadas en el calendario).
+	// más de 72 h) o 'bloqueada' (dijeron que no se rentó y esas fechas están bloqueadas en el calendario).
 	var PLAZO_RESPUESTA = 2 * 3600000;
 	function alertaSolicitud(estado, creado, fechas, reserva, bloqueos, ahora) {
 		if (estado === 'pendiente') return ahora - creado > PLAZO_RESPUESTA ? 'tarde' : '';

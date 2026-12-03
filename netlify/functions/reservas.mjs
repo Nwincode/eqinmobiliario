@@ -87,7 +87,7 @@ const ACCIONES = {
 		if (enOtra) falla(409, enOtra);
 		if (sinLeer.length && !revisado) throw Object.assign(new Respuesta(409, textoSinLeer(ext)), { faltaRevisar: sinLeer });
 		const montos = await congelarMontos(tx, leadId, { lead, casa });
-		// La llegada ya pasó, la casa salió del sitio o cambió de moneda: no se confirma (se cierra con «No se dio»).
+		// La llegada ya pasó, la casa salió del sitio o cambió de moneda: no se confirma (se cierra con «No se rentó»).
 		const no = motivoParaNoConfirmar(lead, casa, montos);
 		if (no) falla(409, no);
 		if (!montos) falla(422, 'A esta casa le falta el precio del socio: avísale al administrador.');
@@ -97,7 +97,7 @@ const ACCIONES = {
 		// Sin la dirección exacta no se confirma: el cliente pagaría sin saber a dónde llegar (lo mismo pide «Pago recibido»).
 		if (faltaDireccion(await tx.leer(`properties/${casa.id}/privado/llegada`))) falla(409, TEXTO_SIN_DIRECCION);
 		const pago = (await tx.leer(`propietarios/${casa.propietarioId}`))?.datosPago;
-		if (!pago) falla(422, 'No encontramos tus datos de pago y sin ellos el cliente no sabe a dónde pagar. Pídele al administrador que los guarde en tu ficha.');
+		if (!pago) falla(422, 'No encontramos tus datos de pago y sin ellos el cliente no sabe a dónde pagar. Ponlos en «Mis propiedades» (el lápiz de tus datos de pago).');
 		const l = { id: leadId, propertyId: casa.id, propertyTitulo: lead.propertyTitulo, nombre: lead.nombre, reserva: lead.reserva };
 		const revisadoAMano = sinLeer.length && revisado ? sinLeer : [];
 		const datos = reservaDeSolicitud(l, casa, montosDeConfirmacion(montos, null), { chat: token, revisadoAMano });
@@ -109,14 +109,14 @@ const ACCIONES = {
 		const id = mensaje(tx, token, { tipo: 'pago', texto: pago });
 		tx.cambiar(`chats/${token}`, { estado: 'confirmada', vencePago: datos.vencePago, ...pendiente(id) }, alEstado('confirmada'));
 		await cerrarDuplicadas(tx, lead, leadId);
-		return { token, casa: casa.id, costoSocio: datos.costoSocio, ganancia: datos.ganancia, moneda: datos.moneda };
+		return { token, casa: casa.id, costoSocio: datos.costoSocio, ganancia: datos.ganancia, moneda: datos.moneda, revisadoAMano: datos.revisadoAMano || [] };
 	},
-	// No se dio: la solicitud y el chat lo dicen y el cliente recibe el mensaje. No hay reserva.
+	// No se rentó: la solicitud y el chat lo dicen y el cliente recibe el mensaje. No hay reserva.
 	async no(tx, socio, leadId, motivo) {
 		if (!MOTIVOS_NO.includes(motivo)) falla(400, 'Motivo inválido.');
 		const { lead, token, chat } = await cargar(tx, socio, leadId);
 		if (yaRespondida(chat.estado, lead.solicitud?.estado)) falla(409, YA);
-		responder(tx, socio, leadId, 'no', 'No se dio', { 'solicitud.motivo': motivo });
+		responder(tx, socio, leadId, 'no', 'No se rentó', { 'solicitud.motivo': motivo });
 		const id = mensaje(tx, token, { texto: textoNo(motivo, chat.idioma === 'en') });
 		tx.cambiar(`chats/${token}`, { estado: 'no', ...pendiente(id) }, alEstado('no'));
 		return { token, casa: lead.propertyId };

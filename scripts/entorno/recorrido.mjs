@@ -71,8 +71,23 @@ const campo = (p, nombre, que = 'input, select, textarea') => p.locator(`[data-c
 const guardar = async (p) => { await p.locator('button', { hasText: /^Guardar$/ }).last().click(); await espera(3500); };
 // Acciones secundarias de una tarjeta (Solicitudes): las del ⋮ de esa tarjeta.
 const delMas = async (tarjeta, texto) => { await tarjeta.locator('.menu-mas-btn').last().click(); await tarjeta.locator('.menu-mas-lista.show .dropdown-item', { hasText: texto }).first().click(); };
+// Una acción de la tarjeta de una solicitud: el botón a la vista si es la que toca, si no, en el ⋮ (Solicitudes, mejora 14).
+const accion = async (tarjeta, texto) => ((await tarjeta.locator(':scope > .card-body > div > button', { hasText: texto }).count()) ? tarjeta.locator(':scope > .card-body > div > button', { hasText: texto }).first().click() : delMas(tarjeta, texto));
 // Acciones de la ficha que van en el menú ⋮ del encabezado (Duplicar, Eliminar, Traducir…).
 const delMenu = async (p, texto) => { await p.locator('.admin-main .menu-mas-btn').first().click(); await p.locator('.menu-mas-lista .dropdown-item', { hasText: texto }).first().click(); };
+// La tarjeta de una solicitud y su ventana «i» (lo que sigue, avisos, dinero, comisión, historial): el texto de las dos.
+// Con `enlace`, también el href del enlace de la ventana que dice ese texto.
+async function conDetalle(tarjeta, { enlace = '' } = {}) {
+	const texto = await tarjeta.innerText().catch(() => '');
+	const i = tarjeta.locator('.sol-info').first();
+	if (!(await i.count())) return enlace ? { texto, href: '' } : texto;
+	await i.click(); await espera(700);
+	const m = tarjeta.page().locator('.modal.show').last();
+	const det = await m.innerText().catch(() => '');
+	const href = enlace ? await m.locator('a', { hasText: enlace }).first().getAttribute('href').catch(() => '') : '';
+	await m.locator('.btn-close').click().catch(() => {}); await espera(500);
+	return enlace ? { texto: `${texto}\n${det}`, href } : `${texto}\n${det}`;
+}
 const avisos = async (p) => (await p.locator('.toast').allInnerTexts()).join(' | ').replace(/\s+/g, ' ').slice(0, 160);
 // Lo que responde /api/reservas al tocar un botón del socio (así se sabe que lo hizo el servidor): se pide antes del clic.
 const delServidor = (p) => p.waitForResponse((x) => x.url().endsWith('/api/reservas') && x.request().method() === 'POST', { timeout: 20000 })
@@ -406,10 +421,10 @@ paso('La campana del socio avisa la solicitud con un enlace a ella', antesDeConf
 const waSocio = await socio.p.locator('.admin-main a[href*="wa.me"]').evaluateAll((a) => a.map((x) => decodeURIComponent(x.href)));
 paso('El socio no ve teléfono, correo ni WhatsApp del cliente', !/305\s?555|555 1234|ana@example/.test(await socio.p.locator('body').innerText()) && waSocio.every((u) => !/5551234/.test(u)));
 paso('El socio le escribe al equipo por WhatsApp con el código de la solicitud', waSocio.some((u) => u.includes('50259131276') && u.includes(codigo)), waSocio.join(' | ').slice(0, 200));
-paso('La solicitud marca «Mensaje sin responder»', /Mensaje sin responder/.test(await tarjeta.innerText()));
+paso('La solicitud marca el mensaje sin responder (número sobre el chat)', await tarjeta.locator('[aria-label*="mensaje sin responder"] .avisos-numero').count() === 1);
 // El chat vive en Mensajes: el icono de la solicitud lleva ahí (una sola conversación, sin ventana aparte).
-paso('El icono de chat de la solicitud lleva a Mensajes', await tarjeta.locator('[aria-label="Chat con el cliente"]').getAttribute('href') === `#/mensajes/${encodeURIComponent(codigo)}`);
-await tarjeta.locator('[aria-label="Chat con el cliente"]').click();
+paso('El icono de chat de la solicitud lleva a Mensajes', await tarjeta.locator('[aria-label^="Chat con el cliente"]').getAttribute('href') === `#/mensajes/${encodeURIComponent(codigo)}`);
+await tarjeta.locator('[aria-label^="Chat con el cliente"]').click();
 await espera(3000);
 const hilo = socio.p.locator('.msj-hilo');
 paso('Mensajes abre el hilo de esa solicitud, con el mensaje del cliente y «Ana pidió reservar»', /aceptan 2 perros/.test(await hilo.innerText()) && /Ana pidió reservar/.test(await hilo.innerText()), (await hilo.innerText()).replace(/\s+/g, ' ').slice(0, 160));
@@ -495,7 +510,7 @@ await ir(socio.p, `#/solicitudes/${codigo}`, 3500);
 await socio.p.locator('.card', { hasText: codigo }).first().locator('button', { hasText: 'Confirmar' }).click();
 await espera(800);
 const confirmo = delServidor(socio.p);
-await socio.p.locator('.modal button', { hasText: /Confirmar/ }).last().click();
+await socio.p.locator('.modal button', { hasText: /Confirmar reserva|y confirmo/ }).last().click();
 const r1 = await confirmo;
 await espera(3000);
 paso('El socio confirma la reserva, por el servidor', porServidor(r1, 'confirmar') && /Confirmada/.test(await socio.p.locator('.card', { hasText: codigo }).first().innerText()), `${resp(r1)} · ${await avisos(socio.p)}`);
@@ -538,13 +553,13 @@ await cliente.p.locator('.vac-chat').screenshot({ path: `${CAPTURAS}/cliente-com
 
 await ir(socio.p, `#/solicitudes/${codigo}`, 3500);
 {
-	const conComprobante = await socio.p.locator('.card', { hasText: codigo }).first().innerText();
+	const conComprobante = await conDetalle(socio.p.locator('.card', { hasText: codigo }).first());
 	await socio.p.locator('.card', { hasText: codigo }).first().screenshot({ path: `${CAPTURAS}/socio-comprobante-1280.png` }).catch(() => {});
 	const t0 = socio.p.viewportSize();
 	await socio.p.setViewportSize({ width: 390, height: 844 }); await espera(400);
 	await socio.p.locator('.card', { hasText: codigo }).first().screenshot({ path: `${CAPTURAS}/socio-comprobante-390.png` }).catch(() => {});
 	await socio.p.setViewportSize(t0); await espera(300);
-	paso('El socio ve «Cliente subió comprobante» y «No me llegó» en vez de «Cancelar»', /Cliente subió comprobante/.test(conComprobante) && /No me llegó/.test(conComprobante) && !/Cancelar/.test(conComprobante), conComprobante.replace(/\s+/g, ' ').slice(0, 200));
+	paso('El socio ve «Subió su comprobante» y «No me llegó» en vez de «Cancelar»', /Subió su comprobante/.test(conComprobante) && /No me llegó/.test(conComprobante) && !/Cancelar/.test(conComprobante), conComprobante.replace(/\s+/g, ' ').slice(0, 200));
 }
 // ---------------------------------------------------------------- La foto del cliente la sirve el servidor (/api/foto)
 // El mensaje guarda solo la ruta; Storage no abre chats/ a nadie; /api/foto decide por quién la pide y la revisión. Una
@@ -575,13 +590,12 @@ await ir(socio.p, `#/solicitudes/${codigo}`, 3500);
 	await ir(socio.p, `#/mensajes/${codigo}`, 3500);
 	paso('El socio ve el comprobante sin la imagen («El equipo está revisando esta foto»)', await socio.p.locator('.msj-hilo .hilo-comp img').count() === 0 && /El equipo está revisando esta foto/.test(await socio.p.locator('.msj-hilo .hilo-comp').innerText().catch(() => '')));
 	await ir(socio.p, `#/solicitudes/${codigo}`, 3500);
-	paso('En Solicitudes, el socio ve que el equipo revisa la foto (sin lo leído)', /El equipo está revisando la foto del comprobante/.test(await socio.p.locator('.card', { hasText: codigo }).first().innerText()));
+	paso('En Solicitudes, el socio ve que el equipo revisa la foto (sin lo leído)', /El equipo está revisando la foto del comprobante/.test(await conDetalle(socio.p.locator('.card', { hasText: codigo }).first())));
 	// El equipo: la línea en Solicitudes y el aviso en la campana, que llevan al chat.
 	const eq = await entrar('admin', { escala: 2 });
 	await ir(eq.p, `#/solicitudes/${codigo}`, 4000);
 	const tarjetaEq = eq.p.locator('.card', { hasText: codigo }).first();
-	const lineaEq = await tarjetaEq.innerText();
-	const enlaceEq = await tarjetaEq.locator('a', { hasText: 'Revisar en el chat' }).getAttribute('href').catch(() => '');
+	const { texto: lineaEq, href: enlaceEq } = await conDetalle(tarjetaEq, { enlace: 'Revisar en el chat' });
 	await tarjetaEq.screenshot({ path: `${SEG}/foto-oculta-solicitudes-1280.png` });
 	const campanaEq = async () => {
 		await eq.p.evaluate(() => document.dispatchEvent(new CustomEvent('avisos')));
@@ -626,8 +640,8 @@ const r2 = await pagoRes;
 await espera(3500);
 paso('Tras «Pago recibido» desde el hilo, el hilo lo dice («Marcaste «Pago recibido»») y la ficha queda «Pagada»', /Marcaste «Pago recibido»/.test(await socio.p.locator('.msj-hilo').innerText()) && /Pagada/.test(await socio.p.locator('.msj-hilo .hilo-cab').innerText()), await avisos(socio.p));
 await ir(socio.p, `#/solicitudes/${codigo}`, 3500);
-const trasPago = await socio.p.locator('.card', { hasText: codigo }).first().innerText();
-paso('El socio marca «Pago recibido», por el servidor', porServidor(r2, 'pago') && /Pago recibido/.test(trasPago), `${resp(r2)} · ${await avisos(socio.p)}`);
+const trasPago = await conDetalle(socio.p.locator('.card', { hasText: codigo }).first());
+paso('El socio marca «Pago recibido», por el servidor', porServidor(r2, 'pago') && /Pagada|Pago recibido/.test(trasPago), `${resp(r2)} · ${await avisos(socio.p)}`);
 paso('Con el pago recibido, el socio ya no puede cancelar', !/Cancelar/.test(trasPago));
 
 await cliente.p.reload();
@@ -658,13 +672,13 @@ await espera(1500);
 const codigo2 = (await otro.p.locator('[data-out="codigo"]').innerText().catch(() => '')).trim();
 paso('Un segundo cliente solicita otras fechas', /^EQ-/.test(codigo2), codigo2);
 await ir(socio.p, `#/solicitudes/${codigo2}`, 3500);
-await socio.p.locator('.card', { hasText: codigo2 }).first().locator('button', { hasText: 'No se dio' }).click();
+await accion(socio.p.locator('.card', { hasText: codigo2 }).first(), 'No se rentó');
 await espera(800);
 const noRes = delServidor(socio.p);
 await socio.p.locator('.modal button', { hasText: 'Fechas no disponibles' }).click();
 const r3 = await noRes;
 await espera(3000);
-paso('El socio responde «No se dio», por el servidor', porServidor(r3, 'no') && /No se dio/.test(await socio.p.locator('.card', { hasText: codigo2 }).first().locator('.badge').first().innerText()), `${resp(r3)} · ${await avisos(socio.p)}`);
+paso('El socio responde «No se rentó», por el servidor', porServidor(r3, 'no') && /No se rentó/.test(await socio.p.locator('.card', { hasText: codigo2 }).first().locator('.badge').first().innerText()), `${resp(r3)} · ${await avisos(socio.p)}`);
 await otro.p.reload();
 await espera(2500);
 paso('Ese cliente ve «No se concretó», el mensaje con el motivo y un botón para elegir otras fechas (sin la cámara del comprobante)', /No se concretó/.test(await otro.p.locator('[data-out="sigue"]').innerText()) && /no está disponible/.test(await otro.p.locator('.vac-chat-mensajes').innerText())
@@ -706,7 +720,7 @@ const leadId3 = (await leer(`chats/${token3}`)).fields?.leadId?.stringValue || '
 		body: JSON.stringify({ fields: { reboteCorreo: { mapValue: { fields: { motivo: { stringValue: 'Mailbox does not exist' }, cuando: { timestampValue: new Date().toISOString() } } } } } }) });
 	await ir(admin.p, `#/solicitudes/${codigo3}`, 3500);
 	const t3 = () => admin.p.locator('.card', { hasText: codigo3 }).first();
-	const conRebote = await t3().innerText();
+	const conRebote = await conDetalle(t3());
 	await t3().screenshot({ path: `${TANDA}/solicitud-rebote-antes-1280.png` });
 	await t3().locator('[aria-label="Corregir el correo"]').click();
 	await espera(800);
@@ -719,7 +733,7 @@ const leadId3 = (await leer(`chats/${token3}`)).fields?.leadId?.stringValue || '
 	await tercero.p.goto(`${SITIO}/reserva/#${nuevo3}`);
 	await tercero.p.reload();
 	await espera(2000);
-	const sinRebote = await t3().innerText();
+	const sinRebote = await conDetalle(t3());
 	await t3().screenshot({ path: `${TANDA}/solicitud-rebote-despues-1280.png` });
 	const l3 = (await leer(`leads/${leadId3}`)).fields || {};
 	const sol3 = l3.solicitud?.mapValue?.fields || {};
@@ -735,7 +749,7 @@ await ir(socio.p, `#/solicitudes/${codigo3}`, 3500);
 await socio.p.locator('.card', { hasText: codigo3 }).first().locator('button', { hasText: 'Confirmar' }).click();
 await espera(800);
 const confirmo3 = delServidor(socio.p);
-await socio.p.locator('.modal button', { hasText: /Confirmar/ }).last().click();
+await socio.p.locator('.modal button', { hasText: /Confirmar reserva|y confirmo/ }).last().click();
 const r4 = await confirmo3;
 await espera(3000);
 paso('El socio confirma una tercera reserva (por el servidor) y las fechas quedan ocupadas', porServidor(r4, 'confirmar') && Boolean(llegada3) && (await reservadas()).includes(llegada3), `${codigo3} · ${resp(r4)}`);
@@ -876,7 +890,7 @@ paso('Ese cliente ve «Reserva cancelada» y el mensaje', /cancelada/i.test(awai
 			&& otraVez.status === 409 && /administrador/.test(otraVez.error || '')
 			&& Number(ch.vencePago?.integerValue) === despues && (await leer(`reservas/${nl.id}`)).fields?.estado?.stringValue === 'confirmada', `${resp(sinComp)} · ${resp(re)}`);
 	}
-	// Llegada ya pasada (la solicitud quedó abierta): no se confirma (la comisión nacería vencida); «No se dio» sí.
+	// Llegada ya pasada (la solicitud quedó abierta): no se confirma (la comisión nacería vencida); «No se rentó» sí.
 	const pasada = await sembrar('srv-pasada', iso(-3));
 	const tarde = await api('socio', { accion: 'confirmar', leadId: pasada.id });
 	paso('Servidor: una solicitud con la llegada ya pasada no se confirma ni se escribe nada (409, sin «ya respondida»)', tarde.status === 409 && !tarde.yaRespondida && !(await existe(`reservas/${pasada.id}`)) && !(await leer(`chats/${pasada.token}`)).fields?.estado, resp(tarde));
@@ -905,7 +919,7 @@ paso('Ese cliente ve «Reserva cancelada» y el mensaje', /cancelada/i.test(awai
 		const rBarata = await api('socio', { accion: 'confirmar', leadId: barata.id });
 		await ir(admin.p, '#/solicitudes', 3500);
 		// Su tarjeta va primero, con la etiqueta, el motivo y su plazo (sin franja aparte).
-		const porHacer = await admin.p.locator(`.card[data-codigo="${barata.codigo}"]`, { hasText: 'Te toca confirmar' }).innerText().catch(() => '');
+		const porHacer = await conDetalle(admin.p.locator(`.card[data-codigo="${barata.codigo}"]`, { hasText: 'Te toca confirmar' }));
 		const primera = await admin.p.locator('.card[data-codigo]').first().getAttribute('data-codigo').catch(() => '');
 		const correoEquipo = readFileSync(path.join(DIR, 'correos.jsonl'), 'utf8').includes(`Te toca confirmar esta solicitud: ${barata.codigo}`);
 		paso('Cotizada por debajo del precio: el equipo recibe «Te toca confirmar esta solicitud» y la ve arriba en Solicitudes con su plazo', correoEquipo && primera === barata.codigo && porHacer.includes(barata.codigo) && /Se le cotizó menos/.test(porHacer) && /Vence/.test(porHacer), porHacer.slice(0, 160));
@@ -933,15 +947,15 @@ paso('Ese cliente ve «Reserva cancelada» y el mensaje', /cancelada/i.test(awai
 			deColab.status === 403 && /^http.*\/api\/calendario\?casa=.*&t=[a-f0-9]{48}$/.test(deSocio.url || '') && ics.includes(`DTSTART;VALUE=DATE:${llegada1.replace(/-/g, '')}`) && !/Ana|Sol/.test(ics) && ajenoIcs.status === 404,
 			`${deColab.status} · ${(deSocio.url || deSocio.error || '').replace(/t=\w+/, 't=…')} · ${ajenoIcs.status}`);
 	}
-	// En Solicitudes no se ofrece «Confirmar» y se dice por qué (queda «No se dio»).
+	// En Solicitudes no se ofrece «Confirmar» y se dice por qué (queda «No se rentó»).
 	await ir(socio.p, `#/solicitudes/${pasada.codigo}`, 3500);
 	const tarjetaPasada = socio.p.locator('.card', { hasText: pasada.codigo }).first();
 	await tarjetaPasada.screenshot({ path: `${CAPTURAS}/solicitud-llegada-pasada.png` }).catch(() => {});
-	const textoPasada = await tarjetaPasada.innerText().catch(() => '');
-	paso('Solicitudes: con la llegada ya pasada no hay «Confirmar», dice por qué y queda «No se dio»', /La fecha de llegada ya pasó/.test(textoPasada) && /No se dio/.test(textoPasada)
+	const textoPasada = await conDetalle(tarjetaPasada);
+	paso('Solicitudes: con la llegada ya pasada no hay «Confirmar», dice por qué y queda «No se rentó»', /La llegada ya pasó/.test(textoPasada) && /No se rentó/.test(textoPasada)
 		&& !(await tarjetaPasada.locator('button', { hasText: /^Confirmar$/ }).count()), textoPasada.replace(/\s+/g, ' ').slice(0, 160));
 	const cerrada = await api('socio', { accion: 'no', leadId: pasada.id, motivo: 'Cliente no respondió' });
-	paso('Servidor: esa solicitud se cierra con «No se dio» (200)', cerrada.status === 200 && (await leer(`chats/${pasada.token}`)).fields?.estado?.stringValue === 'no', resp(cerrada));
+	paso('Servidor: esa solicitud se cierra con «No se rentó» (200)', cerrada.status === 200 && (await leer(`chats/${pasada.token}`)).fields?.estado?.stringValue === 'no', resp(cerrada));
 	const motivo = await api('socio', { accion: 'no', leadId: b.id, motivo: 'Llamame al 5555 0001' });
 	paso('Servidor: un motivo que no es de la lista no se acepta (400)', motivo.status === 400, resp(motivo));
 	// Montos en el pedido: no cuentan (salen de la casa y de la solicitud guardadas).
@@ -992,7 +1006,7 @@ paso('Ese cliente ve «Reserva cancelada» y el mensaje', /cancelada/i.test(awai
 	try {
 		// Con la cuenta puesta y las reglas de antes: un chat de antes, sin su índice, lo responde el camino de antes.
 		await ir(socio.p, `#/solicitudes/${e.codigo}`, 3500);
-		await socio.p.locator('.card', { hasText: e.codigo }).first().locator('button', { hasText: 'No se dio' }).click();
+		await accion(socio.p.locator('.card', { hasText: e.codigo }).first(), 'No se rentó');
 		await espera(800);
 		const sinIndice = delServidor(socio.p);
 		await socio.p.locator('.modal button', { hasText: 'Fechas no disponibles' }).click();
@@ -1003,13 +1017,13 @@ paso('Ese cliente ve «Reserva cancelada» y el mensaje', /cancelada/i.test(awai
 	} catch (err) { paso('Transición: chat de antes sin índice', false, err.message.slice(0, 160)); }
 	await escritura(false);
 	const apagado = await indicador();
-	paso('Solicitudes le dice al administrador si las reservas van por el servidor', /activo/.test(activo) && /sin configurar/.test(apagado), `${activo} → ${apagado}`);
+	paso('Solicitudes solo avisa al administrador cuando las reservas no van por el servidor', activo === '' && /sin configurar/.test(apagado), `«${activo}» → ${apagado}`);
 	try {
 		await ir(socio.p, `#/solicitudes/${d.codigo}`, 3500);
 		await socio.p.locator('.card', { hasText: d.codigo }).first().locator('button', { hasText: 'Confirmar' }).click();
 		await espera(800);
 		const sinCuenta = delServidor(socio.p);
-		await socio.p.locator('.modal button', { hasText: /Confirmar/ }).last().click();
+		await socio.p.locator('.modal button', { hasText: /Confirmar reserva|y confirmo/ }).last().click();
 		const r7 = await sinCuenta;
 		await espera(4000);
 		const rd = (await leer(`reservas/${d.id}`)).fields || {};
@@ -1026,7 +1040,7 @@ paso('Ese cliente ve «Reserva cancelada» y el mensaje', /cancelada/i.test(awai
 		await vieja.p.context().close();
 		const hh = await sembrar('srv-h', iso(260));
 		await ir(socio.p, `#/solicitudes/${hh.codigo}`, 3500);
-		await socio.p.locator('.card', { hasText: hh.codigo }).first().locator('button', { hasText: 'No se dio' }).click();
+		await accion(socio.p.locator('.card', { hasText: hh.codigo }).first(), 'No se rentó');
 		await espera(800);
 		await socio.p.locator('.modal button', { hasText: 'Fechas no disponibles' }).click();
 		await espera(3500);
@@ -1142,7 +1156,7 @@ await tercero.p.locator('.vac-card button[type=submit]').click();
 	await socio.p.locator('.card', { hasText: codigo4 }).first().locator('button', { hasText: 'Confirmar' }).click();
 	await espera(800);
 	const confirmo4 = delServidor(socio.p);
-	await socio.p.locator('.modal button', { hasText: /Confirmar/ }).last().click();
+	await socio.p.locator('.modal button', { hasText: /Confirmar reserva|y confirmo/ }).last().click();
 	const r6 = await confirmo4;
 	await espera(3000);
 	const ocupada4 = porServidor(r6, 'confirmar') && Boolean(llegada4) && (await reservadas()).includes(llegada4);
@@ -1173,7 +1187,7 @@ await tercero.p.locator('.vac-card button[type=submit]').click();
 		reserva: { mapValue: { fields: { codigo: sv('EQ-VIEJA'), llegada: sv(hoy), salida: sv(manana), noches: { integerValue: '5' }, huespedes: { integerValue: '2' }, moneda: sv('USD'), total: { doubleValue: 300 } } } } });
 	await poner('chats/TokenDelChatSinResponder1234', { codigo: sv('EQ-MUDO'), nombre: sv('Rita'), propertyTitulo: sv('Casa de prueba Monterrico'), propietarioId: sv('socio-prueba'), llegada: sv(hoy), salida: sv(manana), noches: { integerValue: '5' }, huespedes: { integerValue: '2' }, moneda: sv('USD'), total: { doubleValue: 300 }, createdAt: hace(200) });
 	await poner('chats/TokenDelChatSinResponder1234/mensajes/m1', { de: sv('cliente'), texto: sv('¿Hay alguien?'), createdAt: hace(150) });
-	// La solicitud que el socio respondió «No se dio» (codigo2): ahora esas mismas fechas aparecen bloqueadas en la casa.
+	// La solicitud que el socio respondió «No se rentó» (codigo2): ahora esas mismas fechas aparecen bloqueadas en la casa.
 	const no = (await fetch(`${FS}:runQuery`, { method: 'POST', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'leads' }], where: { fieldFilter: { field: { fieldPath: 'reserva.codigo' }, op: 'EQUAL', value: sv(codigo2) } } } }) }).then((x) => x.json()))[0]?.document?.fields?.reserva?.mapValue?.fields;
 	const casaAhora = await leer(`properties/${idCasa}`);
 	const antes = casaAhora.fields.vacacional.mapValue.fields.bloqueos?.arrayValue?.values || [];
@@ -1187,12 +1201,12 @@ await tercero.p.locator('.vac-card button[type=submit]').click();
 		body: JSON.stringify({ fields: { vacacional: { mapValue: { fields: { bloqueos: { arrayValue: { values: antes } } } } } } }) });
 	await poner('reservas/web-mismas-fechas', { propertyId: sv(idCasa), llegada: no.llegada, salida: no.salida, estado: sv('confirmada'), leadId: sv('otra-solicitud'), codigo: sv('EQ-OTRA') });
 	control();
-	paso('Control de cada hora: otra reserva de la web en las mismas fechas de un «No se dio» no se avisa (es el camino normal)', conAlerta() === 0);
+	paso('Control de cada hora: otra reserva de la web en las mismas fechas de un «No se rentó» no se avisa (es el camino normal)', conAlerta() === 0);
 	await fetch(`${FS}/reservas/web-mismas-fechas`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
 	await fetch(`${FS}/properties/${idCasa}?updateMask.fieldPaths=vacacional.bloqueos`, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
 		body: JSON.stringify({ fields: { vacacional: { mapValue: { fields: { bloqueos: { arrayValue: { values: [...antes, { mapValue: { fields: { desde: no.llegada, hasta: no.salida, motivo: sv('Otra reserva') } } }] } } } } } } }) });
 	control();
-	// Otra hora: la de «No se dio» ya se avisó y no se repite.
+	// Otra hora: la de «No se rentó» ya se avisó y no se repite.
 	control();
 	await fetch(`${FS}/properties/${idCasa}?updateMask.fieldPaths=vacacional.bloqueos`, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
 		body: JSON.stringify({ fields: { vacacional: { mapValue: { fields: { bloqueos: { arrayValue: { values: antes } } } } } } }) });
@@ -1216,7 +1230,7 @@ const conBloqueo = correos.filter((c) => /cerrada\(s\) con fechas ocupadas/.test
 // La cancelada «Cliente canceló» del servidor (EQ-SRV-A) cae en las fechas de una reserva hecha a mano en Rentas (la de
 // antes, sin solicitud): también es la señal de un cliente que se cerró por fuera, y avisa.
 paso('Control de cada hora: una reserva cancelada «Cliente canceló» con una reserva a mano en esas fechas también avisa', correos.some((c) => /cerrada\(s\) con fechas ocupadas/.test(c.subject || '') && JSON.stringify(c).includes('EQ-SRV-A')));
-paso('Control de cada hora: avisa una sola vez que una solicitud «No se dio» tiene ahora esas fechas bloqueadas', conBloqueo.length === 1 && JSON.stringify(conBloqueo[0]).includes(codigo2), conBloqueo.map((c) => c.subject).join(' | ') || 'no salió');
+paso('Control de cada hora: avisa una sola vez que una solicitud «No se rentó» tiene ahora esas fechas bloqueadas', conBloqueo.length === 1 && JSON.stringify(conBloqueo[0]).includes(codigo2), conBloqueo.map((c) => c.subject).join(' | ') || 'no salió');
 paso('Ese correo lleva al panel, no al WhatsApp del cliente', Boolean(alerta) && !/wa\.me/.test(JSON.stringify(alerta)) && /admin\/#\/solicitudes\/EQ-VIEJA/.test(JSON.stringify(alerta)));
 paso('Correo al cliente cuando la reserva no se da', resumen.some((r) => /luis@example\.com ← .*no se concretó/.test(r)));
 paso('Correo al cliente con el pago recibido (datos de llegada)', resumen.some((r) => /ana@example\.com ← .*pago recibido/.test(r)));
@@ -1328,7 +1342,10 @@ paso('Ningún correo lleva el teléfono ni el correo de la otra parte', !correos
 		`${lead.email?.stringValue} · ${hist.at(-1)} · ${await avisos(admin.p)}`);
 	// Al guardar, el servidor le reenvía al cliente el enlace de su reserva (el aviso que se perdió), solo al correo nuevo, y
 	// queda en el historial. La tarjeta sigue diciendo lo último que pasó (no la corrección).
-	const resumenC = await admin.p.locator('.card', { hasText: codigo }).first().locator('details summary').first().innerText().catch(() => '');
+	// El historial vive en la ventana «i» de la tarjeta.
+	await admin.p.locator('.card', { hasText: codigo }).first().locator('.sol-info').click().catch(() => {}); await espera(700);
+	const resumenC = await admin.p.locator('.modal.show details summary').first().innerText().catch(() => '');
+	await admin.p.locator('.modal.show .btn-close').click().catch(() => {}); await espera(400);
 	paso('Con el correo corregido, le llega el enlace de su reserva al nuevo (uno solo), queda «Se reenvió el enlace a …» y la tarjeta sigue con lo último que pasó',
 		reenvio.length === 1 && para(reenvio[0]) === 'ana.nueva@example.com' && hist.includes('Se reenvió el enlace a ana.nueva@example.com') && Boolean(resumenC) && !/^(Correo corregido|Se reenvió)/.test(resumenC.trim()),
 		`${reenvio.map((c) => `${para(c)} ← ${c.subject}`).join(' | ') || 'no salió'} · ${hist.slice(-2).join(' | ')} · resumen: ${resumenC.slice(0, 80)}`);
@@ -1337,7 +1354,7 @@ paso('Ningún correo lleva el teléfono ni el correo de la otra parte', !correos
 	// mensaje de la casa ya avisado después de «visto», no se repite): fijo, así no depende de cuánto tardó el recorrido.
 	await fetch(`${FS}/chats/${token}?updateMask.fieldPaths=vistoCliente`, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
 		body: JSON.stringify({ fields: { vistoCliente: { timestampValue: new Date(Date.now() - 4 * 60_000).toISOString() } } }) });
-	await admin.p.locator('.card', { hasText: codigo }).first().locator('[aria-label="Chat con el cliente"]').click();
+	await admin.p.locator('.card', { hasText: codigo }).first().locator('[aria-label^="Chat con el cliente"]').click();
 	await espera(3000);
 	await admin.p.locator('.msj-hilo .hilo-campo').fill('Te esperamos el día de llegada.');
 	await admin.p.locator('.msj-hilo .hilo-campo').press('Enter');
@@ -1352,8 +1369,9 @@ paso('Ningún correo lleva el teléfono ni el correo de la otra parte', !correos
 	await admin.p.setViewportSize({ width: 390, height: 844 });
 	await ir(admin.p, `#/solicitudes/${codigo}`, 3000);
 	await admin.p.locator('.card', { hasText: codigo }).first().screenshot({ path: `${TANDA}/solicitud-correo-390.png` });
-	paso('Solicitudes a 390 px: sin scroll de lado con el correo y el lápiz', await admin.p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0);
-	await admin.p.locator('.card', { hasText: codigo }).first().locator('[aria-label="Corregir el correo"]').click();
+	paso('Solicitudes a 390 px: sin scroll de lado y el correo va en el ⋮', await admin.p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0);
+	// En el celular el correo y su lápiz van en el ⋮ de la tarjeta (mejora 14): «Corregir el correo (…)».
+	await delMas(admin.p.locator('.card', { hasText: codigo }).first(), 'Corregir el correo');
 	await espera(800);
 	await admin.p.screenshot({ path: `${TANDA}/solicitud-correo-ventana-390.png` });
 	await admin.p.locator('.modal.show .btn-close').click();
@@ -2132,20 +2150,20 @@ const duenos = [];
 			noches: { integerValue: '2' }, huespedes: { integerValue: '2' }, total: { doubleValue: 300 }, moneda: sv('USD'), idioma: sv('es'), createdAt: { timestampValue: '2026-01-01T12:00:00Z' } } }) });
 	const antes = socio.errores.length;
 	await ir(socio.p, '#/solicitudes', 4000);
-	// Lo terminado (cancelada, «No se dio», ya pasada) va plegado al final en «Anteriores (N)»; lo activo, arriba.
+	// Lo terminado (cancelada, «No se rentó», ya pasada) va plegado al final en «Anteriores (N)»; lo activo, arriba.
 	const plegado = await socio.p.evaluate((c3) => {
 		const d = document.querySelector('.admin-main details.calc-detalle');
 		const dentro = (t) => [...(d?.querySelectorAll('.card') || [])].some((x) => x.textContent.includes(t));
 		const fuera = [...document.querySelectorAll('.admin-main .card')].filter((x) => !x.closest('details.calc-detalle'));
 		return { cerrado: Boolean(d) && !d.open, titulo: d?.querySelector('summary').textContent || '', ajena: dentro('EQ-AJENA'), c3: dentro(c3),
-			activasSinTerminadas: fuera.every((x) => !/Cancelada|No se dio/.test(x.querySelector('.fila-marcas')?.textContent || '')) };
+			activasSinTerminadas: fuera.every((x) => !/Cancelada|No se rentó/.test(x.querySelector('.fila-marcas')?.textContent || '')) };
 	}, codigo3);
 	paso('Solicitudes del socio: lo terminado va plegado al final en «Anteriores (N)»',
 		plegado.cerrado && /^Anteriores \(\d+\)/.test(plegado.titulo) && plegado.ajena && plegado.c3 && plegado.activasSinTerminadas, JSON.stringify(plegado));
 	await socio.p.locator('.admin-main details.calc-detalle > summary').click();
 	const pantalla = await socio.p.locator('.admin-main').innerText().catch(() => '');
 	const ajena = socio.p.locator('.card', { hasText: 'EQ-AJENA' }).first();
-	const sinChat = await ajena.locator('[aria-label="Chat con el cliente"]').count() === 0 && await ajena.locator('button', { hasText: /Cancelar|Pago recibido|Confirmada/ }).count() === 0;
+	const sinChat = await ajena.locator('[aria-label^="Chat con el cliente"]').count() === 0 && await ajena.locator('button', { hasText: /Cancelar|Pago recibido|Confirmada/ }).count() === 0;
 	paso('Las Solicitudes del socio cargan aunque una de sus casas haya cambiado de dueño (esa se ve, sin chat ni botones)', pantalla.includes(codigo3) && pantalla.includes('EQ-AJENA') && sinChat && socio.errores.length === antes, `${pantalla.includes(codigo3)} ${pantalla.includes('EQ-AJENA')} ${sinChat} · ${pantalla.slice(0, 200).replace(/\s+/g, ' ')}`);
 	// El comprobante de la comisión por el botón real (la dirección que da getDownloadURL pasa la regla del comprobante).
 	const [elegir] = await Promise.all([socio.p.waitForEvent('filechooser'), delMas(socio.p.locator('.card', { hasText: codigo }).first(), 'Subir comprobante')]);
@@ -2389,7 +2407,7 @@ const duenos = [];
 	await ir(socio.p, '#/solicitudes/cobrar', 5000);
 	const avisoSC = (await aviso().innerText().catch(() => '')).replace(/\s+/g, ' ');
 	// Lo que dice cada tarjeta que se le debe a EQ, sumado por moneda, contra lo que dice el aviso.
-	const deLista = await socio.p.locator('.admin-main .card.mb-2').evaluateAll((l) => { const t = {}; for (const x of l) { const m = x.innerText.match(/Comisión (US\$|Q) ?([\d,]+\.\d{2})/); if (m) t[m[1]] = Math.round(((t[m[1]] || 0) + Number(m[2].replace(/,/g, ''))) * 100) / 100; } return t; });
+	const deLista = await socio.p.locator('.admin-main .card.mb-2').evaluateAll((l) => { const t = {}; for (const x of l) { const m = x.innerText.match(/Comisión:?\s+(US\$|Q) ?([\d,]+\.\d{2})/); if (m) t[m[1]] = Math.round(((t[m[1]] || 0) + Number(m[2].replace(/,/g, ''))) * 100) / 100; } return t; });
 	const delAviso = Object.fromEntries([...(avisoSC.match(/^Debes a Equipo Inmobiliario ([^(.]*?\.\d{2}(?: · [^(.]*?\.\d{2})?)/)?.[1] || '').matchAll(/(US\$|Q) ?([\d,]+\.\d{2})/g)].map((m) => [m[1], Number(m[2].replace(/,/g, ''))]));
 	const codigosSC = await socio.p.locator('.admin-main .card.mb-2[data-codigo]').evaluateAll((l) => l.map((x) => x.dataset.codigo));
 	const conSinChat = await socio.p.locator('.admin-main .card.mb-2[data-codigo="res-SINCHAT1"]', { hasText: 'Huésped' }).count();
@@ -2453,10 +2471,10 @@ const duenos = [];
 	await socio.p.route('**/admin/version.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"v":"otra-version"}' }));
 	await socio.p.evaluate(async () => (await import('/admin/js/ui.js')).errorMessage({ code: 'permission-denied' }));
 	await espera(1500);
-	const version = await socio.p.evaluate(() => { const a = document.getElementById('aviso-version'); if (!a) return null; const t = a.querySelector('span').getBoundingClientRect(), b = a.querySelector('button').getBoundingClientRect(); return { texto: a.textContent.trim(), altoTexto: Math.round(t.height), boton: Math.round(b.height), lado: document.documentElement.scrollWidth - innerWidth }; });
+	const version = await socio.p.evaluate(() => { const a = document.getElementById('aviso-version'); if (!a) return null; const t = a.querySelector('span').getBoundingClientRect(), b = a.querySelector('button').getBoundingClientRect(); return { texto: a.querySelector('span').textContent.trim(), altoTexto: Math.round(t.height), boton: Math.round(b.height), lado: document.documentElement.scrollWidth - innerWidth }; });
 	await socio.p.screenshot({ path: `${TANDA}/version-nueva-390.png` });
-	paso('Versión nueva: «Hay una versión nueva. Recarga la página.» en una línea con su botón de 44 px, a 390 sin scroll de lado',
-		version?.texto === 'Hay una versión nueva. Recarga la página.' && version.altoTexto <= 24 && version.boton >= 44 && version.lado <= 0, JSON.stringify(version));
+	paso('Versión nueva: «Hay una versión nueva.» en una línea con su botón «Recargar» de 44 px, a 390 sin scroll de lado',
+		version?.texto === 'Hay una versión nueva.' && version.altoTexto <= 24 && version.boton >= 44 && version.lado <= 0, JSON.stringify(version));
 	await socio.p.unroute('**/admin/version.json');
 	await socio.p.reload();
 	await socio.p.locator('.admin-user-role').waitFor({ timeout: 15000 }).catch(() => {});
@@ -2474,7 +2492,10 @@ const duenos = [];
 	sembrados.push('leads/conf-vieja');
 	await ir(admin.p, '#/solicitudes', 5000);
 	const despuesN = await confirmadas();
-	const resumenV = await admin.p.locator('.card', { hasText: 'EQ-VIEJA1' }).first().locator('details summary').innerText().catch(() => '');
+	// El historial vive en la ventana «i» de la tarjeta.
+	await admin.p.locator('.card', { hasText: 'EQ-VIEJA1' }).first().locator('.sol-info').click().catch(() => {}); await espera(700);
+	const resumenV = await admin.p.locator('.modal.show details summary').first().innerText().catch(() => '');
+	await admin.p.locator('.modal.show .btn-close').click().catch(() => {}); await espera(400);
 	paso('«Confirmadas» cuenta por el día del «Confirmó» (una corrección de hoy no la trae a este mes) y la tarjeta dice «Confirmó»',
 		despuesN === antesN && /^Confirmó/.test(resumenV.trim()), `${antesN} → ${despuesN} · ${resumenV}`);
 

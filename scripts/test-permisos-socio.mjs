@@ -57,7 +57,7 @@ test('pagó la vieja y la otra tiene 3 días: se encienden solos', () => {
 	assert.equal(d.corta, false);
 	assert.deepEqual(solo(permisosDe({ deuda: d })), todo);
 });
-test('reserva cancelada o «no se dio»: su comisión ya no cuenta', () => {
+test('reserva cancelada o «no se rentó»: su comisión ya no cuenta', () => {
 	const ahora = finDe('2026-11-09') + 9 * 24 * H;
 	assert.equal(deudaDe([res('a', { estado: 'cancelada' }), res('b', { estado: 'no' })], 's1', ahora), null);
 });

@@ -12,7 +12,7 @@ import { h, ahoraYa, showError } from '../ui.js';
 import { session } from '../session.js';
 import { avisarChat } from '../reservas.js';
 import { comprobanteVigente, llegadaPasada } from '../reservas-calculo.js';
-import { cargarSolicitudes, estado, rapidasDe } from '../solicitudes-base.js';
+import { cargarSolicitudes, estado, rapidasDe, textoQueda } from '../solicitudes-base.js';
 import { armarHilo, pintarHilo, citaDe, resumenDe, tarjetaComprobante, estadoDeFoto, fotoDe, eventoPanel, TEXTOS_PANEL, enMs } from '../hilo.js';
 import { dinero, fechasReserva, diaConSemana, diaLargo, cuandoCorto, horaChat, diaDeChat, nNoches, primerNombre } from '../formato.js';
 import { PARECE } from '../mi-casa.js';
@@ -47,8 +47,6 @@ function filaDe(S, l) {
 	return { l, cod, chat, ultimo, yo, sinResponder, nuevo: ultimo?.de === 'cliente' && enMs(ultimo.createdAt) > visto, queda,
 		cuando: enMs(ultimo?.createdAt) || enMs(chat.createdAt), comprobante: chat.estado === 'confirmada' && comprobanteVigente(chat) };
 }
-// Lo que queda de un plazo: «Responde en 40 min» en la lista, «Quedan 3 h» en el hilo.
-const textoQueda = (q, que = 'Responde en') => (q <= 0 ? 'Venció' : q < 3600000 ? `${que} ${Math.max(1, Math.round(q / 60000))} min` : `${que} ${Math.round(q / 3600000)} h`);
 
 export async function render(container, [codigo = ''] = []) {
 	memo.apagar();
@@ -70,7 +68,7 @@ export async function render(container, [codigo = ''] = []) {
 	requestAnimationFrame(() => { const l = raiz.querySelector('.msj-filas'); if (l) l.scrollTop = memo.scroll; });
 }
 
-// Después de confirmar, «No se dio», pago…: se vuelve a leer y se repinta la pantalla de ahora.
+// Después de confirmar, «No se rentó», pago…: se vuelve a leer y se repinta la pantalla de ahora.
 async function recargarDatos() {
 	memo.leido = 0;
 	window.dispatchEvent(new HashChangeEvent('hashchange'));
@@ -263,7 +261,7 @@ function hiloDe(S, f, conR8, iaActiva) {
 		rapidas.firstChild.prepend(chip);
 	});
 	const cerrada = ['no', 'cancelada'].includes(chat.estado || '');
-	// El socio ya no escribe en una reserva que no se dio o se canceló (las reglas tampoco lo dejan); el equipo sí.
+	// El socio ya no escribe en una reserva que no se rentó o se canceló (las reglas tampoco lo dejan); el equipo sí.
 	const pie = !S.admin && cerrada ? h('div', { class: 'hilo-pie-chat' }, h('p', { class: 'hilo-regla m-0' }, h('span', { class: 'icon-info-circle', 'aria-hidden': 'true' }), ' Esta reserva ya terminó: aquí ya no se escribe.'))
 		: h('div', { class: 'hilo-pie-chat' }, cerrada ? null : rapidas, citandoEl, form, regla,
 			!conR8 && S.admin ? h('p', { class: 'hilo-regla' }, h('span', { class: 'icon-exclamation-triangle', 'aria-hidden': 'true' }), ' Citar y notas: falta publicar las reglas nuevas.') : null);
@@ -326,13 +324,13 @@ function cabeza(S, f) {
 	const queda = p?.vence ? p.vence - ahoraYa() : 0;
 	const quedaTxt = queda > 0 ? textoQueda(queda, 'Quedan') : '';
 	const pildora = (() => {
-		const [texto, color] = chat.estado === 'pagada' ? ['Pagada', 'hilo-verde'] : chat.estado === 'confirmada' ? ['Confirmada', 'hilo-verde'] : chat.estado === 'no' ? ['No se dio', 'hilo-gris'] : chat.estado === 'cancelada' ? ['Cancelada', 'hilo-rojo'] : ['Pendiente', ''];
+		const [texto, color] = chat.estado === 'pagada' ? ['Pagada', 'hilo-verde'] : chat.estado === 'confirmada' ? ['Confirmada', 'hilo-verde'] : chat.estado === 'no' ? ['No se rentó', 'hilo-gris'] : chat.estado === 'cancelada' ? ['Cancelada', 'hilo-rojo'] : ['Pendiente', ''];
 		return h('span', { class: `hilo-pildora ${color}` }, h('i'), texto);
 	})();
 	// Las acciones del momento (las mismas funciones de Solicitudes).
 	const acciones = (ancho) => {
-		if (pendiente && S.puedeConfirmar(l)) return [boton('Confirmar', `hilo-btn-pri${ancho ? ' msj-crece' : ''}`, () => S.confirmar(l), 'check'), boton('No se dio', 'hilo-btn-sec', () => S.noSeDio(l), 'times-circle')];
-		if (pendiente && S.puedeNoSeDio(l)) return [boton('No se dio', 'hilo-btn-pri', () => S.noSeDio(l, S.ocupada(l) ? 'Fechas no disponibles' : ''), 'times-circle')];
+		if (pendiente && S.puedeConfirmar(l)) return [boton('Confirmar', `hilo-btn-pri${ancho ? ' msj-crece' : ''}`, () => S.confirmar(l), 'check'), boton('No se rentó', 'hilo-btn-sec', () => S.noSeDio(l), 'times-circle')];
+		if (pendiente && S.puedeNoSeDio(l)) return [boton('No se rentó', 'hilo-btn-pri', () => S.noSeDio(l, S.ocupada(l) ? 'Fechas no disponibles' : ''), 'times-circle')];
 		const out = [];
 		if (S.puedePagoRecibido(l)) out.push(boton('Pago recibido', 'hilo-btn-pri', () => S.pagoRecibido(l), 'check'));
 		if (!S.admin && est === 'confirmada' && S.puedeNoMeLlego(l)) out.push(boton('', 'hilo-btn-sec msj-solo-icono', () => S.noMeLlego(l), 'times-circle', 'No me llegó'));
@@ -347,7 +345,7 @@ function cabeza(S, f) {
 			return ['Esperando el pago', p?.vence ? `Vence ${diaDeChat(p.vence, ahoraYa())} ${horaChat(p.vence)}` : p?.sinPlazo ? 'Sin plazo automático: si no te paga, toca «No me llegó»' : 'Paga directo a ti y sube su comprobante'];
 		}
 		if (chat.estado === 'pagada') return llegadaPasada(r.llegada, ahoraYa()) ? [`Llegó el ${diaLargo(r.llegada)}`, 'Ya ve la dirección y cómo llegar'] : [`Llega el ${diaLargo(r.llegada)}`, 'Ya ve la dirección y cómo llegar'];
-		if (chat.estado === 'no') return ['No se dio', 'La reserva no se concretó'];
+		if (chat.estado === 'no') return ['No se rentó', 'La reserva no se concretó'];
 		if (chat.estado === 'cancelada') return ['Reserva cancelada', 'Las fechas quedaron libres'];
 		return null;
 	})();
@@ -374,7 +372,7 @@ function cabeza(S, f) {
 	const pasos = [
 		{ texto: `Pidió reservar · ${chat.createdAt ? `${diaConSemana(V.hoy(enMs(chat.createdAt))).split(' ')[0]} ${horaChat(enMs(chat.createdAt))}` : ''}`, ok: true },
 		pendiente ? { texto: `Falta confirmar${quedaTxt ? ` · ${quedaTxt.toLowerCase()}` : ''}`, ya: true }
-			: { texto: chat.estado === 'no' ? 'No se dio' : chat.estado === 'cancelada' ? 'Cancelada' : 'Confirmada', ok: ['confirmada', 'pagada'].includes(chat.estado) },
+			: { texto: chat.estado === 'no' ? 'No se rentó' : chat.estado === 'cancelada' ? 'Cancelada' : 'Confirmada', ok: ['confirmada', 'pagada'].includes(chat.estado) },
 		{ texto: chat.estado === 'pagada' ? 'Pago recibido' : chat.estado === 'confirmada' && comprobanteVigente(chat) ? 'Pago del cliente · subió comprobante' : 'Pago del cliente', ok: chat.estado === 'pagada', ya: chat.estado === 'confirmada' },
 		{ texto: `Llegada · ${diaConSemana(r.llegada)}`, ok: chat.estado === 'pagada' && llegadaPasada(r.llegada, ahoraYa()) }];
 	const lado = h('aside', { class: 'msj-lado', 'aria-label': 'La reserva' },

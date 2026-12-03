@@ -75,7 +75,7 @@ await t('sin sesión del equipo, 403; el asesor de otra solicitud (o sin asesor)
 	assert.equal(S.salida.length, 1);
 });
 
-await t('no sale: lead de contacto (sin reserva), solicitud cerrada («No se dio», cancelada), estancia pasada o sin chat', async () => {
+await t('no sale: lead de contacto (sin reserva), solicitud cerrada («No se rentó», cancelada), estancia pasada o sin chat', async () => {
 	S.staff = ADMIN;
 	poner('leads/l2', { email: 'b@example.com', nombre: 'Beto' });
 	assert.equal((await pedir('l2'))[1].enviado, false);
@@ -269,7 +269,7 @@ await t('el historial: el correo corregido y el enlace reenviado no son «lo úl
 	// Antes contaba por el último renglón: una confirmación de octubre salía en las de noviembre.
 	assert.equal(diaQueConfirmo(h), '2026-10-05');
 	assert.equal(diaQueConfirmo([{ que: queConfirmo(['Airbnb']), cuando: '2026-11-01T05:30:00.000Z' }]), '2026-10-31', 'el día de Guatemala, no el de UTC');
-	assert.equal(diaQueConfirmo([{ que: 'No se dio', cuando: '2026-11-01T15:00:00.000Z' }]), '');
+	assert.equal(diaQueConfirmo([{ que: 'No se rentó', cuando: '2026-11-01T15:00:00.000Z' }]), '');
 	assert.equal(ultimoDelHistorial([h[2]]).que, h[2].que, 'con solo notas, la última nota');
 });
 

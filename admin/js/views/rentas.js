@@ -3,7 +3,7 @@
 // marcar lo pagado pasan por admin/js/reservas.js (lo mismo que usa Solicitudes): la reserva la ve también su dueño.
 import '/js/calc-vacacional.js';
 import { db, doc, getDoc, getDocs, collection, query, orderBy, limit } from '../firebase.js';
-import { h, statCard, toast, showError, confirmDialog, pageHeader, emptyState, mount, badge, modal, tablaAdmin, iconoBtn, flecha, hoy, formatDate, spinner, elegirOpcion } from '../ui.js';
+import { h, dato, statCard, toast, showError, confirmDialog, pageHeader, emptyState, mount, badge, modal, tablaAdmin, iconoBtn, flecha, hoy, formatDate, spinner, elegirOpcion } from '../ui.js';
 import { campoTelefono } from '../form.js';
 import { whatsappUrl, nNoches, dineroPorMoneda, nombreMes, moverMes, fechasReserva, telefonoValido } from '../formato.js';
 import { loadPropietarios, loadPropiedades, loadReservas, money } from '../crm.js';
@@ -23,8 +23,6 @@ const DE_ANTES = ['pendiente', 'Pendiente · no aparta fechas', 'warning'];
 const etiqueta = (lista, v) => (lista.find(([k]) => k === v) || lista[0])[1];
 const estadoBadge = (r) => { const e = [...ESTADOS, DE_ANTES].find(([k]) => k === r.estado) || DE_ANTES; return badge(e[1], e[2]); };
 // Un dato con su ícono delante; `titulo` lo nombra cuando el ícono solo no basta.
-const dato = (icono, texto, cls = '', titulo) => h('span', { class: cls || null, title: titulo || null },
-	h('span', { class: `${icono} text-muted me-1`, 'aria-hidden': 'true' }), titulo ? h('span', { class: 'visually-hidden' }, `${titulo}: `) : null, String(texto));
 const SIN_DUENO = 'Sin propietario asignado';
 
 // El mes "2026-11" → "noviembre de 2026".

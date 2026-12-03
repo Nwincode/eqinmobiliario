@@ -3,12 +3,12 @@
 // - los mensajes del cliente en el chat de su reserva que llevan más de 2 horas sin respuesta, y
 // - las reservas confirmadas que se cancelaron: por la solicitud y también por la reserva misma (una cancelación escrita
 //   directo en la base, sin pasar por el panel, no manda el correo de /api/aviso-chat; aquí sí llega).
-// - las que el socio respondió «No se dio», o que se cancelaron sin pago o porque «el cliente canceló», y después esas
+// - las que el socio respondió «No se rentó», o que se cancelaron sin pago o porque «el cliente canceló», y después esas
 //   mismas fechas aparecen bloqueadas o con otra reserva en la casa (puede ser un cliente que se cerró por fuera);
 // - a las 7 a. m., las reservas confirmadas sin pago marcado cuya llegada ya pasó (el socio no tocó «Pago recibido» ni
 //   «No me llegó»): sin esto, su comisión vence sin que nadie sepa si el cliente pagó. Salen cada mañana hasta resolverse.
 // Además reintenta una vez los correos del chat que no salieron (avisoPendiente: aviso-chat-envio.mjs).
-// Cada una se avisa una sola vez: entra en el correo de la hora en que venció o se canceló (la de «No se dio» queda
+// Cada una se avisa una sola vez: entra en el correo de la hora en que venció o se canceló (la de «No se rentó» queda
 // anotada en alertas/bloqueo-{id}, que solo escribe la cuenta de escritura: las reglas no dejan a nadie más).
 // Es lo único de una reserva que llega al equipo: lo demás lo resuelven el cliente y el socio en la plataforma.
 // Además, a las 7 a. m. le recuerda a cada socio las comisiones que se pagan ese día.
@@ -109,7 +109,7 @@ export default conReloj('solicitudes-sin-respuesta', async () => {
 			}))).filter(Boolean);
 		})().catch((err) => { console.error('Mensajes sin responder:', err.message); return []; });
 		// Se anota una sola vez al avisar: sin correos del equipo no se anota (se avisa cuando los haya).
-		const sospechosas = !destinatariosEquipo().length ? [] : await noSeDioYBloqueada(ahora).catch((err) => { console.error('«No se dio» y bloqueada:', err.message); return []; });
+		const sospechosas = !destinatariosEquipo().length ? [] : await noSeDioYBloqueada(ahora).catch((err) => { console.error('«No se rentó» y bloqueada:', err.message); return []; });
 		if (!destinatariosEquipo().length || (!sinRespuesta.length && !canceladas.length && !mensajes.length && !sospechosas.length && !sinPago.length && !reabiertas.length)) return;
 
 		const socios = {};
@@ -125,7 +125,7 @@ export default conReloj('solicitudes-sin-respuesta', async () => {
 		};
 		const enPanel = (l) => `${SITE_URL}/admin/#/solicitudes/${l.reserva.codigo}`;
 		const grupos = [['Solicitudes sin responder hace más de 2 horas', sinRespuesta], ['Mensajes del cliente sin responder hace más de 2 horas', mensajes], ['Reservas canceladas', canceladas],
-			['«No se dio» o cancelada y después esas fechas se ocuparon: revisa si el cliente se cerró por fuera', sospechosas],
+			['«No se rentó» o cancelada y después esas fechas se ocuparon: revisa si el cliente se cerró por fuera', sospechosas],
 			['Confirmadas sin «Pago recibido» y con la llegada ya pasada: pregúntale al socio si el cliente pagó; si pagó, toca «Cobrar comisión» en la solicitud (desde ahí su atraso le apaga los permisos)', sinPago],
 			['El socio dijo «No me llegó», venció el plazo nuevo y el cliente no mandó otro comprobante: revisa con los dos (no se cancela sola)', reabiertas]].filter(([, lista]) => lista.length);
 		const asunto = [sinRespuesta.length && `${sinRespuesta.length} sin responder`, mensajes.length && `${mensajes.length} mensaje(s) sin respuesta`, canceladas.length && `${canceladas.length} cancelada(s)`, sospechosas.length && `${sospechosas.length} cerrada(s) con fechas ocupadas`, sinPago.length && `${sinPago.length} sin pago marcado`, reabiertas.length && `${reabiertas.length} pago reabierto vencido`].filter(Boolean).join(' · ');
@@ -145,7 +145,7 @@ ${boton(c, `Abrir ${l.reserva.codigo}`, enPanel(l), c.primary)}`).join('')}`).jo
 	}
 });
 
-// «No se dio» (salvo las repetidas) o cancelada sin pago o porque «el cliente canceló» (de los últimos 60 días, con
+// «No se rentó» (salvo las repetidas) o cancelada sin pago o porque «el cliente canceló» (de los últimos 60 días, con
 // fechas por venir) y ahora esas noches están bloqueadas o tienen una reserva anotada a mano en la misma casa: la señal
 // de un cliente que pudo cerrarse por fuera. Una sola vez por solicitud; sin la cuenta de
 // escritura no se puede anotar, y no se avisa (para no mandar el mismo correo cada hora).
