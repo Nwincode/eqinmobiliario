@@ -166,3 +166,4 @@
 - [x] 2026-12-03 «que debo de hcaer»
 - [x] 2026-12-03 «recomednado»
 - [~] 2026-12-03 «ya clave ya esta puesta» — esta sesión no ve la clave (se carga al abrir una sesión nueva); la medición se corre allá.
+- [~] 2026-12-03 «ya te han abierto dspues de haberlo creado.» — la clave está guardada en el entorno, pero esta máquina arrancó antes y no la recibe; se lanzó una sesión nueva que corre la medición.
