@@ -641,7 +641,7 @@ await espera(3500);
 paso('Tras «Pago recibido» desde el hilo, el hilo lo dice («Marcaste «Pago recibido»») y la ficha queda «Pagada»', /Marcaste «Pago recibido»/.test(await socio.p.locator('.msj-hilo').innerText()) && /Pagada/.test(await socio.p.locator('.msj-hilo .hilo-cab').innerText()), await avisos(socio.p));
 await ir(socio.p, `#/solicitudes/${codigo}`, 3500);
 const trasPago = await conDetalle(socio.p.locator('.card', { hasText: codigo }).first());
-paso('El socio marca «Pago recibido», por el servidor', porServidor(r2, 'pago') && /Pago recibido/.test(trasPago), `${resp(r2)} · ${await avisos(socio.p)}`);
+paso('El socio marca «Pago recibido», por el servidor', porServidor(r2, 'pago') && /Pagada|Pago recibido/.test(trasPago), `${resp(r2)} · ${await avisos(socio.p)}`);
 paso('Con el pago recibido, el socio ya no puede cancelar', !/Cancelar/.test(trasPago));
 
 await cliente.p.reload();
@@ -1342,7 +1342,10 @@ paso('Ningún correo lleva el teléfono ni el correo de la otra parte', !correos
 		`${lead.email?.stringValue} · ${hist.at(-1)} · ${await avisos(admin.p)}`);
 	// Al guardar, el servidor le reenvía al cliente el enlace de su reserva (el aviso que se perdió), solo al correo nuevo, y
 	// queda en el historial. La tarjeta sigue diciendo lo último que pasó (no la corrección).
-	const resumenC = await admin.p.locator('.card', { hasText: codigo }).first().locator('details summary').first().innerText().catch(() => '');
+	// El historial vive en la ventana «i» de la tarjeta.
+	await admin.p.locator('.card', { hasText: codigo }).first().locator('.sol-info').click().catch(() => {}); await espera(700);
+	const resumenC = await admin.p.locator('.modal.show details summary').first().innerText().catch(() => '');
+	await admin.p.locator('.modal.show .btn-close').click().catch(() => {}); await espera(400);
 	paso('Con el correo corregido, le llega el enlace de su reserva al nuevo (uno solo), queda «Se reenvió el enlace a …» y la tarjeta sigue con lo último que pasó',
 		reenvio.length === 1 && para(reenvio[0]) === 'ana.nueva@example.com' && hist.includes('Se reenvió el enlace a ana.nueva@example.com') && Boolean(resumenC) && !/^(Correo corregido|Se reenvió)/.test(resumenC.trim()),
 		`${reenvio.map((c) => `${para(c)} ← ${c.subject}`).join(' | ') || 'no salió'} · ${hist.slice(-2).join(' | ')} · resumen: ${resumenC.slice(0, 80)}`);
@@ -2404,7 +2407,7 @@ const duenos = [];
 	await ir(socio.p, '#/solicitudes/cobrar', 5000);
 	const avisoSC = (await aviso().innerText().catch(() => '')).replace(/\s+/g, ' ');
 	// Lo que dice cada tarjeta que se le debe a EQ, sumado por moneda, contra lo que dice el aviso.
-	const deLista = await socio.p.locator('.admin-main .card.mb-2').evaluateAll((l) => { const t = {}; for (const x of l) { const m = x.innerText.match(/Comisión (US\$|Q) ?([\d,]+\.\d{2})/); if (m) t[m[1]] = Math.round(((t[m[1]] || 0) + Number(m[2].replace(/,/g, ''))) * 100) / 100; } return t; });
+	const deLista = await socio.p.locator('.admin-main .card.mb-2').evaluateAll((l) => { const t = {}; for (const x of l) { const m = x.innerText.match(/Comisión:? (US\$|Q) ?([\d,]+\.\d{2})/); if (m) t[m[1]] = Math.round(((t[m[1]] || 0) + Number(m[2].replace(/,/g, ''))) * 100) / 100; } return t; });
 	const delAviso = Object.fromEntries([...(avisoSC.match(/^Debes a Equipo Inmobiliario ([^(.]*?\.\d{2}(?: · [^(.]*?\.\d{2})?)/)?.[1] || '').matchAll(/(US\$|Q) ?([\d,]+\.\d{2})/g)].map((m) => [m[1], Number(m[2].replace(/,/g, ''))]));
 	const codigosSC = await socio.p.locator('.admin-main .card.mb-2[data-codigo]').evaluateAll((l) => l.map((x) => x.dataset.codigo));
 	const conSinChat = await socio.p.locator('.admin-main .card.mb-2[data-codigo="res-SINCHAT1"]', { hasText: 'Huésped' }).count();

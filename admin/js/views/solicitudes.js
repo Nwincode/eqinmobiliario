@@ -281,15 +281,20 @@ export async function render(container, [codigo] = []) {
 		const abrir = () => detalleSolicitud(x, sigue, avisos);
 		const info = h('button', { type: 'button', class: 'btn btn-link p-0 sol-info', 'aria-label': 'Ver el detalle de esta solicitud', title: 'Ver el detalle', onclick: abrir },
 			h('span', { class: 'icon-info-circle', 'aria-hidden': 'true' }));
-		const monto = admin
-			? dato('icon-credit-card', money(r.total, r.moneda), 'sol-monto', 'Lo que paga el cliente')
-			: c ? dato('icon-home', money(c.costoSocio, mon), 'sol-monto', 'Tu parte') : null;
+		// En «Ver lo que debo» (filtro «cobrar») el monto que importa es la comisión que se debe.
+		const monto = filtro.estado === 'cobrar' && com
+			? dato('icon-money', money(com.monto, mon), 'sol-monto', 'Comisión')
+			: admin
+				? dato('icon-credit-card', money(r.total, r.moneda), 'sol-monto', 'Lo que paga el cliente')
+				: c ? dato('icon-home', money(c.costoSocio, mon), 'sol-monto', 'Tu parte') : null;
+		// El estado: con el pago del cliente marcado, «Pagada» (antes, una etiqueta aparte «Pago recibido»).
+		const pildora = ch?.estado === 'pagada' && est === 'confirmada' ? ['Pagada', 'success'] : ESTADOS[est];
 		return h('div', { class: `card mb-2${r.codigo === codigo ? ' border-primary' : tarde ? ' border-warning' : ''}`, dataset: { codigo: r.codigo } }, h('div', { class: 'card-body' },
 			// La casa primero; el código y el socio solo desde tableta (en el celular no cabían y el código no se usa).
 			nombreYDatos((admin ? l.nombre : primerNombre(l.nombre)) || '(sin nombre)',
 				[l.propertyTitulo || '', h('span', { class: 'd-none d-md-inline' }, ` · ${r.codigo}`), ' · ', h('span', { class: tarde ? 'text-danger' : null }, hace(ms(l.createdAt))),
 					h('span', { class: 'd-none d-md-inline' }, [netos[l.propertyId]?.codigoSocio && `Código del socio: ${netos[l.propertyId].codigoSocio}`, admin && propietarios.find((p) => p.id === l.propietarioId)?.nombre].filter(Boolean).map((t) => ` · ${t}`).join(''))],
-				[badge(...ESTADOS[est])], { envuelve: true }),
+				[badge(...pildora)], { envuelve: true }),
 			// Datos con ícono, lo que sigue y los avisos; el monto a la derecha. En el celular, lo que sigue baja a su línea.
 			h('div', { class: 'sol-lineas' },
 				h('span', { class: 'sol-datos' }, dato('icon-calendar-o', fechasReserva(r), '', 'Fechas'), dato('icon-moon-o', r.noches, '', nNoches(r.noches)),
