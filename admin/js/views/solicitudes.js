@@ -112,7 +112,8 @@ export async function render(container, [codigo] = []) {
 	function historial(sol) {
 		const renglones = (sol.historial || []).filter((x) => x?.que);
 		if (!renglones.length) return null;
-		const linea = (x) => `${x.que} · ${x.nombre || ''}${x.nombre ? ' · ' : ''}${formatDate(x.cuando)}`;
+		// Los renglones guardados antes del cambio dicen «No se dio»: se muestran con el nombre de hoy.
+		const linea = (x) => `${String(x.que).replace(/^No se dio/, 'No se rentó')} · ${x.nombre || ''}${x.nombre ? ' · ' : ''}${formatDate(x.cuando)}`;
 		const ultimo = ultimoDelHistorial(renglones);
 		// El motivo va con el renglón que lo puso (el que la cerró: lo último que pasó), no con una nota de después.
 		const conMotivo = (x) => linea(x) + (sol.motivo && x === ultimo ? ` · ${sol.motivo}` : '');
@@ -227,8 +228,8 @@ export async function render(container, [codigo] = []) {
 					? `Hola ${l.nombre}, te escribimos de Equipo Inmobiliario. ¿Pudiste reservar ${l.propertyTitulo} para ${fechasReserva(r)}?`
 					: `Hola ${l.nombre}, te escribo por tu solicitud ${r.codigo} de ${l.propertyTitulo} (${fechasReserva(r)}).`), target: '_blank', rel: 'noopener' }),
 			// La conversación vive en Mensajes (una sola: el hilo con sus acciones).
-			// El mensaje sin responder: el número sobre el chat (como la campana), que lleva directo a contestar.
-			chats[r.codigo] ? ((b) => { if (porResponder.has(r.codigo)) { b.classList.add('position-relative'); b.setAttribute('aria-label', 'Chat con el cliente: mensaje sin responder'); b.append(h('span', { class: 'nav-aviso avisos-numero', 'aria-hidden': 'true' }, '1')); } return b; })(iconoBtn('icon-comments', 'Chat con el cliente', { href: `#/mensajes/${encodeURIComponent(r.codigo)}` })) : null,
+			// El mensaje sin responder: un punto sobre el chat (como la campana; no se sabe cuántos son), que lleva a contestar.
+			chats[r.codigo] ? ((b) => { if (porResponder.has(r.codigo)) { b.classList.add('position-relative'); b.setAttribute('aria-label', 'Chat con el cliente: mensaje sin responder'); b.append(h('span', { class: 'nav-aviso avisos-numero sol-punto', 'aria-hidden': 'true' })); } return b; })(iconoBtn('icon-comments', 'Chat con el cliente', { href: `#/mensajes/${encodeURIComponent(r.codigo)}` })) : null,
 			// Mientras sube el comprobante de la comisión: «Subiendo…» apagado (un segundo toque no sube otra).
 			com && !com.pagada && !admin && SUBIENDO.has(res.id) ? botonComprobante(com, res) : null,
 			principal ? boton(principal.texto, `${clase} sol-principal`, principal.onclick, principal.icono.slice(5)) : null,
@@ -317,18 +318,23 @@ export async function render(container, [codigo] = []) {
 		const largoPlazo = p ? S.textoPlazo(p).replace(/^Vence en [^:]+:/, p.vence ? `Vence el ${formatDate(new Date(p.vence))}:` : '$&') : '';
 		const noConfirma = sinConfirmar(l);
 		if (est === 'pendiente') {
-			if (teToca(l)) return { icono: 'exclamation-triangle', cls: 'text-danger', corto: 'Te toca confirmar', largo: `${TEXTO_CONFIRMA_EQUIPO}.${largoPlazo ? ` ${largoPlazo}` : ''}` };
+			// El plazo va también en la línea corta: lo que vence solo se dice donde pasa.
+			const yVence = plazoCorto ? ` · ${plazoCorto.toLowerCase()}` : '';
+			if (teToca(l)) return { icono: 'exclamation-triangle', cls: 'text-danger', corto: `Te toca confirmar${yVence}`, largo: `${TEXTO_CONFIRMA_EQUIPO}.${largoPlazo ? ` ${largoPlazo}` : ''}` };
 			if (pasada(l)) return { icono: 'exclamation-triangle', cls: 'text-danger', corto: 'La llegada ya pasó', largo: TEXTO_LLEGADA_PASADA };
-			if (noConfirma) return { icono: 'exclamation-triangle', cls: 'text-danger', corto: 'No se puede confirmar', largo: noConfirma };
+			if (noConfirma) return { icono: 'exclamation-triangle', cls: 'text-danger', corto: `No se puede confirmar${yVence}`, largo: `${noConfirma}${largoPlazo ? ` ${largoPlazo}` : ''}` };
 			if (p?.vence) return { icono: 'clock-o', cls: urge ? 'text-danger' : 'text-muted', corto: plazoCorto, titulo: `Vence ${formatDate(new Date(p.vence))}`, largo: largoPlazo };
 			return { icono: 'clock-o', cls: 'text-muted', corto: 'Sin responder', largo: 'Esperando que alguien la confirme o diga «No se rentó».' };
 		}
+		// La comisión manda cuando ya cuenta (pagada, o con atraso: «Cobrar comisión», comprobante del cliente, días de «No me
+		// llegó» vencidos o reserva sin chat; V.cobrable), aunque el chat no esté en «pagada».
+		const casas = admin ? 'las casas del socio salen' : 'tus casas salen';
+		if (est === 'confirmada' && com?.pagada) return { icono: 'check-circle', cls: 'text-success', corto: 'Comisión pagada', largo: `La comisión de ${money(com.monto, mon)} ya está pagada.` };
+		if (est === 'confirmada' && com && nivel >= 1) return { icono: 'money', cls: 'text-danger', corto: `Comisión ${money(com.monto, mon)} atrasada${nivel >= 3 ? ': fuera del sitio' : ''}`, largo: `La comisión de ${money(com.monto, mon)} se pagaba el ${dia(com.vence)}. A las 72 horas de atraso ${casas} del sitio hasta que Equipo Inmobiliario la marque pagada.` };
 		if (est === 'confirmada' && ch?.estado === 'pagada') {
 			if (!com) return { icono: 'check-circle', cls: 'text-success', corto: 'Pago recibido', largo: 'El cliente pagó y ya tiene la dirección.' };
-			if (com.pagada) return { icono: 'check-circle', cls: 'text-success', corto: 'Comisión pagada', largo: `La comisión de ${money(com.monto, mon)} ya está pagada.` };
-			if (nivel >= 1) return { icono: 'money', cls: 'text-danger', corto: `Comisión atrasada${nivel >= 3 ? ': fuera del sitio' : ''}`, largo: `La comisión de ${money(com.monto, mon)} se pagaba el ${dia(com.vence)}. A las 72 horas de atraso las casas del socio salen del sitio hasta que Equipo Inmobiliario la marque pagada.` };
 			if (com.comprobante) return { icono: 'file-image-o', cls: 'text-primary', corto: 'Comprobante de comisión enviado', largo: `Se envió el comprobante de la comisión (${money(com.monto, mon)}): Equipo Inmobiliario la marca pagada al revisarlo.` };
-			return { icono: 'money', cls: 'text-muted', corto: `Comisión: el ${dia(com.vence)}`, largo: `La comisión de ${money(com.monto, mon)} se paga a Equipo Inmobiliario el ${dia(com.vence)}, el día de llegada.` };
+			return { icono: 'money', cls: 'text-muted', corto: `Comisión ${money(com.monto, mon)} el ${dia(com.vence)}`, largo: `La comisión de ${money(com.monto, mon)} se paga a Equipo Inmobiliario el ${dia(com.vence)}, el día de llegada.` };
 		}
 		if (est === 'confirmada') {
 			const noLlego = !admin && res && puedeNoMeLlego(l) ? ` Si no te pagó, toca «No me llegó» (en el ⋮) antes del ${dia(V.sumarDias(V.ultimoDiaNoLlego(res), 1))}; después la comisión cuenta como cobrada.` : '';

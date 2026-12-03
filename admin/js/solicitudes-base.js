@@ -261,7 +261,9 @@ export async function cargarSolicitudes({ mensajes = 'todos', recargar = async (
 				// Un calendario que no respondió a tiempo se revisó con su última lectura: se dice de cuándo.
 				const hace = (x) => (x < 60 ? `${x} min` : `${Math.round(x / 60)} h`);
 				const viejos = (hecho?.calendarios || []).map((c) => `${c.nombre} no respondió: revisé con lo de hace ${hace(Number(c.minutos) || 1)}.`);
-				toast(['Reserva confirmada.', ...viejos].join(' '));
+				// Con «Revisé … y confirmo», si un calendario no se pudo leer se dice: valió la revisión de quien confirmó (queda anotada).
+				const aMano = (hecho?.revisadoAMano || []).filter((n) => !(hecho?.calendarios || []).some((c) => c.nombre === n));
+				toast(['Reserva confirmada.', ...viejos, ...(aMano.length ? [`No pudimos leer ${aMano.join(' y ')}: quedó anotado que lo revisaste tú.`] : [])].join(' '), aMano.length ? 'warning' : undefined);
 			} catch (err) {
 				if (err instanceof ChoqueDeFechas || (err?.servidor && !err.yaRespondida)) toast(err.message, 'warning');
 				else throw err;

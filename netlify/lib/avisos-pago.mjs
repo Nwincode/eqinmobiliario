@@ -67,9 +67,13 @@ export async function avisarCambiosDePago() {
 // El correo al socio: qué cuenta queda ahora y quién la cambió. Si no sale, solo se anota (el del equipo ya salió).
 async function avisarAlSocio(ficha, c, { delSocio, enlacePanel }) {
 	const filas = [['Cuándo', fecha(c.cuando)], ['Ahora', pagoEnLinea(c.despues) || '(sin datos)']];
+	// A dónde escribir si no fue él (con la cuenta robada no puede entrar al panel): el WhatsApp y el teléfono del sitio.
+	const site = await leerPrivado('settings/site').catch(() => null);
+	const contacto = [site?.contacto?.whatsapp && `WhatsApp ${site.contacto.whatsapp}`, site?.contacto?.telefono && `teléfono ${site.contacto.telefono}`].filter(Boolean).join(' o ');
+	const escribenos = contacto ? `escríbenos en seguida al ${contacto}` : 'escríbenos en seguida';
 	const intro = delSocio
-		? 'Se cambiaron tus datos de pago desde tu panel. Si no fuiste tú, escríbenos en seguida: es la cuenta a la que te pagan tus clientes.'
-		: 'Equipo Inmobiliario cambió tus datos de pago. Si no lo pediste, escríbenos: es la cuenta a la que te pagan tus clientes.';
+		? `Se cambiaron tus datos de pago desde tu panel. Si no fuiste tú, ${escribenos}: es la cuenta a la que te pagan tus clientes.`
+		: `Equipo Inmobiliario cambió tus datos de pago. Si no lo pediste, ${escribenos}: es la cuenta a la que te pagan tus clientes.`;
 	try {
 		const html = await plantilla({ titulo: 'Cambiaron tus datos de pago', intro, bloques: (col) => datos(col, filas) + boton(col, 'Ver en mi panel', enlacePanel, col.primary, { ancho: true }) });
 		await enviarCorreo({ para: [String(ficha.email).trim().toLowerCase()], asunto: 'Cambiaron tus datos de pago', html, texto: [intro, ...filas.map(([k, v]) => `${k}: ${v}`), enlacePanel].join('\n') });

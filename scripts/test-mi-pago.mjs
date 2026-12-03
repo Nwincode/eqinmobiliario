@@ -64,6 +64,16 @@ await t('el socio cambia su cuenta: ficha, resumen, bitácora con correo al equi
 	assert.equal(a.ahora.datosPago, textoPago(NUEVA));
 });
 
+await t('el correo al socio dice a dónde escribir; sin correo en la ficha no se le manda y el del equipo sale igual', async () => {
+	poner('settings/site', { contacto: { whatsapp: '+502 5913 1276', telefono: '+502 2222 0000' } });
+	await llamar({ pago: NUEVA });
+	assert.match(S.salida.find((c) => c.para === 'rosa@ejemplo.test').texto, /WhatsApp \+502 5913 1276/);
+	limpiar(); base();
+	poner('propietarios/p1', { ...leer('propietarios/p1'), email: '' });
+	await llamar({ pago: NUEVA });
+	assert.equal(S.salida.length, 1, 'solo el del equipo');
+});
+
 await t('dos cambios seguidos: un solo aviso y «Deshacer» vuelve a la cuenta de antes de empezar (no a la intermedia)', async () => {
 	await llamar({ pago: NUEVA });
 	await llamar({ pago: OTRA });

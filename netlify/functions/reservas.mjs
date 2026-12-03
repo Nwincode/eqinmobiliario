@@ -109,7 +109,7 @@ const ACCIONES = {
 		const id = mensaje(tx, token, { tipo: 'pago', texto: pago });
 		tx.cambiar(`chats/${token}`, { estado: 'confirmada', vencePago: datos.vencePago, ...pendiente(id) }, alEstado('confirmada'));
 		await cerrarDuplicadas(tx, lead, leadId);
-		return { token, casa: casa.id, costoSocio: datos.costoSocio, ganancia: datos.ganancia, moneda: datos.moneda };
+		return { token, casa: casa.id, costoSocio: datos.costoSocio, ganancia: datos.ganancia, moneda: datos.moneda, revisadoAMano: datos.revisadoAMano || [] };
 	},
 	// No se rentó: la solicitud y el chat lo dicen y el cliente recibe el mensaje. No hay reserva.
 	async no(tx, socio, leadId, motivo) {

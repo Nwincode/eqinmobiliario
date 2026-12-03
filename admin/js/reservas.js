@@ -312,7 +312,8 @@ export const confirmarSolicitud = conCaminoDeAntes(async function confirmarSolic
 	}
 	if (chat) avisarChat(chat.ref.id);
 	await markPending(`${p.titulo}: reserva ${r.codigo} confirmada`);
-	return { ganancia: datos.ganancia, moneda: datos.moneda };
+	// `revisadoAMano`: las plataformas que no se pudieron leer y valieron por la revisión de quien confirmó (se le dice).
+	return { ganancia: datos.ganancia, moneda: datos.moneda, revisadoAMano: datos.revisadoAMano || [] };
 });
 
 // Lee, dentro de la transacción, que la solicitud siga sin responder: el chat (lo lee cualquiera con el enlace) y, para
