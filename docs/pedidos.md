@@ -203,3 +203,4 @@
 - [~] 2026-12-03 «revisé la tarea diaria y dice que el seo no esta configurado en eq?» → no: el SEO del sitio está bien; lo que falla es que la tarea no puede guardar su resumen (no tiene el repositorio). Espera su elección (3 opciones) y que revise el enlace de redes «eqinmobilariogt».
 - [~] 2026-12-03 «Hay un error en git» → revisado: CI de main y de mejoras-14-17 en verde, sin PR con conflicto, rama al día. El único error es el de la tarea SEO (no puede subir su resumen: le falta el repositorio). Si ve otro, espera captura.
 - [x] 2026-12-03 «La empresa de llama Equipo Inmobiliario S.A.» → entendido: el sitio ya usa ese nombre; se descarta la recomendación de escribir «EQ Inmobiliario». Intenté anotarlo en la tarea SEO y el permiso fue denegado; queda para cuando él lo autorice.
+- [x] 2026-12-03 «Si cámbiala» → tarea SEO cambiada: busca «Equipo Inmobiliario S.A.», no propone otro nombre y no repite cada día el aviso de que no pudo guardar.
