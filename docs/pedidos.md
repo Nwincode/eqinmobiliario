@@ -199,3 +199,4 @@
 - [x] 2026-12-03 «que hay pendiente» → lista corta: capturas 14–17 (en curso), 50 preguntas FAQ, cuenta de empresa, medición IA (aplazada), clave sin vencer para Netlify.
 - [x] 2026-12-03 «que haces se han abierto pestañas en eq» → son las sesiones en segundo plano que abrí (mejoras 14–17 y dos de medición, ya paradas); la de PTG es aparte. Cerrada la de medición (opción 1).
 - [x] 2026-12-03 «Continúa» → apliqué la opción recomendada: cerré la sesión de medición; la otra ya no existía. Mejoras 14–17 siguen.
+- [~] 2026-12-03 «Al estar todo listo te contestaré» → espera: contesta cuando las mejoras 14–17 estén listas (capturas, FAQ, tarea SEO).
