@@ -1354,8 +1354,9 @@ paso('Ningún correo lleva el teléfono ni el correo de la otra parte', !correos
 	await admin.p.setViewportSize({ width: 390, height: 844 });
 	await ir(admin.p, `#/solicitudes/${codigo}`, 3000);
 	await admin.p.locator('.card', { hasText: codigo }).first().screenshot({ path: `${TANDA}/solicitud-correo-390.png` });
-	paso('Solicitudes a 390 px: sin scroll de lado con el correo y el lápiz', await admin.p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0);
-	await admin.p.locator('.card', { hasText: codigo }).first().locator('[aria-label="Corregir el correo"]').click();
+	paso('Solicitudes a 390 px: sin scroll de lado y el correo va en el ⋮', await admin.p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0);
+	// En el celular el correo y su lápiz van en el ⋮ de la tarjeta (mejora 14): «Corregir el correo (…)».
+	await delMas(admin.p.locator('.card', { hasText: codigo }).first(), 'Corregir el correo');
 	await espera(800);
 	await admin.p.screenshot({ path: `${TANDA}/solicitud-correo-ventana-390.png` });
 	await admin.p.locator('.modal.show .btn-close').click();
