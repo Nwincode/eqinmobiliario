@@ -174,3 +174,4 @@
 - [~] 2026-12-02 «Lo haré en la casa» → eligió la opción 1: guarda la llave desde la computadora en casa; luego mido DeepSeek antes de encender.
 - [~] 2026-12-02 «estoy en casa» → el formulario falla porque esta conversación es demasiado larga para guardar la llave; él la pone en la configuración del entorno (Network secrets) y la medición se hace en una conversación nueva.
 - [~] 2026-12-03 «me han dado 100 creditos gratis por mi plan max» → sin comprobar si son créditos de la API (Console) o de uso de Claude; le pedí ver dónde aparecen y le di 3 opciones (pasar a Anthropic si son de la API, recomendado).
+- [~] 2026-12-03 «si en atropic» → créditos en Anthropic: opción 1 (recomendada), pasar buscador y preguntas a Anthropic; solo cambia Netlify (IA_PROVEEDOR=anthropic + ANTHROPIC_API_KEY), sin código. Falta medir Haiku en conversación nueva con ANTHROPIC_API_KEY como variable del entorno.
