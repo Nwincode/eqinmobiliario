@@ -2473,8 +2473,8 @@ const duenos = [];
 	await espera(1500);
 	const version = await socio.p.evaluate(() => { const a = document.getElementById('aviso-version'); if (!a) return null; const t = a.querySelector('span').getBoundingClientRect(), b = a.querySelector('button').getBoundingClientRect(); return { texto: a.textContent.trim(), altoTexto: Math.round(t.height), boton: Math.round(b.height), lado: document.documentElement.scrollWidth - innerWidth }; });
 	await socio.p.screenshot({ path: `${TANDA}/version-nueva-390.png` });
-	paso('Versión nueva: «Hay una versión nueva. Recarga la página.» en una línea con su botón de 44 px, a 390 sin scroll de lado',
-		version?.texto === 'Hay una versión nueva. Recarga la página.' && version.altoTexto <= 24 && version.boton >= 44 && version.lado <= 0, JSON.stringify(version));
+	paso('Versión nueva: «Hay una versión nueva.» en una línea con su botón «Recargar» de 44 px, a 390 sin scroll de lado',
+		version?.texto === 'Hay una versión nueva.' && version.altoTexto <= 24 && version.boton >= 44 && version.lado <= 0, JSON.stringify(version));
 	await socio.p.unroute('**/admin/version.json');
 	await socio.p.reload();
 	await socio.p.locator('.admin-user-role').waitFor({ timeout: 15000 }).catch(() => {});

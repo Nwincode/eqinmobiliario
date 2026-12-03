@@ -3,9 +3,9 @@
 // /admin/version.json (scripts/lib/huella-panel.mjs; no cambia con una publicación de contenido). Al abrir se lee la de
 // esta pestaña; se vuelve a leer al volver a la pestaña y al cambiar de pantalla (a lo más cada 5 minutos) y en seguida
 // cuando algo falla por permisos (ui.js showError avisa con el evento «sin-permiso»). Si cambió, arriba de la pantalla:
-// «Hay una versión nueva. Recarga la página.» con su botón. Nunca recarga sola: lo escrito no se pierde.
+// «Hay una versión nueva.» con su botón «Recargar». Nunca recarga sola: lo escrito no se pierde.
 // Sin el archivo (entorno sin build) o sin red, no dice nada. Lo pinta app.js `route` (como el aviso de dos pasos).
-import { h, iconoBtn } from './ui.js';
+import { h } from './ui.js';
 
 const RUTA = '/admin/version.json';
 const CADA = 5 * 60_000;
@@ -34,8 +34,9 @@ export async function revisarVersion({ ya = false } = {}) {
 export function avisoVersion() {
 	if (!hayNueva) return null;
 	return h('div', { id: 'aviso-version', class: 'alert alert-info small d-flex align-items-center gap-2 py-1 px-2', role: 'status' },
-		h('span', { class: 'flex-grow-1', style: 'min-width:0' }, 'Hay una versión nueva. Recarga la página.'),
-		iconoBtn('icon-refresh', 'Recargar la página', { class: 'btn-toque btn-icono btn btn-sm btn-primary flex-shrink-0', onclick: () => location.reload() }));
+		h('span', { class: 'flex-grow-1', style: 'min-width:0' }, 'Hay una versión nueva.'),
+		// El botón dice lo que hace (no se repite en el texto): cabe en una línea a 390 px con la letra de 14.
+		h('button', { type: 'button', class: 'btn-toque btn btn-sm btn-primary flex-shrink-0', onclick: () => location.reload() }, h('span', { class: 'icon-refresh me-1', 'aria-hidden': 'true' }), 'Recargar'));
 }
 
 // En la pantalla abierta, sin volver a pintarla.
