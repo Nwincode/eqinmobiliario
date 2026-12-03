@@ -190,3 +190,4 @@
 - [x] 2026-12-03 «dame las instruccioens para netlify» → pasos de Netlify para Anthropic: clave sin vencimiento, ANTHROPIC_API_KEY, IA_PROVEEDOR=anthropic, borrar DEEPSEEK_API_KEY, Trigger deploy; encender solo si la medición pasa.
 - [x] 2026-12-03 «dame ejemplos de como llenarlo» → ejemplos de cada casilla de Netlify (Key, Values, scopes, contexts) con clave inventada.
 - [~] 2026-12-03 «listo creado las apys» → el sitio en vivo acepta la clave (400, no 503). La medición no corrió: ni una sesión nueva ve ANTHROPIC_API_KEY (causa sin comprobar: nombre reservado por Claude); se le pide una segunda variable EQ_ANTHROPIC_KEY en el entorno.
+- [~] 2026-12-03 «ya lo hice» → comprobado: el entorno solo tiene ANTHROPIC_API_KEY; EQ_ANTHROPIC_KEY no se guardó. Se le explica cómo (línea aparte, Guardar).
