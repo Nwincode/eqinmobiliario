@@ -97,7 +97,7 @@ const ACCIONES = {
 		// Sin la dirección exacta no se confirma: el cliente pagaría sin saber a dónde llegar (lo mismo pide «Pago recibido»).
 		if (faltaDireccion(await tx.leer(`properties/${casa.id}/privado/llegada`))) falla(409, TEXTO_SIN_DIRECCION);
 		const pago = (await tx.leer(`propietarios/${casa.propietarioId}`))?.datosPago;
-		if (!pago) falla(422, 'No encontramos tus datos de pago y sin ellos el cliente no sabe a dónde pagar. Pídele al administrador que los guarde en tu ficha.');
+		if (!pago) falla(422, 'No encontramos tus datos de pago y sin ellos el cliente no sabe a dónde pagar. Ponlos en «Mis propiedades» (el lápiz de tus datos de pago).');
 		const l = { id: leadId, propertyId: casa.id, propertyTitulo: lead.propertyTitulo, nombre: lead.nombre, reserva: lead.reserva };
 		const revisadoAMano = sinLeer.length && revisado ? sinLeer : [];
 		const datos = reservaDeSolicitud(l, casa, montosDeConfirmacion(montos, null), { chat: token, revisadoAMano });

@@ -4,6 +4,10 @@
 // bitácora, el correo de cambio, «Faltan datos de pago» y el panel del socio. El texto sale solo de `textoPago`: nadie
 // lo vuelve a armar por su lado. Un `datosPago` de antes (texto libre) queda como está hasta que se llenen las partes.
 
+import '../../js/calc-vacacional.js';
+
+const V = globalThis.EQVacacional;
+
 export const BANCOS = ['Banco Industrial', 'Banrural', 'BAM (Agromercantil)', 'G&T Continental', 'Banco Promerica', 'BAC Credomatic',
 	'Bantrab', 'Banco Internacional', 'Ficohsa', 'Banco Inmobiliario', 'Vivibanco', 'Otro'];
 export const TIPOS_CUENTA = [['Monetaria', 'Monetaria'], ['Ahorro', 'Ahorro']];
@@ -36,6 +40,10 @@ export function faltaEnPago(p) {
 	if (!x.cuenta) return 'Escribe el número de cuenta.';
 	if (!/^[A-Za-z0-9][A-Za-z0-9 -]{3,39}$/.test(x.cuenta)) return 'El número de cuenta lleva solo números, letras y guiones.';
 	if (!x.titular) return 'Escribe a nombre de quién está la cuenta.';
+	// El texto le llega al cliente sin pasar por el filtro de contacto del chat (el número de cuenta parece un teléfono):
+	// el nombre del banco y el titular no llevan teléfono, correo ni redes. Lo mismo para el socio y el administrador.
+	if (V.tipoDeContacto(x.titular)) return 'A nombre de: solo el nombre, sin teléfono, correo ni redes.';
+	if (x.banco === 'Otro' && V.tipoDeContacto(x.bancoOtro)) return 'Nombre del banco: solo el nombre, sin teléfono, correo ni redes.';
 	return '';
 }
 
@@ -47,6 +55,19 @@ export function textoPago(p) {
 		`Cuenta ${x.tipoCuenta === 'Ahorro' ? 'de ahorro' : 'monetaria'} en ${x.moneda === 'USD' ? 'dólares' : 'quetzales'}: ${x.cuenta}`,
 		`A nombre de ${x.titular}`
 	].join('\n');
+}
+
+// Al revés de textoPago: las partes de un texto armado por textoPago (el socio no lee su ficha, solo el texto de su
+// resumen; así su ventana se abre llena). Un texto que textoPago no daría igual (los de antes, en texto libre) → null.
+export function partesDeTexto(texto) {
+	const [banco = '', cuenta = '', nombre = ''] = String(texto || '').split('\n');
+	const c = /^Cuenta (monetaria|de ahorro) en (quetzales|dólares): (.+)$/.exec(cuenta);
+	const t = /^A nombre de (.+)$/.exec(nombre);
+	if (!banco || !c || !t) return null;
+	const enLista = BANCOS.includes(banco) && banco !== 'Otro';
+	const partes = { banco: enLista ? banco : 'Otro', bancoOtro: enLista ? '' : banco, tipoCuenta: c[1] === 'de ahorro' ? 'Ahorro' : 'Monetaria',
+		moneda: c[2] === 'dólares' ? 'USD' : 'GTQ', cuenta: c[3], titular: t[1] };
+	return textoPago(partes) === texto ? limpiarPago(partes) : null;
 }
 
 // El texto en una línea, con «·» entre renglones (correos y el aviso «Deposita en» de Solicitudes).

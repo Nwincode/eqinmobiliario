@@ -21,6 +21,7 @@ import { fotosOcultas } from '../hilo.js';
 import { estadoIA } from '../ia.js';
 import { leerCobro } from '../cuenta-cobro.js';
 import { pagoEnLinea } from '../datos-pago.js';
+import { abrirMiPago } from '../mi-pago.js';
 
 const V = window.EQVacacional;
 // Comprobantes del pago a EQ subiendo ahora (por reserva) y cuánto se espera cada uno. `vista`: la pantalla de
@@ -411,8 +412,9 @@ export async function render(container, [codigo] = []) {
 			faltaPago.map((p) => h('a', { class: 'btn btn-sm btn-outline-primary', href: `#/propietarios/${p.id}` }, faltaPago.length > 1 ? `Completar (${String(p.nombre || '').split(' ')[0]})` : 'Completar'))) : null)
 		: (session.dueno && sinDatosPago(session.dueno) ? h('div', { class: 'alert alert-warning d-flex flex-wrap align-items-center gap-2', role: 'alert' }, h('span', { class: 'icon-exclamation-triangle', 'aria-hidden': 'true' }),
 			h('span', { class: 'flex-grow-1' }, 'Faltan tus datos de pago: sin ellos no puedes confirmar una reserva, porque el cliente no sabría a dónde pagar.'),
-			equipo ? h('a', { class: 'btn btn-sm btn-outline-primary', target: '_blank', rel: 'noopener', href: whatsappUrl(equipo.whatsapp, 'Hola, te envío mis datos de pago para las reservas (banco, tipo y número de cuenta, a nombre de quién): ') },
-				h('span', { class: 'icon-whatsapp me-1', 'aria-hidden': 'true' }), 'Enviar mis datos') : null) : null);
+			// Los pone él mismo (admin/js/mi-pago.js, la misma ventana de «Mis propiedades»).
+			h('button', { type: 'button', class: 'btn btn-sm btn-outline-primary btn-toque', onclick: () => abrirMiPago({ alGuardar: recargar }) },
+				h('span', { class: 'icon-credit-card me-1', 'aria-hidden': 'true' }), 'Poner mis datos')) : null);
 	mount(container,
 		pageHeader('Solicitudes'),
 		avisoPago,

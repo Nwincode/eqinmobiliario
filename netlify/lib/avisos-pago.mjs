@@ -34,15 +34,19 @@ export async function avisarCambiosDePago() {
 		if (!mio) continue;
 		// La cuenta de la empresa para las comisiones (settings/cobro) o la de un socio.
 		const socio = c.cobro ? '' : (await leerPrivado(`propietarios/${c.propietarioId}`).catch(() => null))?.nombre || c.propietarioId;
-		const enlace = c.cobro ? `${SITE_URL}/admin/#/propietarios` : `${SITE_URL}/admin/#/propietarios/${c.propietarioId}`;
+		const enlaceFicha = c.cobro ? `${SITE_URL}/admin/#/propietarios` : `${SITE_URL}/admin/#/propietarios/${c.propietarioId}`;
 		// Quién: el nombre de su usuario (el `nombre` del renglón lo escribe quien anota; las reglas solo atan `quien`).
 		const usuario = /^[A-Za-z0-9_-]{1,128}$/.test(String(c.quien || '')) ? await leerPrivado(`users/${c.quien}`).catch(() => null) : null;
+		// Lo cambió el socio desde su panel (netlify/functions/mi-casa.mjs): el botón lleva a «Cambios de los dueños», donde está «Deshacer».
+		const delSocio = !c.cobro && usuario?.rol === 'socio';
 		const filas = [...(c.cobro ? [] : [['Socio', socio]]), ['Cambió', `${firma(c, { [c.quien]: usuario }) || 'Administrador'} · ${fecha(c.cuando)}`], ['Antes', pagoEnLinea(c.antes) || '(sin datos)'], ['Ahora', pagoEnLinea(c.despues) || '(sin datos)']];
+		const enlace = delSocio ? `${SITE_URL}/admin/#/cambios-dueno` : enlaceFicha;
 		const html = await plantilla({
 			titulo: c.cobro ? 'Cambió la cuenta para las comisiones' : 'Cambiaron los datos de pago de un socio',
 			intro: c.cobro ? 'Es la cuenta donde los socios depositan las comisiones. Si no lo reconoces, revísalo ya en Propietarios.'
-				: 'Es la cuenta a la que el cliente paga al confirmar su reserva. Si no lo reconoces, revísalo ya en su ficha.',
-			bloques: (col) => datos(col, filas) + boton(col, c.cobro ? 'Abrir Propietarios' : 'Abrir su ficha', enlace, col.primary, { ancho: true })
+				: delSocio ? 'Lo cambió el socio desde su panel. Es la cuenta a la que el cliente paga al confirmar su reserva. Si no lo reconoces, deshazlo.'
+					: 'Es la cuenta a la que el cliente paga al confirmar su reserva. Si no lo reconoces, revísalo ya en su ficha.',
+			bloques: (col) => datos(col, filas) + boton(col, c.cobro ? 'Abrir Propietarios' : delSocio ? 'Revisar o deshacer' : 'Abrir su ficha', enlace, col.primary, { ancho: true })
 		});
 		try {
 			await enviarCorreo({ para: destinatariosEquipo(), asunto: c.cobro ? 'Cuenta para las comisiones cambiada' : `Datos de pago cambiados: ${socio}`, html, texto: [...filas.map(([k, v]) => `${k}: ${v}`), enlace].join('\n') });

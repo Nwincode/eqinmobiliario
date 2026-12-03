@@ -217,7 +217,7 @@ export async function cargarSolicitudes({ mensajes = 'todos', recargar = async (
 		if (!montos) return toast('A esta casa le falta el precio del socio.', 'warning');
 		// Los datos de pago: el equipo los toma de la ficha; el dueño, de su resumen (cargarMiResumen).
 		const pago = !refChat(l) ? '' : admin ? (await getDoc(doc(db, 'propietarios', l.propietarioId || '-'))).data()?.datosPago : (await cargarMiResumen())?.datosPago;
-		if (refChat(l) && !pago) return toast(admin ? 'Falta escribir los datos de pago del socio (Propietarios → su ficha).' : 'No encontramos tus datos de pago y sin ellos el cliente no sabe a dónde pagar. Pídele al administrador que los guarde en tu ficha.', 'warning');
+		if (refChat(l) && !pago) return toast(admin ? 'Falta escribir los datos de pago del socio (Propietarios → su ficha).' : 'No encontramos tus datos de pago y sin ellos el cliente no sabe a dónde pagar. Ponlos en «Mis propiedades» (el lápiz de tus datos de pago).', 'warning');
 		// Los montos se guardan en la moneda de la casa: se muestran en ella.
 		const mon = casa?.moneda || 'USD';
 		const hoyC = cuenta(l);
