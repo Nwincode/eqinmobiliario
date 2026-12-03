@@ -129,7 +129,11 @@ async function guardarPagoDelDueno(tx, socio, partes) {
 	if (await cambiosDePago.enTransaccion(tx, socio.uid)) falla(429, 'Ya cambiaste tus datos de pago 3 veces en un día: si hace falta otro cambio, avísale al administrador.');
 	await escribirPago(tx, id, ficha, { pago, datosPago }, { quien: socio.uid, nombre: socio.nombre || '' });
 	// Un solo aviso de pago abierto por persona: conserva el «antes» del primero.
-	const abierto = (await tx.consultar('cambiosDueno', 'propietarioId', id)).find((c) => c.tipo === 'pago' && c.estado === 'nuevo');
+	const abiertos = (await tx.consultar('cambiosDueno', 'propietarioId', id)).filter((c) => c.tipo === 'pago' && c.estado === 'nuevo');
+	// Sirve si su «ahora» sigue siendo lo que había (nadie cambió la cuenta en medio); si no, se cierra y nace otro con el
+	// «antes» de la ficha (así «Deshacer» nunca se salta lo que puso el administrador).
+	const abierto = abiertos.find((c) => c.ahora?.datosPago === antes.datosPago);
+	for (const c of abiertos) if (c !== abierto) tx.cambiar(`cambiosDueno/${c.id}`, { estado: 'visto', por: socio.uid }, { ahora: ['atendido'] });
 	const desde = abierto ? abierto.antes : antes;
 	const cambios = [{ campo: 'datosPago', etiqueta: 'Datos de pago', antes: desde.datosPago, ahora: datosPago }];
 	if (abierto) {
@@ -144,13 +148,14 @@ async function guardarPagoDelDueno(tx, socio, partes) {
 }
 
 async function deshacerPago(tx, admin, avisoId, aviso) {
+	if (aviso.estado !== 'nuevo') falla(409, 'Este aviso ya se atendió.');
 	const id = aviso.propietarioId;
 	const ficha = await tx.leer(`propietarios/${id}`);
 	if (!ficha) falla(404, 'La ficha ya no existe.');
 	if ((ficha.datosPago || '') !== (aviso.ahora?.datosPago || '')) falla(409, 'Los datos de pago cambiaron después de este aviso: revísalos en su ficha.');
 	await escribirPago(tx, id, ficha, { pago: aviso.antes?.pago || null, datosPago: aviso.antes?.datosPago || '' }, { quien: admin.uid, nombre: admin.nombre || '' });
 	tx.cambiar(`cambiosDueno/${avisoId}`, { estado: 'deshecho', deshechos: ['datosPago'], por: admin.uid }, { ahora: ['atendido'] });
-	return { hechos: ['datos de pago'], saltados: [] };
+	return { hechos: ['datos de pago'], saltados: [], pago: true };
 }
 
 async function deshacer(tx, admin, avisoId, campos) {
@@ -231,7 +236,7 @@ export default async (req) => {
 			const campos = Array.isArray(cuerpo.campos) ? cuerpo.campos.map(String).slice(0, 40) : null;
 			const hecho = await transaccion((tx) => deshacer(tx, admin, avisoId, campos));
 			// Deshacer unos datos de pago deja su renglón «sin avisar» en la bitácora: el correo al equipo sale ya.
-			await avisarCambiosDePago().catch((err) => console.error('Mi casa (correo de pago):', err.message));
+			if (hecho.pago) await avisarCambiosDePago().catch((err) => console.error('Mi casa (correo de pago):', err.message));
 			return json(200, { ok: true, ...hecho });
 		}
 		return json(400, { error: 'Solicitud inválida' });

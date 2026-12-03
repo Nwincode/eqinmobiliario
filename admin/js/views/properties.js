@@ -1466,7 +1466,8 @@ async function renderEditor(container, id, emb = null) {
 		// El municipio con su departamento (San José o La Libertad hay en dos): uno de antes sin él lo toma de la tabla.
 		if (departamentoGuardado(d)) d.departamento = departamentoGuardado(d);
 		const clash = all.find((p) => p.id !== ref.id && p.slug === d.slug);
-		if (clash) return toast(`La URL "${d.slug}" ya la usa "${clash.titulo}". Cámbiala.`, 'warning');
+		// Marcado en su campo: la dirección web va en «SEO», plegada; marcar la abre.
+		if (clash) return form.marcar([{ campo: 'slug', msg: `La dirección "${d.slug}" ya la usa "${clash.titulo}". Cámbiala.` }]);
 		if (!session.isAdmin) d.agentId = session.agentId;
 		// Código único: si está vacío en una propiedad nueva, se genera.
 		d.codigo = normalizarCodigo(d.codigo);

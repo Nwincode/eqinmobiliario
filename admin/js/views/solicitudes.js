@@ -202,6 +202,13 @@ export async function render(container, [codigo] = []) {
 	// [Confirmar, Pago recibido, Pagada, Cobrar comisión] (o «No se dio» si no se puede confirmar); lo demás va en el ⋮, con
 	// lo que anula (No se dio, Cancelar reserva, No me llegó) al final y en rojo. El correo del cliente (equipo) va en el
 	// ⋮ con su dirección; si rebotó, ya lo dice la línea roja de la tarjeta.
+	// El ⋮ de la tarjeta; si solo lleva lo del celular (el correo), el botón tampoco se ve desde tableta (no abre un menú vacío).
+	const masAcciones = (titulo, items) => {
+		const lista = items.filter(Boolean);
+		const caja = mas(titulo, lista);
+		if (caja && lista.every((x) => x.cls === 'd-md-none')) caja.classList.add('d-md-none');
+		return caja;
+	};
 	function filaAcciones(l, { est, res, com, nivel, ch, yaOcupada }) {
 		const r = l.reserva;
 		const pendiente = est === 'pendiente' && deHoy(l.propertyId);
@@ -209,9 +216,10 @@ export async function render(container, [codigo] = []) {
 		const acciones = [
 			pendiente && puedeConfirmar(l) ? item('Confirmar', 'check', () => confirmar(l)) : null,
 			puedePagoRecibido(l) ? item('Pago recibido', 'money', () => pagoRecibido(l)) : null,
-			com && !com.pagada && session.isAdmin ? item('Pagada', 'money', () => pagada(res, nivel, l.propertyTitulo)) : null,
+			// Llegada pasada sin pago marcado: lo que toca es «Cobrar comisión» (la alerta de cada mañana); «Pagada», al ⋮.
 			com && !com.pagada && !com.cobrar && !res.pagoRecibido && session.isAdmin && llegadaPasada(r.llegada, ahoraYa()) && ch?.estado === 'confirmada'
-				? item('Cobrar comisión', 'check', () => cobrar(l, res)) : null
+				? item('Cobrar comisión', 'check', () => cobrar(l, res)) : null,
+			com && !com.pagada && session.isAdmin ? item('Pagada', 'money', () => pagada(res, nivel, l.propertyTitulo)) : null
 		].filter(Boolean);
 		const noSeDioItem = pendiente ? item('No se dio', 'close', () => noSeDio(l, yaOcupada ? 'Fechas no disponibles' : ''), true) : null;
 		// Sin nada que confirmar ni cobrar, «No se dio» es lo que toca: va a la vista (gris para el socio, como antes).
@@ -232,7 +240,7 @@ export async function render(container, [codigo] = []) {
 			// En el ⋮: lo que no cupo a la vista, el comprobante de la comisión, el correo y, al final y en rojo, lo que anula.
 			// Con el pago recibido o el día de llegada ya empezado, cancelar anularía la comisión: solo el administrador (el
 			// servidor lo exige: motivoParaNoCancelar en admin/js/reservas-calculo.js).
-			mas(r.codigo, [
+			masAcciones(r.codigo, [
 				...acciones.slice(principal === acciones[0] ? 1 : 0),
 				...(com ? masComision(com, res) : []),
 				// El correo del cliente: en el celular, aquí; desde tableta, a la vista al final de la fila (abajo).

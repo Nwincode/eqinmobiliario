@@ -317,11 +317,12 @@ export function renderForm(schema, data, options = {}) {
 			}
 
 			case 'section': {
-				const titulo = h('h2', { class: 'h6 text-uppercase text-muted mb-0 mt-3' }, field.label);
+				const clase = 'h6 text-uppercase text-muted mb-0 mt-3';
 				const sec = h('div', { class: 'col-12 form-section' },
-					// Plegada (lo que casi no se usa): el título es el botón que la abre; cerrada, sus campos no se ven.
-					field.plegada ? h('button', { type: 'button', class: 'form-section-pliegue btn-toque', 'aria-expanded': 'false',
-						onclick: () => plegar(sec, sec.dataset.abierta !== '1') }, titulo, h('span', { class: 'icon-chevron-down calc-chev', 'aria-hidden': 'true' })) : titulo,
+					// Plegada (lo que casi no se usa): dentro del título, el botón que la abre; cerrada, sus campos no se ven.
+					field.plegada ? h('h2', { class: clase }, h('button', { type: 'button', class: 'form-section-pliegue btn-toque', 'aria-expanded': 'false',
+						onclick: () => plegar(sec, sec.dataset.abierta !== '1') }, field.label, h('span', { class: 'icon-chevron-down calc-chev', 'aria-hidden': 'true' })))
+						: h('h2', { class: clase }, field.label),
 					field.help ? h('p', { class: 'small text-muted mb-0' }, field.help) : null);
 				if (field.when) conditionals.push({ el: sec, when: field.when });
 				if (field.plegada) sec.dataset.plegada = '1';

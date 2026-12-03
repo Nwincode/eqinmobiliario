@@ -751,8 +751,7 @@ a.stat-card:hover {
 	.modal .form-section { scroll-margin-top: 64px; }
 }
 /* Sección plegada: el título es el botón; cerrada, sus campos no se ven. */
-.form-section-pliegue { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; }
-.form-section-pliegue h2 { margin-top: 0 !important; }
+.form-section-pliegue { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; font: inherit; letter-spacing: inherit; color: inherit; text-transform: inherit; }
 .form-section[data-abierta="1"] .form-section-pliegue .calc-chev { transform: rotate(180deg); }
 .form-plegado { display: none !important; }
 

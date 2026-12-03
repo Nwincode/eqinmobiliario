@@ -268,6 +268,8 @@ async function renderEditor(container, id) {
 			}
 			lote.set(ref, d);
 			await lote.commit();
+			// Lo que se vio al abrir pasa a ser lo guardado: un segundo guardado sin tocar la cuenta no pisa un cambio del socio.
+			data.pago = d.pago;
 			// El correo al equipo sale en seguida; si no, lo manda el control de cada hora (queda «sin avisar»).
 			if (cambiaPago) session.user.getIdToken().then((t) => fetch('/api/aviso-pago', { method: 'POST', headers: { Authorization: `Bearer ${t}` } })).catch(() => {});
 			await vincularCasas(ref.id, lista, antes, { duenos, propiedades });

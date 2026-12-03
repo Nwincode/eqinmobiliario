@@ -99,6 +99,19 @@ await t('«Deshacer» no pisa lo que el administrador cambió después (409)', a
 	assert.equal(leer('propietarios/p1').datosPago, textoPago(OTRA));
 });
 
+await t('si el administrador cambió la cuenta en medio, el aviso viejo se cierra y el nuevo parte de la suya', async () => {
+	await llamar({ pago: NUEVA });
+	poner('propietarios/p1', { ...leer('propietarios/p1'), datosPago: textoPago(OTRA), pago: OTRA });
+	await llamar({ pago: { ...NUEVA, cuenta: '444-4' } });
+	const abiertos = avisos().filter((a) => a.estado === 'nuevo');
+	assert.equal(abiertos.length, 1);
+	assert.equal(abiertos[0].antes.datosPago, textoPago(OTRA));
+	S.socio = null; S.staff = ADMIN;
+	assert.equal((await llamar({ accion: 'deshacer', id: abiertos[0].id })).status, 200);
+	assert.equal(leer('propietarios/p1').datosPago, textoPago(OTRA));
+	assert.equal((await llamar({ accion: 'deshacer', id: abiertos[0].id })).status, 409, 'un aviso ya atendido no se deshace otra vez');
+});
+
 await t('se rechaza: a medias, con contacto, sin casas por noche y más de 3 al día', async () => {
 	assert.equal((await llamar({ pago: { ...NUEVA, cuenta: '' } })).status, 422);
 	assert.equal((await llamar({ pago: { ...NUEVA, titular: 'Rosa 5555 1234' } })).status, 422);
