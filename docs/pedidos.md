@@ -186,3 +186,4 @@
 - [x] 2026-12-03 «listo» → comprobado: ANTHROPIC_API_KEY quedó guardada en el entorno Default; esta conversación no la carga, la medición va en una conversación nueva.
 - [x] 2026-12-03 «listo» → abrió la conversación nueva para medir; el resultado lo da esa conversación.
 - [x] 2026-12-03 «cual confirmacion le doy a code?» → qué aprobar en la conversación nueva (npm install y las dos mediciones; gasto de centavos) y qué no (push, borrar, Netlify); captura si dice otra cosa.
+- [~] 2026-12-03 «no se puede configurar! hazlo en segundo plano, y sigue con lo importante.» → la medición sigue en segundo plano (sesión «Medición de la IA con Anthropic»); las mejoras 14–17 van en la sesión «Mejoras 14–17 del panel», con PR sin unir hasta que vea las capturas.
