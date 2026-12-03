@@ -200,3 +200,4 @@
 - [x] 2026-12-03 «que haces se han abierto pestañas en eq» → son las sesiones en segundo plano que abrí (mejoras 14–17 y dos de medición, ya paradas); la de PTG es aparte. Cerrada la de medición (opción 1).
 - [x] 2026-12-03 «Continúa» → apliqué la opción recomendada: cerré la sesión de medición; la otra ya no existía. Mejoras 14–17 siguen.
 - [~] 2026-12-03 «Al estar todo listo te contestaré» → espera: contesta cuando las mejoras 14–17 estén listas (capturas, FAQ, tarea SEO).
+- [~] 2026-12-03 «revisé la tarea diaria y dice que el seo no esta configurado en eq?» → no: el SEO del sitio está bien; lo que falla es que la tarea no puede guardar su resumen (no tiene el repositorio). Espera su elección (3 opciones) y que revise el enlace de redes «eqinmobilariogt».
