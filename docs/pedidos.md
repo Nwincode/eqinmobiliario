@@ -178,3 +178,4 @@
 - [x] 2026-12-03 «que datos lleno en la organizacion}» → datos de la organización en console.anthropic.com (EQ Inmobiliario, Company, Guatemala, uso y sitio), mismo correo del plan Max, y siguientes pasos: llave, Netlify y variable del entorno.
 - [~] 2026-12-03 «es de prueba si quiero colocarle una fecha de caducidad o no lo recomiendas?» → sí, para la prueba conviene que venza (30 días) y usarla solo para medir; en Netlify no, porque ANTHROPIC_API_KEY también la usan comprobantes, traducción y el Asistente. Espera su elección entre 3 opciones.
 - [x] 2026-12-03 «dame una mezcla de antropic .... y eqinmobiliario para una mezcla» → nombres para la clave: eq-anthropic-prueba (recomendado), eqinmobiliario-anthropic, eqanthropic.
+- [x] 2026-12-03 «eqinmobiliario-anthropic le puse esta°!» → anotado; siguientes pasos: guardar la clave en el entorno y abrir conversación nueva para medir.
