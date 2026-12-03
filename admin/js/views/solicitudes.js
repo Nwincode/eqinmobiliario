@@ -10,7 +10,7 @@ import { h, statCard, mount, pageHeader, emptyState, toast, showError, errorMess
 import { session } from '../session.js';
 import { comisionPagada, cobrarComision, ponerComprobante, estadoServidor } from '../reservas.js';
 import { cambioElPrecio, llegadaPasada, comprobanteVigente, conDatosDelChat, TEXTO_CONFIRMA_EQUIPO, conPlazo, venceRespuesta, TEXTO_PRECIO_CAMBIO, ultimoDelHistorial, diaQueConfirmo } from '../reservas-calculo.js';
-import { cargarSolicitudes, ESTADOS, estado } from '../solicitudes-base.js';
+import { cargarSolicitudes, ESTADOS, estado, textoQueda } from '../solicitudes-base.js';
 import { DIAS_CORTE } from '../permisos-socio.js';
 import { whatsappUrl, nNoches, sumarPorMoneda, dineroPorMoneda, correoValido, primerNombre, fechasReserva } from '../formato.js';
 import { uploadImage, renderForm } from '../form.js';
@@ -110,7 +110,8 @@ export async function render(container, [codigo] = []) {
 		const p = S.plazoDe(l);
 		if (!p) return null;
 		if (p.sinPlazo) return h('div', { class: 'small text-muted' }, h('span', { class: 'icon-clock-o me-1', 'aria-hidden': 'true' }), S.textoPlazo(p));
-		return h('div', { class: `small ${p.vence - Date.now() < 6 * 3600000 ? 'text-danger' : 'text-muted'}` }, h('span', { class: 'icon-clock-o me-1', 'aria-hidden': 'true' }), S.textoPlazo(p));
+		// Corto («Vence en 23 h: …»); la fecha y hora exactas, al pasar el dedo o el ratón.
+		return h('div', { class: `small ${p.vence - Date.now() < 6 * 3600000 ? 'text-danger' : 'text-muted'}`, title: `Vence ${formatDate(new Date(p.vence))}` }, h('span', { class: 'icon-clock-o me-1', 'aria-hidden': 'true' }), S.textoPlazo(p));
 	}
 	// Quién hizo qué y cuándo con esta solicitud: lo último que pasó a la vista (un correo corregido o reenviado no lo
 	// tapa: ultimoDelHistorial); todo, al abrirlo.
@@ -196,6 +197,55 @@ export async function render(container, [codigo] = []) {
 			h('div', { class: 'd-flex flex-wrap align-items-center gap-2 mt-2' }, botonesComision(res.comision, res, nivel, res.propertyTitulo), mas(res.codigo || res.propertyTitulo, masComision(res.comision, res)))));
 	}
 
+	// La fila de botones de una solicitud. A la vista: WhatsApp, chat y un solo botón, lo primero que toca de
+	// [Confirmar, Pago recibido, Pagada, Cobrar comisión] (o «No se dio» si no se puede confirmar); lo demás va en el ⋮, con
+	// lo que anula (No se dio, Cancelar reserva, No me llegó) al final y en rojo. El correo del cliente (equipo) va en el
+	// ⋮ con su dirección; si rebotó, ya lo dice la línea roja de la tarjeta.
+	function filaAcciones(l, { est, res, com, nivel, ch, yaOcupada }) {
+		const r = l.reserva;
+		const pendiente = est === 'pendiente' && deHoy(l.propertyId);
+		const item = (texto, i, onclick, peligro = false) => ({ icono: `icon-${i}`, texto, onclick, peligro });
+		const acciones = [
+			pendiente && puedeConfirmar(l) ? item('Confirmar', 'check', () => confirmar(l)) : null,
+			puedePagoRecibido(l) ? item('Pago recibido', 'money', () => pagoRecibido(l)) : null,
+			com && !com.pagada && session.isAdmin ? item('Pagada', 'money', () => pagada(res, nivel, l.propertyTitulo)) : null,
+			com && !com.pagada && !com.cobrar && !res.pagoRecibido && session.isAdmin && llegadaPasada(r.llegada, ahoraYa()) && ch?.estado === 'confirmada'
+				? item('Cobrar comisión', 'check', () => cobrar(l, res)) : null
+		].filter(Boolean);
+		const noSeDioItem = pendiente ? item('No se dio', 'close', () => noSeDio(l, yaOcupada ? 'Fechas no disponibles' : ''), true) : null;
+		// Sin nada que confirmar ni cobrar, «No se dio» es lo que toca: va a la vista (gris para el socio, como antes).
+		const principal = acciones[0] || noSeDioItem;
+		const clase = principal === noSeDioItem && !admin ? 'btn-outline-secondary' : principal?.texto === 'Pagada' ? 'btn-success' : principal?.texto === 'Cobrar comisión' ? 'btn-outline-primary' : 'btn-primary';
+		return h('div', { class: 'd-flex align-items-center gap-2 mt-2' },
+			// Con el cliente solo habla el equipo por WhatsApp; el socio le escribe por el chat y al equipo, por WhatsApp.
+			!admin ? (equipo ? iconoBtn('icon-whatsapp', `WhatsApp a ${equipo.nombre}`, { href: whatsappUrl(equipo.whatsapp,
+				`Hola, soy ${session.dueno?.nombre || session.profile?.nombre || 'el socio'}. Te escribo por la solicitud ${r.codigo} de ${l.propertyTitulo} (${fechasReserva(r)}).`), target: '_blank', rel: 'noopener' }) : null)
+				: iconoBtn('icon-whatsapp', `WhatsApp a ${l.nombre}`, { href: whatsappUrl(l.telefono, est === 'no'
+					? `Hola ${l.nombre}, te escribimos de Equipo Inmobiliario. ¿Pudiste reservar ${l.propertyTitulo} para ${fechasReserva(r)}?`
+					: `Hola ${l.nombre}, te escribo por tu solicitud ${r.codigo} de ${l.propertyTitulo} (${fechasReserva(r)}).`), target: '_blank', rel: 'noopener' }),
+			// La conversación vive en Mensajes (una sola: el hilo con sus acciones).
+			chats[r.codigo] ? iconoBtn('icon-comments', 'Chat con el cliente', { href: `#/mensajes/${encodeURIComponent(r.codigo)}` }) : null,
+			// Mientras sube el comprobante de la comisión: «Subiendo…» apagado (un segundo toque no sube otra).
+			com && !com.pagada && !admin && SUBIENDO.has(res.id) ? botonComprobante(com, res) : null,
+			principal ? boton(principal.texto, `${clase} ms-auto`, principal.onclick, principal.icono.slice(5)) : null,
+			// En el ⋮: lo que no cupo a la vista, el comprobante de la comisión, el correo y, al final y en rojo, lo que anula.
+			// Con el pago recibido o el día de llegada ya empezado, cancelar anularía la comisión: solo el administrador (el
+			// servidor lo exige: motivoParaNoCancelar en admin/js/reservas-calculo.js).
+			mas(r.codigo, [
+				...acciones.slice(principal === acciones[0] ? 1 : 0),
+				...(com ? masComision(com, res) : []),
+				// El correo del cliente: en el celular, aquí; desde tableta, a la vista al final de la fila (abajo).
+				admin ? { icono: 'icon-envelope-o', texto: l.email ? `Corregir el correo (${l.email})` : 'Poner el correo', onclick: () => corregirElCorreo(l), cls: 'd-md-none' } : null,
+				principal !== noSeDioItem ? noSeDioItem : null,
+				est === 'confirmada' && (session.isAdmin ? r.salida > hoy() : puedeCancelar(l)) ? { icono: 'icon-ban', texto: 'Cancelar reserva', peligro: true, onclick: () => cancelar(l) } : null,
+				!admin && est === 'confirmada' && puedeNoMeLlego(l) ? { icono: 'icon-ban', texto: 'No me llegó', peligro: true, onclick: () => noMeLlego(l) } : null]),
+			// Desde tableta, el correo al que le llegan los avisos de su reserva y su lápiz, al final de la fila (lo lee el servidor
+			// de la solicitud); en el celular va en el ⋮ para no sumar una fila.
+			admin ? h('span', { class: `d-none d-md-inline-flex align-items-center gap-2${principal ? ' ms-3' : ' ms-auto'}`, style: 'min-width:0' },
+				h('span', { class: `small text-truncate ${l.reboteCorreo ? 'text-danger' : 'text-muted'}` }, h('span', { class: 'icon-envelope-o me-1', 'aria-hidden': 'true' }), l.email || 'Sin correo'),
+				iconoBtn('icon-pencil', 'Corregir el correo', { onclick: () => corregirElCorreo(l) })) : null);
+	}
+
 	function tarjeta(l) {
 		const r = l.reserva;
 		const sol = l.solicitud || {};
@@ -217,7 +267,6 @@ export async function render(container, [codigo] = []) {
 		const yaPaso = pasada(l);
 		const noConfirma = sinConfirmar(l);
 		const mon = res?.moneda || r.moneda || 'USD';
-		const wa = (mensaje) => iconoBtn('icon-whatsapp', `WhatsApp a ${l.nombre}`, { href: whatsappUrl(l.telefono, mensaje), target: '_blank', rel: 'noopener' });
 		const com = res?.comision?.monto > 0 ? res.comision : null;
 		// El atraso que castiga (V.nivelMora): solo si se sabe que el cliente pagó (pago marcado o «Cobrar comisión»).
 		const nivel = com ? V.nivelMora(conDatosDelChat(res, ch), Date.now()) : 0;
@@ -248,7 +297,7 @@ export async function render(container, [codigo] = []) {
 			com ? lineaComision(com, nivel) : null,
 			teToca(l) ? h('div', { class: 'small text-danger' }, h('span', { class: 'icon-exclamation-triangle me-1', 'aria-hidden': 'true' }),
 				// El plazo, aquí solo si no lo dice ya la línea del plazo (plazo(l), con su chat).
-				`${TEXTO_CONFIRMA_EQUIPO}${conPlazo(ms(l.createdAt)) && !S.plazoDe(l) ? `. Vence ${formatDate(new Date(venceRespuesta(ms(l.createdAt))))}: si no se responde, se cierra sola` : ''}.`) : null,
+				`${TEXTO_CONFIRMA_EQUIPO}${conPlazo(ms(l.createdAt)) && !S.plazoDe(l) ? `. ${textoQueda(venceRespuesta(ms(l.createdAt)) - Date.now(), 'Vence en')}: sin respuesta, se cierra sola` : ''}.`) : null,
 			noConfirma ? h('div', { class: 'small text-danger' }, h('span', { class: 'icon-exclamation-triangle me-1', 'aria-hidden': 'true' }), noConfirma) : null,
 			// La revisión del comprobante con la IA: solo un aviso (nunca decide); la de la foto que está vigente. Lo que el socio
 			// no ve lo dice estadoDeFoto (hilo.js), lo mismo que decide /api/foto: al socio, que el equipo la revisa; al equipo, por
@@ -274,33 +323,8 @@ export async function render(container, [codigo] = []) {
 			!admin && est === 'confirmada' && res && puedeNoMeLlego(l) ? h('div', { class: 'small text-muted' }, icono('clock-o'),
 				`Si no te pagó, toca «No me llegó» antes del ${dia(V.sumarDias(V.ultimoDiaNoLlego(res), 1))}; después la comisión cuenta como cobrada.`) : null,
 			historial(sol),
-			h('div', { class: 'd-flex flex-wrap align-items-center gap-2 mt-2' },
-				// Con el cliente solo habla el equipo por WhatsApp; el socio le escribe por el chat y al equipo, por WhatsApp.
-				!admin ? (equipo ? iconoBtn('icon-whatsapp', `WhatsApp a ${equipo.nombre}`, { href: whatsappUrl(equipo.whatsapp,
-					`Hola, soy ${session.dueno?.nombre || session.profile?.nombre || 'el socio'}. Te escribo por la solicitud ${r.codigo} de ${l.propertyTitulo} (${fechasReserva(r)}).`), target: '_blank', rel: 'noopener' }) : null)
-					: est === 'no'
-					? wa(`Hola ${l.nombre}, te escribimos de Equipo Inmobiliario. ¿Pudiste reservar ${l.propertyTitulo} para ${fechasReserva(r)}?`)
-					: wa(`Hola ${l.nombre}, te escribo por tu solicitud ${r.codigo} de ${l.propertyTitulo} (${fechasReserva(r)}).`),
-				// La conversación vive en Mensajes (una sola: el hilo con sus acciones).
-				chats[r.codigo] ? iconoBtn('icon-comments', 'Chat con el cliente', { href: `#/mensajes/${encodeURIComponent(r.codigo)}` }) : null,
-				// Si el socio no puede confirmarla (la confirma el equipo), ninguna acción va en azul: «No se dio» queda gris.
-				est === 'pendiente' && deHoy(l.propertyId) ? [puedeConfirmar(l) ? boton('Confirmar', 'btn-primary', () => confirmar(l), 'check') : null, boton('No se dio', puedeConfirmar(l) || !admin ? 'btn-outline-secondary' : 'btn-primary', () => noSeDio(l, yaOcupada ? 'Fechas no disponibles' : ''), 'close')] : null,
-				puedePagoRecibido(l) ? boton('Pago recibido', 'btn-primary', () => pagoRecibido(l), 'money') : null,
-				com ? botonesComision(com, res, nivel, l.propertyTitulo) : null,
-				com && !com.pagada && !com.cobrar && !res.pagoRecibido && session.isAdmin && llegadaPasada(r.llegada, ahoraYa()) && ch?.estado === 'confirmada' ? boton('Cobrar comisión', 'btn-outline-primary', () => cobrar(l, res), 'check') : null,
-				// En el ⋮: el comprobante de la ganancia de EQ y, al final y en rojo, «Cancelar reserva» o, en su lugar, «No me llegó»
-				// (con el comprobante del cliente, o desde el día de llegada sin el pago). Con el pago recibido o el día de llegada ya
-				// empezado, cancelar anularía la comisión: solo el administrador (el servidor lo exige: motivoParaNoCancelar en
-				// admin/js/reservas-calculo.js).
-				mas(r.codigo, [
-					...(com ? masComision(com, res) : []),
-					est === 'confirmada' && (session.isAdmin ? r.salida > hoy() : puedeCancelar(l)) ? { icono: 'icon-ban', texto: 'Cancelar reserva', peligro: true, onclick: () => cancelar(l) } : null,
-					!admin && est === 'confirmada' && puedeNoMeLlego(l) ? { icono: 'icon-ban', texto: 'No me llegó', peligro: true, onclick: () => noMeLlego(l) } : null]),
-				// El correo al que le llegan los avisos de su reserva y su lápiz (lo lee el servidor de la solicitud), juntos y al
-				// final: las respuestas van primero; en el celular no se separan de fila.
-				admin ? h('span', { class: 'd-inline-flex align-items-center gap-2 mw-100 ms-auto' },
-					h('span', { class: `small text-break ${l.reboteCorreo ? 'text-danger' : 'text-muted'}`, style: 'min-width:0' }, h('span', { class: 'icon-envelope-o me-1', 'aria-hidden': 'true' }), l.email || 'Sin correo'),
-					iconoBtn('icon-pencil', 'Corregir el correo', { onclick: () => corregirElCorreo(l) })) : null)));
+			// Una sola fila: WhatsApp y chat en ícono, UN botón con lo que toca ahora y lo demás en el ⋮ (mejora 14).
+			filaAcciones(l, { est, res, com, nivel, ch, yaOcupada })));
 	}
 
 	const lista = h('div', {});
@@ -334,7 +358,7 @@ export async function render(container, [codigo] = []) {
 
 	const numero = (icono, valor, texto) => h('div', { class: 'col-4' }, statCard(icono, texto, valor, { cls: 'stat-envuelve' }));
 	const elegir = (campo, titulo, opciones) => h('select', {
-		class: 'form-select form-select-sm w-auto', 'aria-label': titulo, onchange: (e) => { filtro[campo] = e.target.value; pintar(); }
+		class: 'form-select form-select-sm w-auto', style: 'min-width:0', 'aria-label': titulo, onchange: (e) => { filtro[campo] = e.target.value; pintar(); }
 	}, h('option', { value: '' }, titulo), opciones.map(([v, t]) => h('option', { value: v, selected: filtro[campo] === v }, t)));
 	// Lo que se debe, por moneda (nunca se suman Q y US$), siempre en el mismo orden: el aviso del socio y «Por cobrar».
 	const suma = (l) => dineroPorMoneda(Object.fromEntries(Object.entries(sumarPorMoneda(l, (r) => r.comision.monto, (r) => r.moneda || r.comision.moneda)).sort(([a], [b]) => b.localeCompare(a))));
@@ -400,7 +424,8 @@ export async function render(container, [codigo] = []) {
 				numero('icon-clock-o', leads.filter((l) => estado(l) === 'pendiente').length, 'Sin responder'),
 				numero('icon-check', leads.filter((l) => estado(l) === 'confirmada' && diaQueConfirmo(l.solicitud.historial).startsWith(hoy().slice(0, 7))).length, 'Confirmadas'),
 				numero('icon-money', suma(debidas) || '—', 'Por cobrar')),
-			h('div', { class: 'd-flex flex-wrap gap-2 mb-3' },
+			// Los dos filtros en una fila (en el celular se encogen; el texto largo se recorta con «…»).
+			h('div', { class: 'd-flex gap-2 mb-3' },
 				elegir('socio', 'Todos los socios', conSolicitud.map((p) => [p.id, p.nombre])),
 				elegir('estado', 'Todos los estados', [...Object.entries(ESTADOS).map(([v, [t]]) => [v, t]), ['cobrar', 'Comisión por cobrar'], ['alerta', 'Con alerta']]))
 		] : [avisoDeuda, deposita],

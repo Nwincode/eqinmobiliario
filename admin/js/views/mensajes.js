@@ -12,7 +12,7 @@ import { h, ahoraYa, showError } from '../ui.js';
 import { session } from '../session.js';
 import { avisarChat } from '../reservas.js';
 import { comprobanteVigente, llegadaPasada } from '../reservas-calculo.js';
-import { cargarSolicitudes, estado, rapidasDe } from '../solicitudes-base.js';
+import { cargarSolicitudes, estado, rapidasDe, textoQueda } from '../solicitudes-base.js';
 import { armarHilo, pintarHilo, citaDe, resumenDe, tarjetaComprobante, estadoDeFoto, fotoDe, eventoPanel, TEXTOS_PANEL, enMs } from '../hilo.js';
 import { dinero, fechasReserva, diaConSemana, diaLargo, cuandoCorto, horaChat, diaDeChat, nNoches, primerNombre } from '../formato.js';
 import { PARECE } from '../mi-casa.js';
@@ -47,8 +47,6 @@ function filaDe(S, l) {
 	return { l, cod, chat, ultimo, yo, sinResponder, nuevo: ultimo?.de === 'cliente' && enMs(ultimo.createdAt) > visto, queda,
 		cuando: enMs(ultimo?.createdAt) || enMs(chat.createdAt), comprobante: chat.estado === 'confirmada' && comprobanteVigente(chat) };
 }
-// Lo que queda de un plazo: «Responde en 40 min» en la lista, «Quedan 3 h» en el hilo.
-const textoQueda = (q, que = 'Responde en') => (q <= 0 ? 'Venció' : q < 3600000 ? `${que} ${Math.max(1, Math.round(q / 60000))} min` : `${que} ${Math.round(q / 3600000)} h`);
 
 export async function render(container, [codigo = ''] = []) {
 	memo.apagar();

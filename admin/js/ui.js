@@ -267,7 +267,8 @@ export const menuMas = (titulo, items, { icono = 'icon-ellipsis-v', cls = '' } =
 		type: 'button', class: `btn-toque btn-icono btn btn-sm menu-mas-btn${cls ? ` ${cls}` : ''}`, title: titulo, 'aria-label': titulo,
 		'aria-expanded': 'false', 'data-bs-toggle': 'dropdown'
 	}, h('span', { class: icono, 'aria-hidden': 'true' }));
-	const menu = h('ul', { class: 'dropdown-menu dropdown-menu-end menu-mas-lista' }, acciones.map((a) => h('li', {},
+	// `cls` en una acción: solo en algunos anchos (p. ej. `d-md-none`: en el ⋮ del celular, a la vista en la computadora).
+	const menu = h('ul', { class: 'dropdown-menu dropdown-menu-end menu-mas-lista' }, acciones.map((a) => h('li', { class: a.cls || null },
 		h(a.href ? 'a' : 'button', {
 			class: `dropdown-item${a.peligro ? ' menu-mas-peligro' : ''}`, type: a.href ? null : 'button',
 			href: a.href, target: a.target, rel: a.target ? 'noopener' : null, onclick: a.onclick

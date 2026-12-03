@@ -71,6 +71,8 @@ const campo = (p, nombre, que = 'input, select, textarea') => p.locator(`[data-c
 const guardar = async (p) => { await p.locator('button', { hasText: /^Guardar$/ }).last().click(); await espera(3500); };
 // Acciones secundarias de una tarjeta (Solicitudes): las del ⋮ de esa tarjeta.
 const delMas = async (tarjeta, texto) => { await tarjeta.locator('.menu-mas-btn').last().click(); await tarjeta.locator('.menu-mas-lista.show .dropdown-item', { hasText: texto }).first().click(); };
+// Una acción de la tarjeta de una solicitud: el botón a la vista si es la que toca, si no, en el ⋮ (Solicitudes, mejora 14).
+const accion = async (tarjeta, texto) => ((await tarjeta.locator(':scope > .card-body > div > button', { hasText: texto }).count()) ? tarjeta.locator(':scope > .card-body > div > button', { hasText: texto }).first().click() : delMas(tarjeta, texto));
 // Acciones de la ficha que van en el menú ⋮ del encabezado (Duplicar, Eliminar, Traducir…).
 const delMenu = async (p, texto) => { await p.locator('.admin-main .menu-mas-btn').first().click(); await p.locator('.menu-mas-lista .dropdown-item', { hasText: texto }).first().click(); };
 const avisos = async (p) => (await p.locator('.toast').allInnerTexts()).join(' | ').replace(/\s+/g, ' ').slice(0, 160);
@@ -658,7 +660,7 @@ await espera(1500);
 const codigo2 = (await otro.p.locator('[data-out="codigo"]').innerText().catch(() => '')).trim();
 paso('Un segundo cliente solicita otras fechas', /^EQ-/.test(codigo2), codigo2);
 await ir(socio.p, `#/solicitudes/${codigo2}`, 3500);
-await socio.p.locator('.card', { hasText: codigo2 }).first().locator('button', { hasText: 'No se dio' }).click();
+await accion(socio.p.locator('.card', { hasText: codigo2 }).first(), 'No se dio');
 await espera(800);
 const noRes = delServidor(socio.p);
 await socio.p.locator('.modal button', { hasText: 'Fechas no disponibles' }).click();
@@ -992,7 +994,7 @@ paso('Ese cliente ve «Reserva cancelada» y el mensaje', /cancelada/i.test(awai
 	try {
 		// Con la cuenta puesta y las reglas de antes: un chat de antes, sin su índice, lo responde el camino de antes.
 		await ir(socio.p, `#/solicitudes/${e.codigo}`, 3500);
-		await socio.p.locator('.card', { hasText: e.codigo }).first().locator('button', { hasText: 'No se dio' }).click();
+		await accion(socio.p.locator('.card', { hasText: e.codigo }).first(), 'No se dio');
 		await espera(800);
 		const sinIndice = delServidor(socio.p);
 		await socio.p.locator('.modal button', { hasText: 'Fechas no disponibles' }).click();
@@ -1026,7 +1028,7 @@ paso('Ese cliente ve «Reserva cancelada» y el mensaje', /cancelada/i.test(awai
 		await vieja.p.context().close();
 		const hh = await sembrar('srv-h', iso(260));
 		await ir(socio.p, `#/solicitudes/${hh.codigo}`, 3500);
-		await socio.p.locator('.card', { hasText: hh.codigo }).first().locator('button', { hasText: 'No se dio' }).click();
+		await accion(socio.p.locator('.card', { hasText: hh.codigo }).first(), 'No se dio');
 		await espera(800);
 		await socio.p.locator('.modal button', { hasText: 'Fechas no disponibles' }).click();
 		await espera(3500);

@@ -37,6 +37,10 @@ export const rapidasDe = (l, chat) => [...RAPIDAS[momentoDe(l, chat)], ...RAPIDA
 // Lee todo lo de las solicitudes que ve quien está en el panel y devuelve sus datos y sus acciones.
 // `mensajes`: 'todos' (Solicitudes: de cada chat, quién escribió al final y si ya tiene los datos de llegada) o
 // 'ultimo' (Mensajes: solo el último de cada chat, cada uno por su lado). `recargar`: lo que se hace después de una acción.
+// Lo que queda de un plazo, corto: «Responde en 40 min» en la lista de Mensajes, «Quedan 3 h» en el hilo, «Vence en 23 h»
+// en Solicitudes. Una sola pieza para las dos pantallas.
+export const textoQueda = (q, que = 'Responde en') => (q <= 0 ? 'Venció' : q < 3600000 ? `${que} ${Math.max(1, Math.round(q / 60000))} min` : `${que} ${Math.round(q / 3600000)} h`);
+
 export async function cargarSolicitudes({ mensajes = 'todos', recargar = async () => {} } = {}) {
 	const admin = !session.esSocio;
 	// La hora del servidor para lo que depende del día (llegada pasada): el reloj del dispositivo puede ir adelantado.
@@ -184,10 +188,10 @@ export async function cargarSolicitudes({ mensajes = 'todos', recargar = async (
 	const plazoDe = (l) => {
 		const est = estado(l), ch = datosChat[l.reserva.codigo];
 		const res = est === 'confirmada' ? reservaDe(l) : null;
-		if (est === 'pendiente' && conPlazo(ms(l.createdAt)) && ch && !ch.estado) return { vence: venceRespuesta(ms(l.createdAt)), texto: 'si no se responde, se cierra sola' };
+		if (est === 'pendiente' && conPlazo(ms(l.createdAt)) && ch && !ch.estado) return { vence: venceRespuesta(ms(l.createdAt)), texto: 'sin respuesta, se cierra sola' };
 		if (est === 'confirmada' && res && conPlazo(ms(res.createdAt)) && ch?.estado === 'confirmada' && !ch.comprobanteCliente) {
 			const vence = plazoDePago(res, ms(res.createdAt)).vence;
-			return Number.isFinite(vence) ? { vence, texto: 'si el cliente no paga, se cancela sola y las fechas quedan libres' } : { sinPlazo: true };
+			return Number.isFinite(vence) ? { vence, texto: 'sin pago, se cancela sola' } : { sinPlazo: true };
 		}
 		return null;
 	};
@@ -313,7 +317,8 @@ export async function cargarSolicitudes({ mensajes = 'todos', recargar = async (
 		variosChats, reservaDe, puedeCancelar, puedeNoMeLlego, debe, debidas, solicitudDe, moraDe, teToca, alerta, ocupada, yaOcupada, repetidaDe, seCruzaCon, cuenta, montosDe, plataDe,
 		pasada, sinConfirmar, puedeConfirmar, puedeNoSeDio, puedePagoRecibido, plazoDe, hacer,
 		confirmar, pagoRecibido, noMeLlego, noSeDio, cancelar,
-		textoPlazo: (p) => (p?.sinPlazo ? 'Sin plazo automático (se confirmó a última hora): si no te paga, toca «No me llegó».' : p ? `Vence ${formatDate(new Date(p.vence))}: ${p.texto}.` : '')
+		// Corto («Vence en 23 h: sin respuesta, se cierra sola»); la fecha y hora exactas, en el `title` de la línea.
+		textoPlazo: (p) => (p?.sinPlazo ? 'Sin plazo: si no te paga, toca «No me llegó».' : p ? `${textoQueda(p.vence - ahoraYa(), 'Vence en')}: ${p.texto}.` : '')
 	};
 }
 
