@@ -9,7 +9,7 @@ import '/js/calc-vacacional.js';
 import { h, dato, statCard, mount, pageHeader, emptyState, toast, showError, errorMessage, modal, confirmDialog, badge, iconoBtn, menuMas, nombreYDatos, formatDate, hoy, dia, ahoraYa } from '../ui.js';
 import { session } from '../session.js';
 import { comisionPagada, cobrarComision, ponerComprobante, estadoServidor } from '../reservas.js';
-import { cambioElPrecio, llegadaPasada, comprobanteVigente, conDatosDelChat, TEXTO_CONFIRMA_EQUIPO, conPlazo, venceRespuesta, TEXTO_PRECIO_CAMBIO, ultimoDelHistorial, diaQueConfirmo } from '../reservas-calculo.js';
+import { TEXTO_LLEGADA_PASADA, cambioElPrecio, llegadaPasada, comprobanteVigente, conDatosDelChat, TEXTO_CONFIRMA_EQUIPO, TEXTO_PRECIO_CAMBIO, ultimoDelHistorial, diaQueConfirmo } from '../reservas-calculo.js';
 import { cargarSolicitudes, ESTADOS, estado, textoQueda } from '../solicitudes-base.js';
 import { DIAS_CORTE } from '../permisos-socio.js';
 import { whatsappUrl, nNoches, sumarPorMoneda, dineroPorMoneda, correoValido, primerNombre, fechasReserva } from '../formato.js';
@@ -106,14 +106,7 @@ export async function render(container, [codigo] = []) {
 		});
 	}
 
-	// Lo que vence solo (netlify/functions/plazos-reservas.mjs): se dice en la tarjeta para que nadie se sorprenda.
-	function plazo(l) {
-		const p = S.plazoDe(l);
-		if (!p) return null;
-		if (p.sinPlazo) return h('div', { class: 'small text-muted' }, h('span', { class: 'icon-clock-o me-1', 'aria-hidden': 'true' }), S.textoPlazo(p));
-		// Corto («Vence en 23 h: …»); la fecha y hora exactas, al pasar el dedo o el ratón.
-		return h('div', { class: `small ${p.vence - Date.now() < 6 * 3600000 ? 'text-danger' : 'text-muted'}`, title: `Vence ${formatDate(new Date(p.vence))}` }, h('span', { class: 'icon-clock-o me-1', 'aria-hidden': 'true' }), S.textoPlazo(p));
-	}
+
 	// Quién hizo qué y cuándo con esta solicitud: lo último que pasó a la vista (un correo corregido o reenviado no lo
 	// tapa: ultimoDelHistorial); todo, al abrirlo.
 	function historial(sol) {
@@ -219,12 +212,13 @@ export async function render(container, [codigo] = []) {
 			// Llegada pasada sin pago marcado: lo que toca es «Cobrar comisión» (la alerta de cada mañana); «Pagada», al ⋮.
 			com && !com.pagada && !com.cobrar && !res.pagoRecibido && session.isAdmin && llegadaPasada(r.llegada, ahoraYa()) && ch?.estado === 'confirmada'
 				? item('Cobrar comisión', 'check', () => cobrar(l, res)) : null,
-			com && !com.pagada && session.isAdmin ? item('Pagada', 'money', () => pagada(res, nivel, l.propertyTitulo)) : null
+			// «Comisión pagada»: la acción no se llama igual que el estado «Pagada».
+			com && !com.pagada && session.isAdmin ? item('Comisión pagada', 'money', () => pagada(res, nivel, l.propertyTitulo)) : null
 		].filter(Boolean);
 		const noSeDioItem = pendiente ? item('No se rentó', 'close', () => noSeDio(l, yaOcupada ? 'Fechas no disponibles' : ''), true) : null;
 		// Sin nada que confirmar ni cobrar, «No se rentó» es lo que toca: va a la vista (gris para el socio, como antes).
 		const principal = acciones[0] || noSeDioItem;
-		const clase = principal === noSeDioItem && !admin ? 'btn-outline-secondary' : principal?.texto === 'Pagada' ? 'btn-success' : principal?.texto === 'Cobrar comisión' ? 'btn-outline-primary' : 'btn-primary';
+		const clase = principal === noSeDioItem && !admin ? 'btn-outline-secondary' : principal?.texto === 'Comisión pagada' ? 'btn-success' : principal?.texto === 'Cobrar comisión' ? 'btn-outline-primary' : 'btn-primary';
 		return h('div', { class: 'd-flex align-items-center gap-2 mt-2' },
 			// Con el cliente solo habla el equipo por WhatsApp; el socio le escribe por el chat y al equipo, por WhatsApp.
 			!admin ? (equipo ? iconoBtn('icon-whatsapp', `WhatsApp a ${equipo.nombre}`, { href: whatsappUrl(equipo.whatsapp,
@@ -233,7 +227,8 @@ export async function render(container, [codigo] = []) {
 					? `Hola ${l.nombre}, te escribimos de Equipo Inmobiliario. ¿Pudiste reservar ${l.propertyTitulo} para ${fechasReserva(r)}?`
 					: `Hola ${l.nombre}, te escribo por tu solicitud ${r.codigo} de ${l.propertyTitulo} (${fechasReserva(r)}).`), target: '_blank', rel: 'noopener' }),
 			// La conversación vive en Mensajes (una sola: el hilo con sus acciones).
-			chats[r.codigo] ? iconoBtn('icon-comments', 'Chat con el cliente', { href: `#/mensajes/${encodeURIComponent(r.codigo)}` }) : null,
+			// El mensaje sin responder: el número sobre el chat (como la campana), que lleva directo a contestar.
+			chats[r.codigo] ? ((b) => { if (porResponder.has(r.codigo)) { b.classList.add('position-relative'); b.setAttribute('aria-label', 'Chat con el cliente: mensaje sin responder'); b.append(h('span', { class: 'nav-aviso avisos-numero', 'aria-hidden': 'true' }, '1')); } return b; })(iconoBtn('icon-comments', 'Chat con el cliente', { href: `#/mensajes/${encodeURIComponent(r.codigo)}` })) : null,
 			// Mientras sube el comprobante de la comisión: «Subiendo…» apagado (un segundo toque no sube otra).
 			com && !com.pagada && !admin && SUBIENDO.has(res.id) ? botonComprobante(com, res) : null,
 			principal ? boton(principal.texto, `${clase} sol-principal`, principal.onclick, principal.icono.slice(5)) : null,
@@ -255,6 +250,14 @@ export async function render(container, [codigo] = []) {
 				iconoBtn('icon-pencil', 'Corregir el correo', { onclick: () => corregirElCorreo(l) })) : null);
 	}
 
+	// La tarjeta de una solicitud, la misma para el socio y el equipo y para todos sus momentos (mejora de la tarjeta):
+	//  1. nombre; casa · código · hace (el código y el socio, desde tableta) con el estado al final (nombreYDatos);
+	//  2. fechas, noches y personas con su ícono y el monto que le importa a quien mira (el socio, su parte con la casita; el
+	//     equipo, lo que paga el cliente con la tarjeta);
+	//  3. «lo que sigue» en una línea con su ícono y su color, la «i» y los avisos que cambian la decisión, con su palabra;
+	//  4. la fila de botones (filaAcciones), con el número de mensajes sin responder sobre el chat.
+	// El porqué de todo (el plazo, cada aviso, el dinero completo, la comisión, el historial y el correo) va en la ventana de
+	// la «i» (detalleSolicitud), con palabras de quien la usa.
 	function tarjeta(l) {
 		const r = l.reserva;
 		const sol = l.solicitud || {};
@@ -264,81 +267,125 @@ export async function render(container, [codigo] = []) {
 		// Todo en la moneda de la solicitud (la que vio el cliente): si la casa cambió de moneda después, la cuenta con la
 		// casa de hoy saldría en otra y no se muestra (esa solicitud no se confirma: sinConfirmar lo dice).
 		const c = plataDe(l);
-		// El precio de hoy ya no es el que se le cotizó (solo mientras se puede confirmar).
-		const cambio = est === 'pendiente' && cambioElPrecio(montosDe(l), cuenta(l));
 		const ch = datosChat[r.codigo];
-		const aviso = alerta(l);
-		const tarde = aviso === 'tarde';
-		const evasion = aviso === 'bloqueada';
-		const yaOcupada = ocupada(l);
-		// Otra solicitud sin responder con alguna de estas noches (llegó mientras la otra ya no las apartaba, o a la vez).
-		const cruce = est === 'pendiente' && !yaOcupada && seCruzaCon(l);
-		const yaPaso = pasada(l);
-		const noConfirma = sinConfirmar(l);
 		const mon = res?.moneda || r.moneda || 'USD';
 		const com = res?.comision?.monto > 0 ? res.comision : null;
 		// El atraso que castiga (V.nivelMora): solo si se sabe que el cliente pagó (pago marcado o «Cobrar comisión»).
 		const nivel = com ? V.nivelMora(conDatosDelChat(res, ch), Date.now()) : 0;
+		const aviso = alerta(l);
+		const tarde = aviso === 'tarde';
+		const yaOcupada = ocupada(l);
+		const x = { l, r, sol, est, res, c, ch, mon, com, nivel, yaOcupada };
+		const sigue = loQueSigue(x);
+		const avisos = avisosDe(x);
+		const abrir = () => detalleSolicitud(x, sigue, avisos);
+		const info = h('button', { type: 'button', class: 'btn btn-link p-0 sol-info', 'aria-label': 'Ver el detalle de esta solicitud', title: 'Ver el detalle', onclick: abrir },
+			h('span', { class: 'icon-info-circle', 'aria-hidden': 'true' }));
+		const monto = admin
+			? dato('icon-credit-card', money(r.total, r.moneda), 'sol-monto', 'Lo que paga el cliente')
+			: c ? dato('icon-home', money(c.costoSocio, mon), 'sol-monto', 'Tu parte') : null;
 		return h('div', { class: `card mb-2${r.codigo === codigo ? ' border-primary' : tarde ? ' border-warning' : ''}`, dataset: { codigo: r.codigo } }, h('div', { class: 'card-body' },
-			// El nombre solo en su línea; el código, cuándo llegó, la casa y el socio en la de datos (se recorta por el final), con
-			// las etiquetas al final (nombreYDatos).
+			// La casa primero; el código y el socio solo desde tableta (en el celular no cabían y el código no se usa).
 			nombreYDatos((admin ? l.nombre : primerNombre(l.nombre)) || '(sin nombre)',
-					// La casa primero: con varias casas es lo que dice de cuál es; si no cabe, se recortan el código y la hora.
-					[[l.propertyTitulo, r.codigo].filter(Boolean).join(' · ') + ' · ', h('span', { class: tarde ? 'text-danger' : null }, hace(ms(l.createdAt))),
-						[netos[l.propertyId]?.codigoSocio && `Código del socio: ${netos[l.propertyId].codigoSocio}`, admin && propietarios.find((p) => p.id === l.propietarioId)?.nombre].filter(Boolean).map((x) => ` · ${x}`).join('')],
-				[badge(...ESTADOS[est]),
-					evasion ? badge('Revisar: fechas bloqueadas', 'danger') : null,
-					yaOcupada ? badge('Esas fechas ya tienen otra reserva', 'warning') : null,
-					cruce ? badge(`Se cruza con otra solicitud: ${cruce}`, 'warning') : null,
-					// Le toca al administrador: la etiqueta, por qué y su plazo (abajo), y su tarjeta va primero (orden).
-					teToca(l) ? badge('Te toca confirmar', 'danger') : null,
-					yaPaso ? badge('La fecha de llegada ya pasó', 'warning') : null,
-					((x) => (x ? badge(`Posible repetida de ${x}`, 'warning') : null))(repetidaDe(l)),
-					porResponder.has(r.codigo) ? badge('Mensaje sin responder', 'info') : null,
-					datosChat[r.codigo]?.estado === 'pagada' ? badge('Pago recibido', 'success') : null,
-					est === 'confirmada' && ch?.estado === 'confirmada' && comprobanteVigente(ch) ? badge('Cliente subió comprobante', 'info') : null,
-					est === 'confirmada' && ch?.estado === 'confirmada' && ch.pagoReabierto && !comprobanteVigente(ch) ? badge('Se le pidió otro comprobante', 'warning') : null,
-					cambio ? badge(TEXTO_PRECIO_CAMBIO, 'warning') : null], { envuelve: true }),
-			// Fechas, noches y personas con su ícono (la pieza `dato` de Rentas), en una línea.
-			h('div', { class: 'd-flex flex-wrap', style: 'column-gap:12px' }, dato('icon-calendar-o', fechasReserva(r), '', 'Fechas'), dato('icon-moon-o', r.noches, '', nNoches(r.noches)),
-				dato('icon-users', r.huespedes, '', `${r.huespedes} ${r.huespedes === 1 ? 'persona' : 'personas'}`)),
-			// Con impuestos: por eso la parte del socio y la de EQ no suman ese total. En el celular, lo que se reparte baja a
-			// su propia línea (sin que un monto quede solo en otra); en la computadora, todo en una. Cada monto con su ícono.
-			h('div', { class: 'small' }, dato('icon-credit-card', `Cliente paga ${money(r.total, r.moneda)} con impuestos`),
-				c ? h('span', { class: 'd-block d-md-inline' }, h('span', { class: 'd-none d-md-inline' }, ' · '), dato('icon-user', `${admin ? 'Socio' : 'Tu parte'} ${money(c.costoSocio, mon)}`), ' · ', dato('icon-money', `Comisión ${money(c.ganancia, mon)}`)) : null),
-			com ? lineaComision(com, nivel) : null,
-			teToca(l) ? h('div', { class: 'small text-danger' }, h('span', { class: 'icon-exclamation-triangle me-1', 'aria-hidden': 'true' }),
-				// El plazo, aquí solo si no lo dice ya la línea del plazo (plazo(l), con su chat).
-				`${TEXTO_CONFIRMA_EQUIPO}${conPlazo(ms(l.createdAt)) && !S.plazoDe(l) ? `. ${textoQueda(venceRespuesta(ms(l.createdAt)) - Date.now(), 'Vence en')}: sin respuesta, se cierra sola` : ''}.`) : null,
-			noConfirma ? h('div', { class: 'small text-danger' }, h('span', { class: 'icon-exclamation-triangle me-1', 'aria-hidden': 'true' }), noConfirma) : null,
-			// La revisión del comprobante con la IA: solo un aviso (nunca decide); la de la foto que está vigente. Lo que el socio
-			// no ve lo dice estadoDeFoto (hilo.js), lo mismo que decide /api/foto: al socio, que el equipo la revisa; al equipo, por
-			// qué y el enlace al chat, donde está «Mostrar al socio».
-			((rv) => {
-				if (est !== 'confirmada' || ch?.estado !== 'confirmada') return null;
-				const ocultas = fotosOcultas(fotos[r.codigo] || [], { chat: ch, rv, ia: iaActiva, ahora: ahoraYa() });
-				const vigente = comprobanteVigente(ch);
-				const oculta = vigente && ocultas.some((o) => o.m.id === ch.comprobanteMensaje);
-				const leida = vigente && rv?.texto && rv.mensaje === ch.comprobanteMensaje && !(!admin && oculta)
-					? h('div', { class: `small ${rv.cuadra && !rv.oculta ? 'text-success' : 'text-danger'}` }, h('span', { class: `icon-${rv.cuadra ? 'check-circle' : 'exclamation-triangle'} me-1`, 'aria-hidden': 'true' }),
-						rv.texto, h('span', { class: 'text-muted' }, [rv.leido?.banco, rv.leido?.referencia && `ref. ${rv.leido.referencia}`].filter(Boolean).map((x) => ` · ${x}`).join(''))) : null;
-				if (!admin) return oculta ? h('div', { class: 'small text-muted' }, h('span', { class: 'icon-info-circle me-1', 'aria-hidden': 'true' }), 'El equipo está revisando la foto del comprobante.') : leida;
-				return [leida, ocultas.length ? h('div', { class: 'small text-danger' }, h('span', { class: 'icon-eye-slash me-1', 'aria-hidden': 'true' }),
-					ocultas.length === 1 ? `Foto oculta al socio: ${ocultas[0].marca}` : `${ocultas.length} fotos ocultas al socio`, ' · ',
-					h('a', { href: `#/mensajes/${encodeURIComponent(r.codigo)}` }, 'Revisar en el chat')) : null];
-			})(revisiones[l.id]),
-			// El correo del cliente rebotó (/api/rebote-correo): no recibe los avisos de su reserva; se le escribe por WhatsApp.
-			admin && l.reboteCorreo ? h('div', { class: 'small text-danger' }, h('span', { class: 'icon-envelope-o me-1', 'aria-hidden': 'true' }),
-				'El correo no llegó: escríbele por WhatsApp o corrígelo.') : null,
-			plazo(l),
-			// Hasta cuándo vale «No me llegó»: después, sin pago marcado, la ganancia de EQ cuenta como cobrada (V.cobrable).
-			!admin && est === 'confirmada' && res && puedeNoMeLlego(l) ? h('div', { class: 'small text-muted' }, icono('clock-o'),
-				`Si no te pagó, toca «No me llegó» antes del ${dia(V.sumarDias(V.ultimoDiaNoLlego(res), 1))}; después la comisión cuenta como cobrada.`) : null,
-			historial(sol),
+				[l.propertyTitulo || '', h('span', { class: 'd-none d-md-inline' }, ` · ${r.codigo}`), ' · ', h('span', { class: tarde ? 'text-danger' : null }, hace(ms(l.createdAt))),
+					h('span', { class: 'd-none d-md-inline' }, [netos[l.propertyId]?.codigoSocio && `Código del socio: ${netos[l.propertyId].codigoSocio}`, admin && propietarios.find((p) => p.id === l.propietarioId)?.nombre].filter(Boolean).map((t) => ` · ${t}`).join(''))],
+				[badge(...ESTADOS[est])], { envuelve: true }),
+			// Datos con ícono, lo que sigue y los avisos; el monto a la derecha. En el celular, lo que sigue baja a su línea.
+			h('div', { class: 'sol-lineas' },
+				h('span', { class: 'sol-datos' }, dato('icon-calendar-o', fechasReserva(r), '', 'Fechas'), dato('icon-moon-o', r.noches, '', nNoches(r.noches)),
+					dato('icon-users', r.huespedes, '', `${r.huespedes} ${r.huespedes === 1 ? 'persona' : 'personas'}`)),
+				h('span', { class: 'sol-sigue' },
+					h('span', { class: `sol-sigue-txt ${sigue.cls}`, title: sigue.titulo || null }, h('span', { class: `icon-${sigue.icono} me-1`, 'aria-hidden': 'true' }), sigue.corto),
+					info,
+					avisos.map((a) => h('button', { type: 'button', class: 'btn p-0 border-0 sol-aviso', 'aria-label': `${a.largo}: ver por qué`, title: a.largo, onclick: abrir },
+						badge(h('span', {}, h('span', { class: `icon-${a.icono} me-1`, 'aria-hidden': 'true' }), a.corto), a.tipo)))),
+				monto),
 			// Una sola fila: WhatsApp y chat en ícono, UN botón con lo que toca ahora y lo demás en el ⋮ (mejora 14).
 			filaAcciones(l, { est, res, com, nivel, ch, yaOcupada })));
 	}
 
+	// Lo que sigue, en una línea corta, con su ícono y su color (rojo si urge); `largo` va en la ventana.
+	function loQueSigue({ l, r, sol, est, res, ch, com, nivel, mon }) {
+		const p = S.plazoDe(l);
+		const urge = p?.vence && p.vence - Date.now() < 6 * 3600000;
+		const plazoCorto = p?.vence ? textoQueda(p.vence - Date.now(), 'Vence en') : '';
+		const largoPlazo = p ? S.textoPlazo(p).replace(/^Vence en [^:]+:/, p.vence ? `Vence el ${formatDate(new Date(p.vence))}:` : '$&') : '';
+		const noConfirma = sinConfirmar(l);
+		if (est === 'pendiente') {
+			if (teToca(l)) return { icono: 'exclamation-triangle', cls: 'text-danger', corto: 'Te toca confirmar', largo: `${TEXTO_CONFIRMA_EQUIPO}.${largoPlazo ? ` ${largoPlazo}` : ''}` };
+			if (pasada(l)) return { icono: 'exclamation-triangle', cls: 'text-danger', corto: 'La llegada ya pasó', largo: TEXTO_LLEGADA_PASADA };
+			if (noConfirma) return { icono: 'exclamation-triangle', cls: 'text-danger', corto: 'No se puede confirmar', largo: noConfirma };
+			if (p?.vence) return { icono: 'clock-o', cls: urge ? 'text-danger' : 'text-muted', corto: plazoCorto, titulo: `Vence ${formatDate(new Date(p.vence))}`, largo: largoPlazo };
+			return { icono: 'clock-o', cls: 'text-muted', corto: 'Sin responder', largo: 'Esperando que alguien la confirme o diga «No se rentó».' };
+		}
+		if (est === 'confirmada' && ch?.estado === 'pagada') {
+			if (!com) return { icono: 'check-circle', cls: 'text-success', corto: 'Pago recibido', largo: 'El cliente pagó y ya tiene la dirección.' };
+			if (com.pagada) return { icono: 'check-circle', cls: 'text-success', corto: 'Comisión pagada', largo: `La comisión de ${money(com.monto, mon)} ya está pagada.` };
+			if (nivel >= 1) return { icono: 'money', cls: 'text-danger', corto: `Comisión atrasada${nivel >= 3 ? ': fuera del sitio' : ''}`, largo: `La comisión de ${money(com.monto, mon)} se pagaba el ${dia(com.vence)}. A las 72 horas de atraso las casas del socio salen del sitio hasta que Equipo Inmobiliario la marque pagada.` };
+			if (com.comprobante) return { icono: 'file-image-o', cls: 'text-primary', corto: 'Comprobante de comisión enviado', largo: `Se envió el comprobante de la comisión (${money(com.monto, mon)}): Equipo Inmobiliario la marca pagada al revisarlo.` };
+			return { icono: 'money', cls: 'text-muted', corto: `Comisión: el ${dia(com.vence)}`, largo: `La comisión de ${money(com.monto, mon)} se paga a Equipo Inmobiliario el ${dia(com.vence)}, el día de llegada.` };
+		}
+		if (est === 'confirmada') {
+			const noLlego = !admin && res && puedeNoMeLlego(l) ? ` Si no te pagó, toca «No me llegó» (en el ⋮) antes del ${dia(V.sumarDias(V.ultimoDiaNoLlego(res), 1))}; después la comisión cuenta como cobrada.` : '';
+			if (ch?.estado === 'confirmada' && comprobanteVigente(ch)) return { icono: 'file-image-o', cls: 'text-primary', corto: 'Subió su comprobante', largo: `El cliente subió la foto de su pago. Revisa que te haya llegado y toca «Pago recibido»: entonces recibe la dirección.${noLlego}` };
+			if (ch?.estado === 'confirmada' && ch.pagoReabierto) return { icono: 'exclamation-triangle', cls: 'text-warning', corto: 'Se le pidió otro comprobante', largo: `Se le pidió al cliente que revise su pago y suba otro comprobante.${noLlego}` };
+			if (p?.sinPlazo) return { icono: 'clock-o', cls: 'text-muted', corto: 'Esperando su pago', largo: `${S.textoPlazo(p)}${noLlego}` };
+			if (p?.vence) return { icono: 'clock-o', cls: urge ? 'text-danger' : 'text-muted', corto: `Pago: ${plazoCorto.toLowerCase()}`, titulo: `Vence ${formatDate(new Date(p.vence))}`, largo: `${largoPlazo}${noLlego}` };
+			return { icono: 'clock-o', cls: 'text-muted', corto: r.salida < hoy() ? 'Terminó' : 'Esperando su pago', largo: noLlego.trim() || 'Confirmada.' };
+		}
+		const motivo = sol.motivo ? String(sol.motivo) : '';
+		return { icono: est === 'cancelada' ? 'ban' : 'info-circle', cls: 'text-muted', corto: motivo || ESTADOS[est][0], largo: motivo ? `${ESTADOS[est][0]}: ${motivo}.` : `${ESTADOS[est][0]}.` };
+	}
+
+	// Los avisos que cambian lo que se decide: palabra corta en la tarjeta (con su color) y el porqué en la ventana. El mensaje
+	// sin responder no va aquí: es el número sobre el botón del chat.
+	function avisosDe({ l, r, est, ch }) {
+		const out = [];
+		const cruce = est === 'pendiente' && !ocupada(l) && seCruzaCon(l);
+		if (alerta(l) === 'bloqueada') out.push({ icono: 'exclamation-triangle', tipo: 'danger', corto: 'Fechas bloqueadas', largo: 'Revisar: fechas bloqueadas', texto: 'Después de esta solicitud esas noches se bloquearon a mano en la casa. Revisa si el cliente se cerró por fuera.' });
+		if (ocupada(l)) out.push({ icono: 'exclamation-triangle', tipo: 'warning', corto: 'Ya ocupadas', largo: 'Esas fechas ya tienen otra reserva', texto: 'Alguna de estas noches ya está reservada. Ciérrala con «No se rentó» (motivo: fechas no disponibles).' });
+		if (cruce) out.push({ icono: 'exclamation-triangle', tipo: 'danger', corto: 'Choca con otra', largo: `Se cruza con otra solicitud: ${cruce}`, texto: `Otra solicitud (${cruce}) pide alguna de estas noches. Si confirmas esta, la otra se cierra sola.` });
+		const rep = repetidaDe(l);
+		if (rep) out.push({ icono: 'files-o', tipo: 'warning', corto: '¿Repetida?', largo: `Posible repetida de ${rep}`, texto: `El mismo cliente pidió las mismas fechas en ${rep}. Responde una y cierra la otra.` });
+		if (est === 'pendiente' && cambioElPrecio(montosDe(l), cuenta(l))) out.push({ icono: 'refresh', tipo: 'warning', corto: 'Cambió el precio', largo: TEXTO_PRECIO_CAMBIO, texto: `${TEXTO_PRECIO_CAMBIO}: se registra lo que se le cotizó.` });
+		if (admin && l.reboteCorreo) out.push({ icono: 'envelope-o', tipo: 'danger', corto: 'Correo rebotó', largo: 'El correo no llegó', texto: 'El correo no llegó: escríbele por WhatsApp o corrígelo.' });
+		// La revisión del comprobante con la IA (solo un aviso: nunca decide) y las fotos que el socio no ve: lo mismo que
+		// decide /api/foto (estadoDeFoto, hilo.js).
+		if (est === 'confirmada' && ch?.estado === 'confirmada') {
+			const rv = revisiones[l.id];
+			const ocultas = fotosOcultas(fotos[r.codigo] || [], { chat: ch, rv, ia: iaActiva, ahora: ahoraYa() });
+			const vigente = comprobanteVigente(ch);
+			const oculta = vigente && ocultas.some((o) => o.m.id === ch.comprobanteMensaje);
+			if (!admin && oculta) out.push({ icono: 'info-circle', tipo: 'secondary', corto: 'En revisión', largo: 'El equipo está revisando la foto del comprobante', texto: 'El equipo está revisando la foto del comprobante.' });
+			const leida = vigente && rv?.texto && rv.mensaje === ch.comprobanteMensaje && !(!admin && oculta);
+			if (leida) out.push({ icono: rv.cuadra && !rv.oculta ? 'check-circle' : 'exclamation-triangle', tipo: rv.cuadra && !rv.oculta ? 'success' : 'danger', corto: rv.cuadra && !rv.oculta ? 'Comprobante cuadra' : 'Revisar comprobante',
+				largo: rv.texto, texto: `${rv.texto}${[rv.leido?.banco, rv.leido?.referencia && `ref. ${rv.leido.referencia}`].filter(Boolean).map((t) => ` · ${t}`).join('')}` });
+			if (admin && ocultas.length) out.push({ icono: 'eye-slash', tipo: 'danger', corto: ocultas.length === 1 ? 'Foto oculta' : `${ocultas.length} fotos ocultas`, largo: ocultas.length === 1 ? `Foto oculta al socio: ${ocultas[0].marca}` : `${ocultas.length} fotos ocultas al socio`,
+				texto: `${ocultas.length === 1 ? `Foto oculta al socio: ${ocultas[0].marca}` : `${ocultas.length} fotos ocultas al socio`}. Revísalas en el chat, donde está «Mostrar al socio».`, enlace: `#/mensajes/${encodeURIComponent(r.codigo)}` });
+		}
+		return out;
+	}
+
+	// La ventana de la «i»: lo que sigue, los avisos, el dinero completo, la comisión, el historial y (equipo) el correo.
+	function detalleSolicitud({ l, r, sol, c, mon, com, nivel }, sigue, avisos) {
+		const tit = (t) => h('h3', { class: 'h6 text-uppercase text-muted mt-3 mb-1 sol-det-tit' }, t);
+		const fila = (icono, texto, valor, cls = '') => h('div', { class: `sol-det-fila ${cls}` }, h('span', {}, icono ? h('span', { class: `icon-${icono} me-2 text-muted`, 'aria-hidden': 'true' }) : null, texto), h('strong', {}, valor));
+		const nota = (icono, texto, cls = '', enlace = null) => h('div', { class: `sol-det-nota ${cls}` }, h('span', { class: `icon-${icono} me-2`, 'aria-hidden': 'true' }),
+			h('span', {}, texto, enlace ? [' ', h('a', { href: enlace }, 'Revisar en el chat')] : null));
+		const otros = c ? Number(r.total) - Number(c.costoSocio) - Number(c.ganancia) : null;
+		const m = modal({ title: `${(admin ? l.nombre : primerNombre(l.nombre)) || 'Solicitud'} · ${r.codigo}`, body: [
+			tit('Lo que sigue'), nota(sigue.icono, sigue.largo, sigue.cls),
+			avisos.length ? [tit('Avisos'), avisos.map((a) => nota(a.icono, a.texto, '', a.enlace))] : null,
+			tit('Dinero'),
+			fila('credit-card', 'El cliente paga (con impuestos)', money(r.total, r.moneda)),
+			c ? [fila('home', admin ? 'Parte del socio' : 'Tu parte', money(c.costoSocio, mon)), fila('money', 'Comisión', money(c.ganancia, mon)),
+				otros > 0 ? fila('file-text-o', 'Impuestos y limpieza', money(otros, mon)) : null] : null,
+			com ? [tit('Comisión'), h('div', { class: 'sol-det-nota' }, lineaComision(com, nivel))] : null,
+			historial(sol) ? [tit('Historial'), historial(sol)] : null,
+			admin ? [tit('Correo del cliente'), h('div', { class: 'd-flex align-items-center gap-2' }, h('span', { class: `small text-break ${l.reboteCorreo ? 'text-danger' : ''}`, style: 'min-width:0' }, l.email || 'Sin correo'),
+				iconoBtn('icon-pencil', 'Corregir el correo', { onclick: () => { m.close(); corregirElCorreo(l); } }))] : null
+		] });
+	}
 	const lista = h('div', {});
 	// Terminada y sin nada por hacer: cancelada, «No se rentó» o confirmada cuya salida ya pasó, sin mensaje que responder,
 	// sin ganancia de EQ por cobrar ni «Pago recibido» por tocar. La que se abrió por enlace nunca se pliega.
