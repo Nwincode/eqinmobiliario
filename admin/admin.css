@@ -474,12 +474,12 @@ h6, .h6 { font-size: 16px; }
 	text-decoration: none;
 	transition: border-color .15s ease, transform .15s ease;
 }
-/* Tres indicadores en una fila angosta (resumen de una casa del dueño, Solicitudes): en celular el ícono va arriba del nombre,
-   el nombre puede ocupar dos renglones y el número es un poco menor, para que quepan enteros. */
+/* Tres indicadores en una fila angosta (resumen de una casa del dueño, Solicitudes): en celular el ícono va en la línea de su
+   nombre, el nombre puede ocupar dos renglones y el número es un poco menor, para que quepan enteros. */
 @media (max-width: 575.98px) {
 	.stat-envuelve .stat-label { white-space: normal; font-size: 12px; }
-	.stat-envuelve .stat-label [class^="icon-"] { display: block; margin-bottom: 2px; }
-	.stat-envuelve.stat-card { padding: 10px; }
+	.stat-envuelve .stat-label [class^="icon-"] { margin-right: 4px; }
+	.stat-envuelve.stat-card { padding: 8px; }
 	.stat-envuelve .stat-value { font-size: 16px; }
 }
 a.stat-card:hover {
