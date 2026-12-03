@@ -167,3 +167,4 @@
 - [~] 2026-12-02 «Ok ya tengo el Skype ahora» → abrí el formulario seguro para la llave de DeepSeek y se cerró sin guardarla; queda la otra vía (menú del entorno → Network secrets).
 - [x] 2026-12-02 «No he colocado en netlify» → está bien: le expliqué que Netlify es para el sitio y el formulario es para que yo mida; ninguno depende del otro, y repetí los pasos de Netlify.
 - [~] 2026-12-02 «Revisa si esta bien hecho» → revisado sin gastar IA: el sitio en vivo tiene una llave de IA para el buscador (responde 400, no 503), pero desde aquí no se distingue si es DeepSeek o Anthropic; él confirma IA_PROVEEDOR=deepseek y el Trigger deploy. A esta sesión no le llegó llave (sin Network secrets).
+- [x] 2026-12-02 «Tal como lo pusiste» → Netlify queda puesto con DeepSeek según él; el sitio ya acepta la llave. Falta la llave aquí para medir antes de encender.
