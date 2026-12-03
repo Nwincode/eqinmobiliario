@@ -189,3 +189,4 @@
 - [-] 2026-12-03 «This session's worker process was restarted. If your previous turn was already complete, take no action and wait for the next event. Otherwise, continue from where you left off.» → aviso del sistema, no es un pedido.
 - [x] 2026-12-03 «Continua» → seguido: recorrido 288/291 corregido (tarjeta muestra la comisión en «Ver lo que debo» y «Pagada»), recorrido de nuevo y revisión de Fable en curso.
 - [~] 2026-12-03 «1: Unir las 4 mejoras 2: Sí, avisarle al socio» → 2 ya programado (correo al socio cuando cambian sus datos de pago, con prueba). 1: se une el PR #176 cuando terminen en verde las pruebas de GitHub y el recorrido local.
+- [x] 2026-12-03 «continua» → seguido: prueba del aviso de versión corregida; esperando GitHub para unir el PR #176.
