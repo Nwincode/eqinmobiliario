@@ -182,3 +182,4 @@
 - [x] 2026-12-03 «falta la informacion de alcance» → Alcance: «Espacio de trabajo predeterminado» (Default); si sale vacío, elegir esa opción en la lista.
 - [~] 2026-12-03 «no me aparece el 2» → le di dos lugares donde suele estar el menú del entorno y le pedí una captura si no lo encuentra.
 - [x] 2026-12-03 «perdon nunca he hecho eso y no sé como colocarlo puedes darme un ejemplo ya escrito.» → ejemplo escrito de la línea de la variable (con clave inventada) y cómo se ve.
+- [x] 2026-12-03 «no coloco el nombre que le he dado en antropic sería este eqinmobiliario-anthropic» → no: el nombre de la variable es ANTHROPIC_API_KEY; eqinmobiliario-anthropic es solo la etiqueta en la consola.
