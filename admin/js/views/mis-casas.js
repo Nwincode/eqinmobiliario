@@ -136,11 +136,10 @@ async function lista(container) {
 		// Los cambia él mismo con el lápiz (admin/js/mi-pago.js); al administrador le llega el aviso con «Deshacer».
 		porNoche ? (resumen?.datosPago
 			// En sus renglones (banco, cuenta, a nombre de: admin/js/datos-pago.js); la frase va antes, con el lápiz en su línea.
-			? h('div', { class: 'small text-muted mb-3' },
-				h('div', { class: 'd-flex align-items-center gap-2' }, h('span', { class: 'icon-credit-card', 'aria-hidden': 'true' }),
-					h('span', { class: 'flex-grow-1' }, 'Tus datos de pago (le llegan al cliente al confirmar):'),
+			? h('div', { class: 'small mis-pago mb-3' }, h('span', { class: 'icon-credit-card text-muted', 'aria-hidden': 'true' }),
+				h('div', { class: 'mis-pago-tit text-muted' }, 'Tus datos de pago',
 					iconoBtn('icon-pencil', 'Cambiar mis datos de pago', { onclick: () => abrirMiPago({ texto: resumen?.datosPago, alGuardar: recargar }) })),
-				h('span', { class: 'd-block text-body', style: 'white-space: pre-line' }, resumen.datosPago))
+				h('div', { class: 'mis-pago-datos' }, resumen.datosPago))
 			: h('div', { class: 'alert alert-warning small d-flex flex-wrap align-items-center gap-2' }, h('span', { class: 'flex-grow-1' }, 'Faltan tus datos de pago: sin ellos no puedes confirmar reservas.'),
 				h('button', { type: 'button', class: 'btn btn-sm btn-outline-primary btn-toque', onclick: () => abrirMiPago({ texto: resumen?.datosPago, alGuardar: recargar }) }, h('span', { class: 'icon-credit-card me-1', 'aria-hidden': 'true' }), 'Poner mis datos'))) : null,
 		casas.some((c) => c.operacion !== 'vacacional') && ag.nombre ? h('p', { class: 'small text-muted' }, h('span', { class: 'icon-user me-1', 'aria-hidden': 'true' }), 'Tu asesor: ', h('strong', { class: 'text-body' }, ag.nombre)) : null,

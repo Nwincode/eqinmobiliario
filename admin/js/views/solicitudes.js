@@ -236,7 +236,7 @@ export async function render(container, [codigo] = []) {
 			chats[r.codigo] ? iconoBtn('icon-comments', 'Chat con el cliente', { href: `#/mensajes/${encodeURIComponent(r.codigo)}` }) : null,
 			// Mientras sube el comprobante de la comisión: «Subiendo…» apagado (un segundo toque no sube otra).
 			com && !com.pagada && !admin && SUBIENDO.has(res.id) ? botonComprobante(com, res) : null,
-			principal ? boton(principal.texto, `${clase} ms-auto`, principal.onclick, principal.icono.slice(5)) : null,
+			principal ? boton(principal.texto, `${clase} sol-principal`, principal.onclick, principal.icono.slice(5)) : null,
 			// En el ⋮: lo que no cupo a la vista, el comprobante de la comisión, el correo y, al final y en rojo, lo que anula.
 			// Con el pago recibido o el día de llegada ya empezado, cancelar anularía la comisión: solo el administrador (el
 			// servidor lo exige: motivoParaNoCancelar en admin/js/reservas-calculo.js).
@@ -250,7 +250,7 @@ export async function render(container, [codigo] = []) {
 				!admin && est === 'confirmada' && puedeNoMeLlego(l) ? { icono: 'icon-ban', texto: 'No me llegó', peligro: true, onclick: () => noMeLlego(l) } : null]),
 			// Desde tableta, el correo al que le llegan los avisos de su reserva y su lápiz, al final de la fila (lo lee el servidor
 			// de la solicitud); en el celular va en el ⋮ para no sumar una fila.
-			admin ? h('span', { class: `d-none d-md-inline-flex align-items-center gap-2${principal ? ' ms-3' : ' ms-auto'}`, style: 'min-width:0' },
+			admin ? h('span', { class: 'd-none d-md-inline-flex align-items-center gap-2 sol-correo', style: 'min-width:0' },
 				h('span', { class: `small text-truncate ${l.reboteCorreo ? 'text-danger' : 'text-muted'}` }, h('span', { class: 'icon-envelope-o me-1', 'aria-hidden': 'true' }), l.email || 'Sin correo'),
 				iconoBtn('icon-pencil', 'Corregir el correo', { onclick: () => corregirElCorreo(l) })) : null);
 	}
@@ -283,8 +283,9 @@ export async function render(container, [codigo] = []) {
 			// El nombre solo en su línea; el código, cuándo llegó, la casa y el socio en la de datos (se recorta por el final), con
 			// las etiquetas al final (nombreYDatos).
 			nombreYDatos((admin ? l.nombre : primerNombre(l.nombre)) || '(sin nombre)',
-				[`${r.codigo} · `, h('span', { class: tarde ? 'text-danger' : null }, hace(ms(l.createdAt))),
-					[l.propertyTitulo, netos[l.propertyId]?.codigoSocio && `Código del socio: ${netos[l.propertyId].codigoSocio}`, admin && propietarios.find((p) => p.id === l.propietarioId)?.nombre].filter(Boolean).map((x) => ` · ${x}`).join('')],
+					// La casa primero: con varias casas es lo que dice de cuál es; si no cabe, se recortan el código y la hora.
+					[[l.propertyTitulo, r.codigo].filter(Boolean).join(' · ') + ' · ', h('span', { class: tarde ? 'text-danger' : null }, hace(ms(l.createdAt))),
+						[netos[l.propertyId]?.codigoSocio && `Código del socio: ${netos[l.propertyId].codigoSocio}`, admin && propietarios.find((p) => p.id === l.propietarioId)?.nombre].filter(Boolean).map((x) => ` · ${x}`).join('')],
 				[badge(...ESTADOS[est]),
 					evasion ? badge('Revisar: fechas bloqueadas', 'danger') : null,
 					yaOcupada ? badge('Esas fechas ya tienen otra reserva', 'warning') : null,

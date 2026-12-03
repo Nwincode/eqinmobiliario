@@ -116,7 +116,7 @@ function tarjetaPago(c, alCambiar) {
 	return h('div', { class: 'card mb-2' },
 		h('div', { class: 'card-header' },
 			h('div', { class: 'fw-semibold' }, `${c.nombre || 'El socio'} cambió sus datos de pago`),
-			h('div', { class: 'small text-success' }, `${c.cuando ? formatDate(new Date(c.cuando)) : ''} · ya se usan en las reservas que confirme`)),
+			h('div', { class: 'small text-muted' }, `${c.cuando ? formatDate(new Date(c.cuando)) : ''} · desde ahora van en sus reservas nuevas`)),
 		// Renglón por renglón (banco, cuenta, a nombre de): el que cambió, con lo de antes tachado encima; nada se recorta,
 		// porque lo que cambia suele ser el número de cuenta, al final del renglón.
 		h('div', { class: 'card-body small' }, renglonesPago(x.antes, x.ahora)),

@@ -477,7 +477,7 @@ h6, .h6 { font-size: 16px; }
 /* Tres indicadores en una fila angosta (resumen de una casa del dueño, Solicitudes): en celular el ícono va arriba del nombre,
    el nombre puede ocupar dos renglones y el número es un poco menor, para que quepan enteros. */
 @media (max-width: 575.98px) {
-	.stat-envuelve .stat-label { white-space: normal; }
+	.stat-envuelve .stat-label { white-space: normal; font-size: 12px; }
 	.stat-envuelve .stat-label [class^="icon-"] { display: block; margin-bottom: 2px; }
 	.stat-envuelve.stat-card { padding: 10px; }
 	.stat-envuelve .stat-value { font-size: 16px; }
@@ -743,6 +743,16 @@ a.stat-card:hover {
 .form-indice .nav-link::after { content: ""; position: absolute; inset: -4px 0; }
 /* La primera sección, pegada al índice (sin su línea de arriba). */
 .form-indice + .form-section { border-top: 0; padding-top: 0; margin-top: 0; }
+/* La fila de una solicitud (solicitudes.js filaAcciones): en el celular, el botón de lo que toca va a la derecha (el pulgar);
+   desde tableta va junto a los íconos y el correo a la derecha, así el botón queda en el mismo lugar en cada tarjeta. */
+.sol-principal { margin-left: auto; }
+@media (min-width: 768px) { .sol-principal { margin-left: 0; } .sol-correo { margin-left: auto; } }
+/* Datos de pago del socio («Mis propiedades»): el lápiz va sobre la línea del título sin agrandarla y los datos se alinean
+   con el texto del título (después del ícono). */
+.mis-pago { display: grid; grid-template-columns: 16px 1fr; column-gap: 8px; align-items: center; }
+.mis-pago-tit { display: flex; align-items: center; gap: 8px; min-height: 20px; }
+.mis-pago-tit .btn-icono { margin: -12px 0; }
+.mis-pago-datos { grid-column: 2; white-space: pre-line; }
 .form-section { scroll-margin-top: 72px; }
 @media (min-width: 768px) {
 	.form-indice { position: sticky; top: 60px; z-index: 5; background: var(--adm-surface); padding-top: 8px; padding-bottom: 8px; }
