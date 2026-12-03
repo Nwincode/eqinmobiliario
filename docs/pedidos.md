@@ -170,3 +170,4 @@
 - [x] 2026-12-02 «Tal como lo pusiste» → Netlify queda puesto con DeepSeek según él; el sitio ya acepta la llave. Falta la llave aquí para medir antes de encender.
 - [~] 2026-12-02 «Dame la llave en formulario secreto» → abrí el formulario otra vez y volvió a cerrarse sin guardar (su app quizá no lo muestra); queda la vía del menú del entorno → Network secrets.
 - [~] 2026-12-02 «No veo donde esta eso» → le mostré la tarjeta con el botón a la configuración del entorno y la ruta desde la computadora; espera que guarde la llave.
+- [~] 2026-12-02 «Estoy en el celular» → en el celular no sale la configuración del entorno; le di 3 opciones (computadora después, recomendado) y espera su elección.
