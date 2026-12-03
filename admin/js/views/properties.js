@@ -1172,14 +1172,15 @@ function camposDeLaFicha(agentOpts, isNew, socioOpts, ajeno = false, casaId = ''
 		{ name: 'en.vacacional.comoLlegar', label: 'Getting there (English)', type: 'textarea', rows: 2, when: esVacacional },
 		{ name: 'en.vacacional.reglas', label: 'House rules (English, one per line)', type: 'textarea', rows: 3, when: esVacacional },
 		{ name: 'en.vacacional.cancelacion', label: 'Cancellation note (English)', when: esVacacional },
-		{ name: 'en.seo.titulo', label: 'Google title (English)', maxlength: 70, cols: 6 },
-		{ name: 'en.seo.descripcion', label: 'Google description (English)', maxlength: 160, cols: 6 },
 
 		// Lo que casi no se toca, plegado: la dirección web y lo que muestra Google (se generan solos).
-		{ type: 'section', label: 'SEO (opcional)', corto: 'SEO', plegada: true, help: 'La dirección web y lo que muestra Google. Si los dejas vacíos se generan solos.' },
+		{ type: 'section', label: 'SEO (opcional)', corto: 'SEO', plegada: true, help: 'La dirección web y lo que muestra Google, en español y en inglés. Si los dejas vacíos se generan solos.' },
 		{ name: 'slug', label: 'Dirección web (URL)', cols: 12, help: 'Se genera sola a partir del título. Si la cambias, la dirección anterior lleva a la nueva.', ref: (el) => { schema.slugInput = el; } },
 		{ name: 'seo.titulo', label: 'Título para Google', maxlength: 70, cols: 12 },
 		{ name: 'seo.descripcion', label: 'Descripción para Google', type: 'textarea', rows: 2, maxlength: 160 },
+		// Lo de Google en inglés, junto a lo de Google en español (todo lo de Google en una sola sección).
+		{ name: 'en.seo.titulo', label: 'Google title (English)', maxlength: 70, cols: 6 },
+		{ name: 'en.seo.descripcion', label: 'Google description (English)', maxlength: 160, cols: 6 },
 		seoPreviewField({
 			// VIP o no, Google ve el título de la casa y su descripción automática (lo que la gente busca: tipo, operación,
 			// lugar y precio); el titular y el subtítulo VIP son para la portada de su página.

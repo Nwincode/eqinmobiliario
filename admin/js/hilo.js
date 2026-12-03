@@ -298,7 +298,7 @@ export function eventoPanel(ev, yo, nombre) {
 		case 'confirmo': return !ev.por ? 'Se confirmó la reserva' : ev.por !== yo ? `${quien(ev.por)}confirmó la reserva` : 'Confirmaste la reserva';
 		case 'datosPago': return yo === 'socio' ? 'Se le mostraron tus datos de pago' : 'Se le mostraron los datos de pago del socio';
 		case 'pagoRecibido': return !ev.por ? 'Se marcó «Pago recibido»' : ev.por !== yo ? `${quien(ev.por)}marcó «Pago recibido»` : 'Marcaste «Pago recibido»';
-		case 'no': return 'No se dio';
+		case 'no': return 'No se rentó';
 		case 'cancelada': return 'Reserva cancelada';
 		default: return '';
 	}

@@ -2,7 +2,7 @@
 // el administrador ve todas, con lo que falta responder y la comisión por cobrar.
 // Comisión: el socio la paga a EQ el día de llegada y sube su comprobante; solo el administrador la marca pagada.
 // Nada se borra: cada respuesta queda en el historial con quién y cuándo.
-// Confirmar, cancelar, «No se dio», pago recibido y comisión pagada pasan por admin/js/reservas.js (lo mismo que usa
+// Confirmar, cancelar, «No se rentó», pago recibido y comisión pagada pasan por admin/js/reservas.js (lo mismo que usa
 // Rentas vacacionales): allí se escriben la reserva, sus fechas en la casa, la solicitud y el chat; lo del socio, por el
 // servidor (/api/reservas). Los montos salen de admin/js/reservas-calculo.js, lo mismo que usa el servidor.
 import '/js/calc-vacacional.js';
@@ -199,8 +199,8 @@ export async function render(container, [codigo] = []) {
 	}
 
 	// La fila de botones de una solicitud. A la vista: WhatsApp, chat y un solo botón, lo primero que toca de
-	// [Confirmar, Pago recibido, Pagada, Cobrar comisión] (o «No se dio» si no se puede confirmar); lo demás va en el ⋮, con
-	// lo que anula (No se dio, Cancelar reserva, No me llegó) al final y en rojo. El correo del cliente (equipo) va en el
+	// [Confirmar, Pago recibido, Pagada, Cobrar comisión] (o «No se rentó» si no se puede confirmar); lo demás va en el ⋮, con
+	// lo que anula (No se rentó, Cancelar reserva, No me llegó) al final y en rojo. El correo del cliente (equipo) va en el
 	// ⋮ con su dirección; si rebotó, ya lo dice la línea roja de la tarjeta.
 	// El ⋮ de la tarjeta; si solo lleva lo del celular (el correo), el botón tampoco se ve desde tableta (no abre un menú vacío).
 	const masAcciones = (titulo, items) => {
@@ -221,8 +221,8 @@ export async function render(container, [codigo] = []) {
 				? item('Cobrar comisión', 'check', () => cobrar(l, res)) : null,
 			com && !com.pagada && session.isAdmin ? item('Pagada', 'money', () => pagada(res, nivel, l.propertyTitulo)) : null
 		].filter(Boolean);
-		const noSeDioItem = pendiente ? item('No se dio', 'close', () => noSeDio(l, yaOcupada ? 'Fechas no disponibles' : ''), true) : null;
-		// Sin nada que confirmar ni cobrar, «No se dio» es lo que toca: va a la vista (gris para el socio, como antes).
+		const noSeDioItem = pendiente ? item('No se rentó', 'close', () => noSeDio(l, yaOcupada ? 'Fechas no disponibles' : ''), true) : null;
+		// Sin nada que confirmar ni cobrar, «No se rentó» es lo que toca: va a la vista (gris para el socio, como antes).
 		const principal = acciones[0] || noSeDioItem;
 		const clase = principal === noSeDioItem && !admin ? 'btn-outline-secondary' : principal?.texto === 'Pagada' ? 'btn-success' : principal?.texto === 'Cobrar comisión' ? 'btn-outline-primary' : 'btn-primary';
 		return h('div', { class: 'd-flex align-items-center gap-2 mt-2' },
@@ -340,7 +340,7 @@ export async function render(container, [codigo] = []) {
 	}
 
 	const lista = h('div', {});
-	// Terminada y sin nada por hacer: cancelada, «No se dio» o confirmada cuya salida ya pasó, sin mensaje que responder,
+	// Terminada y sin nada por hacer: cancelada, «No se rentó» o confirmada cuya salida ya pasó, sin mensaje que responder,
 	// sin ganancia de EQ por cobrar ni «Pago recibido» por tocar. La que se abrió por enlace nunca se pliega.
 	const porCobrar = new Set(debidas);
 	const anterior = (l) => l.reserva.codigo !== codigo && !teToca(l) && !porResponder.has(l.reserva.codigo) && !porCobrar.has(reservaDe(l))
@@ -363,7 +363,7 @@ export async function render(container, [codigo] = []) {
 		lista.replaceChildren(...activas.map(tarjeta), viejas.length ? h('details', {
 			class: 'calc-detalle', open: anterioresAbierta || undefined, ontoggle: (e) => { anterioresAbierta = e.target.open; }
 		}, h('summary', {}, h('span', { class: 'icon-chevron-down me-2 calc-chev', 'aria-hidden': 'true' }), `Anteriores (${viejas.length})`,
-			h('span', { class: 'ms-auto small text-muted fw-normal d-none d-md-inline' }, 'Canceladas, «No se dio» y las que ya pasaron')),
+			h('span', { class: 'ms-auto small text-muted fw-normal d-none d-md-inline' }, 'Canceladas, «No se rentó» y las que ya pasaron')),
 		viejas.map(tarjeta)) : null);
 	};
 	pintar();

@@ -3,7 +3,8 @@
 // Cada cambio lo deja el panel en la bitácora de cambios sensibles (bitacora/{id}, tipo «propietario», con quién, cuándo,
 // antes y después; los de antes, en cambiosDatosPago/{id}) con `avisado: false`; aquí se manda uno por cambio y se marca
 // avisado (cuenta de escritura).
-// Lo llaman /api/aviso-pago (el panel, al guardar) y el control de cada hora (lo que no salió).
+// Lo llaman /api/aviso-pago (el panel, al guardar) y el control de cada hora (lo que no salió). Al socio le llega otro a su
+// correo de la ficha (`avisarAlSocio`): qué cuenta queda y, si no fue él, que escriba en seguida.
 import { donde, leerPrivado } from './firestore.mjs';
 import { escrituraConfigurada, transaccion } from './firestore-escritura.mjs';
 import { firma } from '../../admin/js/bitacora.js';
@@ -33,7 +34,8 @@ export async function avisarCambiosDePago() {
 		}).catch((err) => { console.error('Datos de pago (apartar):', err.message); return false; });
 		if (!mio) continue;
 		// La cuenta de la empresa para las comisiones (settings/cobro) o la de un socio.
-		const socio = c.cobro ? '' : (await leerPrivado(`propietarios/${c.propietarioId}`).catch(() => null))?.nombre || c.propietarioId;
+		const ficha = c.cobro ? null : await leerPrivado(`propietarios/${c.propietarioId}`).catch(() => null);
+		const socio = c.cobro ? '' : ficha?.nombre || c.propietarioId;
 		const enlaceFicha = c.cobro ? `${SITE_URL}/admin/#/propietarios` : `${SITE_URL}/admin/#/propietarios/${c.propietarioId}`;
 		// Quién: el nombre de su usuario (el `nombre` del renglón lo escribe quien anota; las reglas solo atan `quien`).
 		const usuario = /^[A-Za-z0-9_-]{1,128}$/.test(String(c.quien || '')) ? await leerPrivado(`users/${c.quien}`).catch(() => null) : null;
@@ -51,6 +53,8 @@ export async function avisarCambiosDePago() {
 		try {
 			await enviarCorreo({ para: destinatariosEquipo(), asunto: c.cobro ? 'Cuenta para las comisiones cambiada' : `Datos de pago cambiados: ${socio}`, html, texto: [...filas.map(([k, v]) => `${k}: ${v}`), enlace].join('\n') });
 			enviados++;
+			// Al socio también, a su correo de la ficha (que él no puede cambiar): si alguien entró con su cuenta, se entera.
+			if (!c.cobro && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(ficha?.email || ''))) await avisarAlSocio(ficha, c, { delSocio, enlacePanel: `${SITE_URL}/admin/#/mis-casas` });
 		} catch (err) {
 			// No salió: vuelve a quedar pendiente para la siguiente vuelta.
 			console.error('Datos de pago (correo):', err.message);
@@ -58,4 +62,18 @@ export async function avisarCambiosDePago() {
 		}
 	}
 	return enviados;
+}
+
+// El correo al socio: qué cuenta queda ahora y quién la cambió. Si no sale, solo se anota (el del equipo ya salió).
+async function avisarAlSocio(ficha, c, { delSocio, enlacePanel }) {
+	const filas = [['Cuándo', fecha(c.cuando)], ['Ahora', pagoEnLinea(c.despues) || '(sin datos)']];
+	const intro = delSocio
+		? 'Se cambiaron tus datos de pago desde tu panel. Si no fuiste tú, escríbenos en seguida: es la cuenta a la que te pagan tus clientes.'
+		: 'Equipo Inmobiliario cambió tus datos de pago. Si no lo pediste, escríbenos: es la cuenta a la que te pagan tus clientes.';
+	try {
+		const html = await plantilla({ titulo: 'Cambiaron tus datos de pago', intro, bloques: (col) => datos(col, filas) + boton(col, 'Ver en mi panel', enlacePanel, col.primary, { ancho: true }) });
+		await enviarCorreo({ para: [String(ficha.email).trim().toLowerCase()], asunto: 'Cambiaron tus datos de pago', html, texto: [intro, ...filas.map(([k, v]) => `${k}: ${v}`), enlacePanel].join('\n') });
+	} catch (err) {
+		console.error('Datos de pago (correo al socio):', err.message);
+	}
 }

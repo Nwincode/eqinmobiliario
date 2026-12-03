@@ -1,7 +1,7 @@
 // Avisos de la campana (admin/js/avisos.js): lo que espera a alguien, armado con lo que ya está guardado. Puro (sin
 // base ni pantalla): lo prueba scripts/test-avisos.mjs. Cada aviso se va solo cuando se resuelve donde lleva su enlace
 // (se responde, se confirma, se paga, se renueva). Los que no tienen cómo resolverse solos (un dueño pidió cambios,
-// «No se dio» con fechas ocupadas, una exclusiva, una foto que el equipo deja oculta) llevan «Listo»: queda en avisosAtendidos/{clave} (firestore.rules).
+// «No se rentó» con fechas ocupadas, una exclusiva, una foto que el equipo deja oculta) llevan «Listo»: queda en avisosAtendidos/{clave} (firestore.rules).
 
 // Pedidos de cambio de los dueños: los de los últimos 30 días (los de antes ya no se cuentan como «por atender»).
 export const DIAS_COMENTARIO = 30;
@@ -75,7 +75,7 @@ export function armarAvisos({ solicitudes = [], mensajes = [], fotos = [], compr
 			const clave = claveListo(listo);
 			if (!atendidos.has(clave)) out.push({
 				clave, tipo: 'robo', icono: 'icon-exclamation-triangle', href: enlaceSolicitud(s.codigo), fecha: s.creado, urgente: true, listo,
-				titulo: '«No se dio», pero se bloquearon esas fechas', detalle: [s.codigo, s.casa].filter(Boolean).join(' · ')
+				titulo: '«No se rentó», pero se bloquearon esas fechas', detalle: [s.codigo, s.casa].filter(Boolean).join(' · ')
 			});
 		}
 	}

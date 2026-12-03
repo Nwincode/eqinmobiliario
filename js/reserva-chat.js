@@ -285,7 +285,7 @@
 			} else if (estado === 'No' || estado === 'Cancelada' || vencida || ch.confirmaEquipo) {
 				titulo = vencida ? t.vacChatEstadoNo : estado === 'No' ? t.vacChatEstadoNo : estado === 'Cancelada' ? t.vacChatEstadoCancelada : t.vacChatEsperando;
 				detalle = vencida ? t.vacChatSigueVencida : estado === 'No' ? t.vacChatSigueNo : estado === 'Cancelada' ? t.vacChatSigueCancelada : t.vacChatSigueEquipo;
-				// Sin reserva (no se dio o se canceló): un botón a la ficha para elegir otras fechas.
+				// Sin reserva (no se rentó o se canceló): un botón a la ficha para elegir otras fechas.
 				if (!pendiente || vencida) {
 					var sello2 = el('span', 'hilo-pildora hilo-gris vac-chat-sello'); sello2.appendChild(el('i')); sello2.appendChild(el('span', '', estado === 'Cancelada' ? t.vacChatEstadoCancelada : t.vacChatEstadoNo));
 					accion = sello2;

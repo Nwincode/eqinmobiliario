@@ -486,7 +486,7 @@ service cloud.firestore {
       return leadId is string && leadId != '' && existsAfter(ruta) ? getAfter(ruta).data.get('estado', '') : '';
     }
     // Lo que el socio escribe en una solicitud (admin/js/reservas.js `respuesta`): solo estos campos, solo hacia adelante
-    // (sin responder → confirmada o no se dio; confirmada → cancelada), con la reserva en el mismo estado, y al historial
+    // (sin responder → confirmada o no se rentó; confirmada → cancelada), con la reserva en el mismo estado, y al historial
     // solo se le agrega un renglón.
     function respuestaDelSocio(antes, s, viejo, leadId) {
       let h = s.get('historial', []);
@@ -691,7 +691,7 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time
           && ((request.resource.data.de == 'cliente' && !signedIn())
             || (request.resource.data.de == 'equipo' && isAdmin())
-            // En una reserva que no se dio o se canceló, el socio ya no escribe (el equipo sí).
+            // En una reserva que no se rentó o se canceló, el socio ya no escribe (el equipo sí).
             || (request.resource.data.de == 'socio' && esSocioDe(chat()) && esSocioDeCasaPorNoche(chat().get('propertyId', '')) && !(chat().get('estado', '') in ['no', 'cancelada'])));
         // Nada se edita ni se borra: la conversación es el registro.
         allow update, delete: if false;

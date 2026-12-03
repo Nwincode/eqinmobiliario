@@ -54,8 +54,10 @@ await t('el socio cambia su cuenta: ficha, resumen, bitácora con correo al equi
 	assert.equal(b.quien, 'u-socio');
 	assert.equal(b.despues.datosPago, textoPago(NUEVA));
 	assert.equal(b.avisado, true, 'el correo salió y lo marcó');
-	assert.equal(S.salida.length, 1);
-	assert.match(S.salida[0].texto, /cambios-dueno/, 'el correo lleva a donde está «Deshacer»');
+	assert.equal(S.salida.length, 2, 'uno al equipo y uno al socio');
+	assert.match(S.salida[0].texto, /cambios-dueno/, 'el del equipo lleva a donde está «Deshacer»');
+	assert.equal(S.salida[1].para, 'rosa@ejemplo.test');
+	assert.match(S.salida[1].texto, /si no fuiste tú/i, 'el del socio le dice qué hacer si no fue él');
 	const [a] = avisos();
 	assert.equal(a.estado, 'nuevo');
 	assert.equal(a.antes.datosPago, textoPago(VIEJA));

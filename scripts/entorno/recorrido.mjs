@@ -660,13 +660,13 @@ await espera(1500);
 const codigo2 = (await otro.p.locator('[data-out="codigo"]').innerText().catch(() => '')).trim();
 paso('Un segundo cliente solicita otras fechas', /^EQ-/.test(codigo2), codigo2);
 await ir(socio.p, `#/solicitudes/${codigo2}`, 3500);
-await accion(socio.p.locator('.card', { hasText: codigo2 }).first(), 'No se dio');
+await accion(socio.p.locator('.card', { hasText: codigo2 }).first(), 'No se rentó');
 await espera(800);
 const noRes = delServidor(socio.p);
 await socio.p.locator('.modal button', { hasText: 'Fechas no disponibles' }).click();
 const r3 = await noRes;
 await espera(3000);
-paso('El socio responde «No se dio», por el servidor', porServidor(r3, 'no') && /No se dio/.test(await socio.p.locator('.card', { hasText: codigo2 }).first().locator('.badge').first().innerText()), `${resp(r3)} · ${await avisos(socio.p)}`);
+paso('El socio responde «No se rentó», por el servidor', porServidor(r3, 'no') && /No se rentó/.test(await socio.p.locator('.card', { hasText: codigo2 }).first().locator('.badge').first().innerText()), `${resp(r3)} · ${await avisos(socio.p)}`);
 await otro.p.reload();
 await espera(2500);
 paso('Ese cliente ve «No se concretó», el mensaje con el motivo y un botón para elegir otras fechas (sin la cámara del comprobante)', /No se concretó/.test(await otro.p.locator('[data-out="sigue"]').innerText()) && /no está disponible/.test(await otro.p.locator('.vac-chat-mensajes').innerText())
@@ -878,7 +878,7 @@ paso('Ese cliente ve «Reserva cancelada» y el mensaje', /cancelada/i.test(awai
 			&& otraVez.status === 409 && /administrador/.test(otraVez.error || '')
 			&& Number(ch.vencePago?.integerValue) === despues && (await leer(`reservas/${nl.id}`)).fields?.estado?.stringValue === 'confirmada', `${resp(sinComp)} · ${resp(re)}`);
 	}
-	// Llegada ya pasada (la solicitud quedó abierta): no se confirma (la comisión nacería vencida); «No se dio» sí.
+	// Llegada ya pasada (la solicitud quedó abierta): no se confirma (la comisión nacería vencida); «No se rentó» sí.
 	const pasada = await sembrar('srv-pasada', iso(-3));
 	const tarde = await api('socio', { accion: 'confirmar', leadId: pasada.id });
 	paso('Servidor: una solicitud con la llegada ya pasada no se confirma ni se escribe nada (409, sin «ya respondida»)', tarde.status === 409 && !tarde.yaRespondida && !(await existe(`reservas/${pasada.id}`)) && !(await leer(`chats/${pasada.token}`)).fields?.estado, resp(tarde));
@@ -935,15 +935,15 @@ paso('Ese cliente ve «Reserva cancelada» y el mensaje', /cancelada/i.test(awai
 			deColab.status === 403 && /^http.*\/api\/calendario\?casa=.*&t=[a-f0-9]{48}$/.test(deSocio.url || '') && ics.includes(`DTSTART;VALUE=DATE:${llegada1.replace(/-/g, '')}`) && !/Ana|Sol/.test(ics) && ajenoIcs.status === 404,
 			`${deColab.status} · ${(deSocio.url || deSocio.error || '').replace(/t=\w+/, 't=…')} · ${ajenoIcs.status}`);
 	}
-	// En Solicitudes no se ofrece «Confirmar» y se dice por qué (queda «No se dio»).
+	// En Solicitudes no se ofrece «Confirmar» y se dice por qué (queda «No se rentó»).
 	await ir(socio.p, `#/solicitudes/${pasada.codigo}`, 3500);
 	const tarjetaPasada = socio.p.locator('.card', { hasText: pasada.codigo }).first();
 	await tarjetaPasada.screenshot({ path: `${CAPTURAS}/solicitud-llegada-pasada.png` }).catch(() => {});
 	const textoPasada = await tarjetaPasada.innerText().catch(() => '');
-	paso('Solicitudes: con la llegada ya pasada no hay «Confirmar», dice por qué y queda «No se dio»', /La fecha de llegada ya pasó/.test(textoPasada) && /No se dio/.test(textoPasada)
+	paso('Solicitudes: con la llegada ya pasada no hay «Confirmar», dice por qué y queda «No se rentó»', /La fecha de llegada ya pasó/.test(textoPasada) && /No se rentó/.test(textoPasada)
 		&& !(await tarjetaPasada.locator('button', { hasText: /^Confirmar$/ }).count()), textoPasada.replace(/\s+/g, ' ').slice(0, 160));
 	const cerrada = await api('socio', { accion: 'no', leadId: pasada.id, motivo: 'Cliente no respondió' });
-	paso('Servidor: esa solicitud se cierra con «No se dio» (200)', cerrada.status === 200 && (await leer(`chats/${pasada.token}`)).fields?.estado?.stringValue === 'no', resp(cerrada));
+	paso('Servidor: esa solicitud se cierra con «No se rentó» (200)', cerrada.status === 200 && (await leer(`chats/${pasada.token}`)).fields?.estado?.stringValue === 'no', resp(cerrada));
 	const motivo = await api('socio', { accion: 'no', leadId: b.id, motivo: 'Llamame al 5555 0001' });
 	paso('Servidor: un motivo que no es de la lista no se acepta (400)', motivo.status === 400, resp(motivo));
 	// Montos en el pedido: no cuentan (salen de la casa y de la solicitud guardadas).
@@ -994,7 +994,7 @@ paso('Ese cliente ve «Reserva cancelada» y el mensaje', /cancelada/i.test(awai
 	try {
 		// Con la cuenta puesta y las reglas de antes: un chat de antes, sin su índice, lo responde el camino de antes.
 		await ir(socio.p, `#/solicitudes/${e.codigo}`, 3500);
-		await accion(socio.p.locator('.card', { hasText: e.codigo }).first(), 'No se dio');
+		await accion(socio.p.locator('.card', { hasText: e.codigo }).first(), 'No se rentó');
 		await espera(800);
 		const sinIndice = delServidor(socio.p);
 		await socio.p.locator('.modal button', { hasText: 'Fechas no disponibles' }).click();
@@ -1028,7 +1028,7 @@ paso('Ese cliente ve «Reserva cancelada» y el mensaje', /cancelada/i.test(awai
 		await vieja.p.context().close();
 		const hh = await sembrar('srv-h', iso(260));
 		await ir(socio.p, `#/solicitudes/${hh.codigo}`, 3500);
-		await accion(socio.p.locator('.card', { hasText: hh.codigo }).first(), 'No se dio');
+		await accion(socio.p.locator('.card', { hasText: hh.codigo }).first(), 'No se rentó');
 		await espera(800);
 		await socio.p.locator('.modal button', { hasText: 'Fechas no disponibles' }).click();
 		await espera(3500);
@@ -1175,7 +1175,7 @@ await tercero.p.locator('.vac-card button[type=submit]').click();
 		reserva: { mapValue: { fields: { codigo: sv('EQ-VIEJA'), llegada: sv(hoy), salida: sv(manana), noches: { integerValue: '5' }, huespedes: { integerValue: '2' }, moneda: sv('USD'), total: { doubleValue: 300 } } } } });
 	await poner('chats/TokenDelChatSinResponder1234', { codigo: sv('EQ-MUDO'), nombre: sv('Rita'), propertyTitulo: sv('Casa de prueba Monterrico'), propietarioId: sv('socio-prueba'), llegada: sv(hoy), salida: sv(manana), noches: { integerValue: '5' }, huespedes: { integerValue: '2' }, moneda: sv('USD'), total: { doubleValue: 300 }, createdAt: hace(200) });
 	await poner('chats/TokenDelChatSinResponder1234/mensajes/m1', { de: sv('cliente'), texto: sv('¿Hay alguien?'), createdAt: hace(150) });
-	// La solicitud que el socio respondió «No se dio» (codigo2): ahora esas mismas fechas aparecen bloqueadas en la casa.
+	// La solicitud que el socio respondió «No se rentó» (codigo2): ahora esas mismas fechas aparecen bloqueadas en la casa.
 	const no = (await fetch(`${FS}:runQuery`, { method: 'POST', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'leads' }], where: { fieldFilter: { field: { fieldPath: 'reserva.codigo' }, op: 'EQUAL', value: sv(codigo2) } } } }) }).then((x) => x.json()))[0]?.document?.fields?.reserva?.mapValue?.fields;
 	const casaAhora = await leer(`properties/${idCasa}`);
 	const antes = casaAhora.fields.vacacional.mapValue.fields.bloqueos?.arrayValue?.values || [];
@@ -1189,12 +1189,12 @@ await tercero.p.locator('.vac-card button[type=submit]').click();
 		body: JSON.stringify({ fields: { vacacional: { mapValue: { fields: { bloqueos: { arrayValue: { values: antes } } } } } } }) });
 	await poner('reservas/web-mismas-fechas', { propertyId: sv(idCasa), llegada: no.llegada, salida: no.salida, estado: sv('confirmada'), leadId: sv('otra-solicitud'), codigo: sv('EQ-OTRA') });
 	control();
-	paso('Control de cada hora: otra reserva de la web en las mismas fechas de un «No se dio» no se avisa (es el camino normal)', conAlerta() === 0);
+	paso('Control de cada hora: otra reserva de la web en las mismas fechas de un «No se rentó» no se avisa (es el camino normal)', conAlerta() === 0);
 	await fetch(`${FS}/reservas/web-mismas-fechas`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
 	await fetch(`${FS}/properties/${idCasa}?updateMask.fieldPaths=vacacional.bloqueos`, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
 		body: JSON.stringify({ fields: { vacacional: { mapValue: { fields: { bloqueos: { arrayValue: { values: [...antes, { mapValue: { fields: { desde: no.llegada, hasta: no.salida, motivo: sv('Otra reserva') } } }] } } } } } } }) });
 	control();
-	// Otra hora: la de «No se dio» ya se avisó y no se repite.
+	// Otra hora: la de «No se rentó» ya se avisó y no se repite.
 	control();
 	await fetch(`${FS}/properties/${idCasa}?updateMask.fieldPaths=vacacional.bloqueos`, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
 		body: JSON.stringify({ fields: { vacacional: { mapValue: { fields: { bloqueos: { arrayValue: { values: antes } } } } } } }) });
@@ -1218,7 +1218,7 @@ const conBloqueo = correos.filter((c) => /cerrada\(s\) con fechas ocupadas/.test
 // La cancelada «Cliente canceló» del servidor (EQ-SRV-A) cae en las fechas de una reserva hecha a mano en Rentas (la de
 // antes, sin solicitud): también es la señal de un cliente que se cerró por fuera, y avisa.
 paso('Control de cada hora: una reserva cancelada «Cliente canceló» con una reserva a mano en esas fechas también avisa', correos.some((c) => /cerrada\(s\) con fechas ocupadas/.test(c.subject || '') && JSON.stringify(c).includes('EQ-SRV-A')));
-paso('Control de cada hora: avisa una sola vez que una solicitud «No se dio» tiene ahora esas fechas bloqueadas', conBloqueo.length === 1 && JSON.stringify(conBloqueo[0]).includes(codigo2), conBloqueo.map((c) => c.subject).join(' | ') || 'no salió');
+paso('Control de cada hora: avisa una sola vez que una solicitud «No se rentó» tiene ahora esas fechas bloqueadas', conBloqueo.length === 1 && JSON.stringify(conBloqueo[0]).includes(codigo2), conBloqueo.map((c) => c.subject).join(' | ') || 'no salió');
 paso('Ese correo lleva al panel, no al WhatsApp del cliente', Boolean(alerta) && !/wa\.me/.test(JSON.stringify(alerta)) && /admin\/#\/solicitudes\/EQ-VIEJA/.test(JSON.stringify(alerta)));
 paso('Correo al cliente cuando la reserva no se da', resumen.some((r) => /luis@example\.com ← .*no se concretó/.test(r)));
 paso('Correo al cliente con el pago recibido (datos de llegada)', resumen.some((r) => /ana@example\.com ← .*pago recibido/.test(r)));
@@ -2135,13 +2135,13 @@ const duenos = [];
 			noches: { integerValue: '2' }, huespedes: { integerValue: '2' }, total: { doubleValue: 300 }, moneda: sv('USD'), idioma: sv('es'), createdAt: { timestampValue: '2026-01-01T12:00:00Z' } } }) });
 	const antes = socio.errores.length;
 	await ir(socio.p, '#/solicitudes', 4000);
-	// Lo terminado (cancelada, «No se dio», ya pasada) va plegado al final en «Anteriores (N)»; lo activo, arriba.
+	// Lo terminado (cancelada, «No se rentó», ya pasada) va plegado al final en «Anteriores (N)»; lo activo, arriba.
 	const plegado = await socio.p.evaluate((c3) => {
 		const d = document.querySelector('.admin-main details.calc-detalle');
 		const dentro = (t) => [...(d?.querySelectorAll('.card') || [])].some((x) => x.textContent.includes(t));
 		const fuera = [...document.querySelectorAll('.admin-main .card')].filter((x) => !x.closest('details.calc-detalle'));
 		return { cerrado: Boolean(d) && !d.open, titulo: d?.querySelector('summary').textContent || '', ajena: dentro('EQ-AJENA'), c3: dentro(c3),
-			activasSinTerminadas: fuera.every((x) => !/Cancelada|No se dio/.test(x.querySelector('.fila-marcas')?.textContent || '')) };
+			activasSinTerminadas: fuera.every((x) => !/Cancelada|No se rentó/.test(x.querySelector('.fila-marcas')?.textContent || '')) };
 	}, codigo3);
 	paso('Solicitudes del socio: lo terminado va plegado al final en «Anteriores (N)»',
 		plegado.cerrado && /^Anteriores \(\d+\)/.test(plegado.titulo) && plegado.ajena && plegado.c3 && plegado.activasSinTerminadas, JSON.stringify(plegado));

@@ -33,12 +33,12 @@ prueba('sin responder a tiempo va primero y en rojo', () => {
 	assert.match(a[0].detalle, /sin responder/);
 });
 
-prueba('confirmada, «No se dio» o cancelada sin alerta: no avisa', () => {
+prueba('confirmada, «No se rentó» o cancelada sin alerta: no avisa', () => {
 	const a = armarAvisos({ ahora: AHORA, solicitudes: ['confirmada', 'no', 'cancelada', 'vieja'].map((estado, i) => ({ codigo: `EQ-${i}`, estado, alerta: '', creado: AHORA })) });
 	assert.equal(a.length, 0);
 });
 
-prueba('«No se dio» con fechas ocupadas avisa con «Listo»; marcado, se va', () => {
+prueba('«No se rentó» con fechas ocupadas avisa con «Listo»; marcado, se va', () => {
 	const s = [{ leadId: 'l7', codigo: 'EQ-7', estado: 'no', alerta: 'bloqueada', creado: AHORA - D }];
 	const a = armarAvisos({ ahora: AHORA, solicitudes: s });
 	assert.equal(a[0].tipo, 'robo');
