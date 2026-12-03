@@ -1016,9 +1016,8 @@ function camposDeLaFicha(agentOpts, isNew, socioOpts, ajeno = false, casaId = ''
 	// La vista previa de Google usa el precio que verá el cliente (el de una casa por noche sale del precio del socio).
 	const conPrecio = (d) => (esVacacional(d) ? { ...d, ...vacacionalPublico(d) } : d);
 	return [
-		{ type: 'section', label: 'Datos principales' },
-		{ name: 'titulo', label: 'Título', required: true, maxlength: 90, cols: 8, placeholder: 'Ej. Casa con jardín en Residencial San Antonio' },
-		{ name: 'slug', label: 'URL (slug)', cols: 4, help: 'Se genera solo a partir del título. Si la cambias, la URL anterior redirige a la nueva.', ref: (el) => { schema.slugInput = el; } },
+		{ type: 'section', label: 'Datos principales', corto: 'Datos' },
+		{ name: 'titulo', label: 'Título', required: true, maxlength: 90, cols: 12, placeholder: 'Ej. Casa con jardín en Residencial San Antonio' },
 		// Las siglas ya usadas, con el nombre del condominio y cuántas casas; también se escriben unas nuevas.
 		{ name: 'condominioSiglas', label: 'Siglas del condominio', type: 'sugerido', libre: true, cols: 6, placeholder: 'VLM', opciones: () => opcionesSiglas(otras),
 			help: 'Elige una o escribe nuevas. Vacío: se toman del residencial; sin condominio, IND.' },
@@ -1076,7 +1075,7 @@ function camposDeLaFicha(agentOpts, isNew, socioOpts, ajeno = false, casaId = ''
 		{ name: 'entrega', label: 'Fecha de entrega (opcional)', type: 'month', placeholder: 'AAAA-MM', valido: (v) => entregaValida(v), msgValido: MSG_ENTREGA, cols: 4, when: (d) => d.operacion === 'venta' && d.condicion === 'preventa' },
 		{ name: 'amenidades', label: 'Amenidades', type: 'tags', placeholder: 'Escribe otra y presiona Enter', sugerencias: (d) => amenidadesPara(d.operacion) },
 
-		{ type: 'section', label: 'Renta vacacional por noches', when: esVacacional, help: 'El socio pone su precio por noche; la página suma el margen y lo muestra con impuestos aparte.' },
+		{ type: 'section', label: 'Renta vacacional por noches', corto: 'Por noche', when: esVacacional, help: 'El socio pone su precio por noche; la página suma el margen y lo muestra con impuestos aparte.' },
 		{ name: 'socio.codigoSocio', label: 'Código del socio (opcional)', cols: 6, maxlength: 30, when: esVacacional, placeholder: 'Ej. CH-07', help: 'El código que el socio usa para esta casa. Se ve en el panel y en sus correos junto al nuestro; nunca en la página.' },
 		{ name: 'socio.precioBase', label: 'Precio por noche del socio', type: 'number', min: 0, max: 50000, step: 0.01, cols: 4, when: esVacacional, help: 'Lo que recibe el socio por noche. Privado.' },
 		{ name: 'socio.precioFinde', label: 'Precio del socio en fin de semana', type: 'number', min: 0, max: 50000, step: 0.01, cols: 4, when: esVacacional, help: 'Noches de viernes y sábado. Vacío = precio base.' },
@@ -1133,7 +1132,7 @@ function camposDeLaFicha(agentOpts, isNew, socioOpts, ajeno = false, casaId = ''
 		// Acuerdo con el dueño de ESTE inmueble (exclusiva, comisión, impuestos): privado, en privado/acuerdo.
 		// Cada operación con lo suyo (admin/js/acuerdo.js): la exclusiva, siempre; comisión en venta (%) y renta
 		// (meses); impuestos del traspaso solo en venta. En la renta por noche la empresa gana el margen.
-		{ type: 'section', label: 'Acuerdo con el dueño', when: conDueno, help: 'Privado: no sale en la página. Es de este inmueble; otro inmueble del mismo dueño puede tener otro acuerdo.' },
+		{ type: 'section', label: 'Acuerdo con el dueño', corto: 'Acuerdo', when: conDueno, help: 'Privado: no sale en la página. Es de este inmueble; otro inmueble del mismo dueño puede tener otro acuerdo.' },
 		{ name: 'acuerdo.exclusiva', label: 'Tenemos exclusiva', type: 'checkbox', cols: 4, when: conDueno },
 		{ name: 'acuerdo.exclusivaInicio', label: 'Exclusiva desde', type: 'date', cols: 4, when: (d) => conDueno(d) && Boolean(d.acuerdo?.exclusiva) },
 		{ name: 'acuerdo.exclusivaFin', label: 'Exclusiva hasta', type: 'date', cols: 4, when: (d) => conDueno(d) && Boolean(d.acuerdo?.exclusiva), help: 'Avisamos 30 días antes de que venza.' },
@@ -1151,7 +1150,7 @@ function camposDeLaFicha(agentOpts, isNew, socioOpts, ajeno = false, casaId = ''
 		{ name: 'cierre.fechaCierre', label: 'Fecha del cierre', type: 'date', cols: 4, when: conCierre },
 		{ name: 'cierre.precioFinal', label: 'Precio final', type: 'number', min: 0, step: 0.01, cols: 4, when: conCierre, help: 'Vacío = el precio publicado.' },
 
-		{ type: 'section', label: 'Landing page VIP', help: 'Se publica en /vip/… y queda completa aunque no escribas nada aquí: usa el título, la primera foto, los datos, la descripción y las amenidades de la casa.', when: vip },
+		{ type: 'section', label: 'Landing page VIP', corto: 'VIP', help: 'Se publica en /vip/… y queda completa aunque no escribas nada aquí: usa el título, la primera foto, los datos, la descripción y las amenidades de la casa.', when: vip },
 		{ type: 'custom', label: 'Tu página VIP', when: vip, update: (el, d) => enlaceVip(el, d, guardada()) },
 		// Subtítulo y puntos clave vacíos se llenan solos con lo de la casa (reglas.js `vipSugerido`); ↺ vuelve a lo sugerido.
 		{ name: 'vipLanding.titular', label: 'Titular', cols: 6, when: vip, placeholder: 'Vacío = el título de la casa' },
@@ -1162,7 +1161,7 @@ function camposDeLaFicha(agentOpts, isNew, socioOpts, ajeno = false, casaId = ''
 		// Mientras esté marcada se ve, aunque la casa deje de ser VIP: así se puede desmarcar (el precio sigue oculto).
 		{ name: 'vipLanding.ocultarPrecio', label: 'Ocultar precio ("Precio a consultar")', type: 'checkbox', when: (d) => vip(d) || Boolean(d.vipLanding?.ocultarPrecio && !esVacacional(d)) },
 
-		{ type: 'section', label: 'Versión en inglés (mercado de EE. UU.)', help: 'No hay que escribirla: se traduce sola en cuanto terminas el título y la descripción en español, y se vuelve a traducir si los cambias. Revísala; si corriges algo aquí a mano, se respeta y ya no se reemplaza.' },
+		{ type: 'section', label: 'Versión en inglés (mercado de EE. UU.)', corto: 'Inglés', help: 'No hay que escribirla: se traduce sola en cuanto terminas el título y la descripción en español, y se vuelve a traducir si los cambias. Revísala; si corriges algo aquí a mano, se respeta y ya no se reemplaza.' },
 		{ name: 'en.titulo', label: 'Title (English)', cols: 12 },
 		{ name: 'en.descripcion', label: 'Description (English)', type: 'markdown', rows: 6 },
 		{ name: 'en.amenidades', label: 'Amenities (English)', type: 'tags' },
@@ -1176,7 +1175,9 @@ function camposDeLaFicha(agentOpts, isNew, socioOpts, ajeno = false, casaId = ''
 		{ name: 'en.seo.titulo', label: 'Google title (English)', maxlength: 70, cols: 6 },
 		{ name: 'en.seo.descripcion', label: 'Google description (English)', maxlength: 160, cols: 6 },
 
-		{ type: 'section', label: 'SEO (opcional)', help: 'Si los dejas vacíos se generan automáticamente.' },
+		// Lo que casi no se toca, plegado: la dirección web y lo que muestra Google (se generan solos).
+		{ type: 'section', label: 'SEO (opcional)', corto: 'SEO', plegada: true, help: 'La dirección web y lo que muestra Google. Si los dejas vacíos se generan solos.' },
+		{ name: 'slug', label: 'Dirección web (URL)', cols: 12, help: 'Se genera sola a partir del título. Si la cambias, la dirección anterior lleva a la nueva.', ref: (el) => { schema.slugInput = el; } },
 		{ name: 'seo.titulo', label: 'Título para Google', maxlength: 70, cols: 12 },
 		{ name: 'seo.descripcion', label: 'Descripción para Google', type: 'textarea', rows: 2, maxlength: 160 },
 		seoPreviewField({
@@ -1294,7 +1295,7 @@ async function renderEditor(container, id, emb = null) {
 	let cierreGuardado = isNew || paraSocio ? null : (await getDoc(doc(db, 'properties', ref.id, 'privado', 'cierre'))).data() || null;
 	const datosForm = { ...data, cierre: { fechaCierre: cierreGuardado?.fechaCierre || '', precioFinal: cierreGuardado?.precioFinal ?? '' }, acuerdo: acuerdoInicial, socio: { margen: V.MARGEN, ...(socioGuardado || {}) }, vacacional: { nochesMin: 1, huespedesMax: 2, checkIn: '15:00', checkOut: '11:00', ...(data.vacacional || {}) } };
 	mascotasUnaVez(datosForm);
-	const form = renderForm(schema(agentOpts, isNew, socioOpts, ajeno, isNew ? '' : ref.id, paraSocio ? { colaborador: session.dueno?.tipo === 'colaborador' } : null, all, () => (isNew ? null : data)), datosForm, { folder: `properties/${ref.id}` });
+	const form = renderForm(schema(agentOpts, isNew, socioOpts, ajeno, isNew ? '' : ref.id, paraSocio ? { colaborador: session.dueno?.tipo === 'colaborador' } : null, all, () => (isNew ? null : data)), datosForm, { folder: `properties/${ref.id}`, indice: true });
 	// La ficha como estaba al abrirla (o al último «Guardar»): con eso se sabe qué cambió quien la edita y solo eso se
 	// guarda (guardarCambios). De una casa que no era por noche no hay nada por noche guardado: todo eso es nuevo.
 	const comoQuedo = (f) => {

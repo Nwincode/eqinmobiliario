@@ -7,6 +7,8 @@
 // options [[valor, título, línea]]).
 // Opciones comunes: name ('a.b' para anidar), label, etiqueta(data) (la etiqueta que se ve, si cambia), help, required (o required(data)), cols (1-12), placeholder, ordenar (list: false sin ↑↓), encabezado (list: false, sin su fila; ✕ en la esquina), colsCelular (12: a lo ancho en el celular),
 // when(data) para mostrar el campo solo en ciertos casos.
+// Sección: `corto` (su nombre en el índice) y `plegada` (cerrada al abrir; el título la abre). renderForm(…, { indice: true }):
+// arriba, un enlace por sección para saltar a ella (la ficha de la casa).
 // valido(v) y msgValido (campo de texto): su formato, revisado al salir del campo y al guardar (el mes de entrega).
 import { h, toast, showError, iconoBtn } from './ui.js';
 import { CODIGOS_PAIS, partirTelefono, unirTelefono, correoValido, telefonoValido, sugerenciaCorreo } from './formato.js';
@@ -246,6 +248,13 @@ export function renderForm(schema, data, options = {}) {
 	// Correos y teléfonos: se revisa su formato al guardar (si se escribieron).
 	const conFormato = [];
 	const customs = [];
+	// Secciones (para el índice) y cómo se abre o cierra una plegada.
+	const secciones = [];
+	const plegar = (sec, abrir) => {
+		sec.dataset.abierta = abrir ? '1' : '';
+		sec.querySelector('.form-section-pliegue')?.setAttribute('aria-expanded', String(abrir));
+		(sec.miembros || []).forEach((m) => m.classList.toggle('form-plegado', !abrir));
+	};
 	// Cómo repintar cada campo de texto o de etiquetas cuando su valor se pone desde fuera (ver «poner»).
 	const pintores = new Map();
 
@@ -308,10 +317,15 @@ export function renderForm(schema, data, options = {}) {
 			}
 
 			case 'section': {
+				const titulo = h('h2', { class: 'h6 text-uppercase text-muted mb-0 mt-3' }, field.label);
 				const sec = h('div', { class: 'col-12 form-section' },
-					h('h2', { class: 'h6 text-uppercase text-muted mb-0 mt-3' }, field.label),
+					// Plegada (lo que casi no se usa): el título es el botón que la abre; cerrada, sus campos no se ven.
+					field.plegada ? h('button', { type: 'button', class: 'form-section-pliegue btn-toque', 'aria-expanded': 'false',
+						onclick: () => plegar(sec, sec.dataset.abierta !== '1') }, titulo, h('span', { class: 'icon-chevron-down calc-chev', 'aria-hidden': 'true' })) : titulo,
 					field.help ? h('p', { class: 'small text-muted mb-0' }, field.help) : null);
 				if (field.when) conditionals.push({ el: sec, when: field.when });
+				if (field.plegada) sec.dataset.plegada = '1';
+				secciones.push({ sec, field });
 				return sec;
 			}
 
@@ -698,8 +712,34 @@ export function renderForm(schema, data, options = {}) {
 		etiquetas.push(() => { const s = sugerido(); boton.hidden = vacio(s) || JSON.stringify(get() ?? '') === JSON.stringify(s); });
 	}
 
+	// Un campo con error dentro de una sección plegada: se abre, para verlo y corregirlo.
+	const abrirDe = (errores) => errores.forEach((e) => {
+		const pieza = e.control?.closest?.('.form-plegado');
+		const sec = pieza && secciones.find((x) => x.sec.miembros?.includes(pieza))?.sec;
+		if (sec) plegar(sec, true);
+	});
 	const pendingDeletes = [];
-	const el = h('div', { class: 'row g-3' }, schema.map((f) => renderField(f, state)));
+	const piezas = schema.map((f) => renderField(f, state));
+	// Cada campo sabe de qué sección es (la última antes de él): así una sección plegada esconde los suyos.
+	let deSeccion = null;
+	piezas.forEach((pieza) => {
+		if (pieza?.classList?.contains('form-section')) deSeccion = pieza;
+		else if (pieza && deSeccion?.dataset.plegada) { (deSeccion.miembros ||= []).push(pieza); pieza.classList.add('form-plegado'); }
+	});
+	// `indice`: arriba, un enlace por sección que se ve (el control segmentado del panel, `nav-pills`); tocarlo lleva a esa
+	// sección y, si estaba plegada, la abre. Desde tableta se queda fijo arriba al bajar.
+	const indice = options.indice ? h('nav', { class: 'col-12 form-indice', 'aria-label': 'Secciones del formulario' },
+		h('ul', { class: 'nav nav-pills flex-wrap' }, secciones.map(({ sec, field }) => {
+			const item = h('li', { class: 'nav-item' }, h('a', { class: 'nav-link', href: '#', onclick: (e) => {
+				e.preventDefault();
+				if (sec.dataset.plegada) plegar(sec, true);
+				sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			} }, field.corto || field.label));
+			// La entrada se ve cuando su sección se ve (p. ej. «Renta vacacional» solo en una casa por noche).
+			if (field.when) conditionals.push({ el: item, when: field.when });
+			return item;
+		}))) : null;
+	const el = h('div', { class: 'row g-3' }, indice, piezas);
 	refresh();
 
 	return {
@@ -733,6 +773,7 @@ export function renderForm(schema, data, options = {}) {
 				if (v === inicial) continue;
 				if (!vacio(v) && !ok(v) && !control.closest?.('[hidden]') && !errores.some((e) => e.control === control)) errores.push({ control, msg });
 			}
+			abrirDe(errores);
 			return avisarErrores(errores);
 		},
 		// Errores que llegan de fuera (la revisión de la casa nueva, en la ficha o en el servidor): [{ campo, msg }] con el
@@ -741,6 +782,7 @@ export function renderForm(schema, data, options = {}) {
 			el.querySelectorAll('.is-invalid').forEach(quitarMarca);
 			const errores = lista.map((e) => ({ control: el.querySelector(`[data-campo="${e.campo}"]`), msg: e.msg })).filter((e) => e.control && !e.control.closest('[hidden]'));
 			if (!errores.length && lista.length) toast(lista.map((e) => e.msg).join(' '), 'warning');
+			abrirDe(errores);
 			return avisarErrores(errores);
 		},
 		getData: () => clonar(state),
