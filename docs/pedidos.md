@@ -165,3 +165,4 @@
 - [~] 2026-12-03 «Medición de la IA con Anthropic (la clave ANTHROPIC_API_KEY ya está en el entorno; no la imprimas ni la escribas en ningún archivo). En el repositorio: `npm ci` (o `npm install`), luego `npm run test:ia-frase` y `npm run test:ia-pregunta` sin IA_PROVEEDOR (usa Anthropic, modelo de MODEL_FRASE en netlify/lib/ia-cliente.mjs). No cambies código, no hagas commit, push ni PR, no toques Netlify ni Fires…» — falta la clave: ANTHROPIC_API_KEY no está en el entorno y Anthropic responde 401; espera que se guarde la clave.
 - [x] 2026-12-03 «que debo de hcaer»
 - [x] 2026-12-03 «recomednado»
+- [~] 2026-12-03 «ya clave ya esta puesta» — esta sesión no ve la clave (se carga al abrir una sesión nueva); la medición se corre allá.
