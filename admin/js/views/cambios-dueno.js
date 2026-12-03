@@ -20,7 +20,6 @@ import { dinero, fechaCorta, whatsappUrl } from '../formato.js';
 import { estadoDeCierre, estaCerrada, cierreDePedido } from '../cierre-casa.js';
 import { claveListo } from '../avisos-reglas.js';
 import { ventanaCierre } from '../pedido-dueno.js';
-import { pagoEnLinea } from '../datos-pago.js';
 
 const ic = (clase) => h('span', { class: `${clase} me-1`, 'aria-hidden': 'true' });
 
@@ -106,6 +105,11 @@ function tarjetaNueva(c, alCambiar) {
 // Los datos de pago que el socio cambió él solo (netlify/functions/mi-casa.mjs, tipo «pago»): lo de antes tachado y lo de
 // ahora, «Deshacer» (vuelve a la cuenta que tenía antes de empezar, si nadie la cambió después), su ficha y «Listo».
 // Las reservas ya confirmadas conservan la cuenta que recibió el cliente en el chat.
+const renglonesPago = (antes = '', ahora = '') => {
+	const a = String(antes || '').split('\n'), b = String(ahora || '').split('\n');
+	return Array.from({ length: Math.max(a.length, b.length) }, (_, i) => (a[i] === b[i] ? h('div', {}, b[i])
+		: [a[i] ? h('div', { class: 'text-muted text-decoration-line-through' }, a[i]) : null, b[i] ? h('div', { class: 'fw-semibold' }, b[i]) : null]));
+};
 function tarjetaPago(c, alCambiar) {
 	const accion = accionDe(alCambiar);
 	const x = (c.cambios || [])[0] || {};
@@ -113,7 +117,9 @@ function tarjetaPago(c, alCambiar) {
 		h('div', { class: 'card-header' },
 			h('div', { class: 'fw-semibold' }, `${c.nombre || 'El socio'} cambió sus datos de pago`),
 			h('div', { class: 'small text-success' }, `${c.cuando ? formatDate(new Date(c.cuando)) : ''} · ya se usan en las reservas que confirme`)),
-		h('div', { class: 'card-body' }, antesAhora(pagoEnLinea(x.antes) || 'Sin datos', pagoEnLinea(x.ahora) || 'Sin datos')),
+		// Renglón por renglón (banco, cuenta, a nombre de): el que cambió, con lo de antes tachado encima; nada se recorta,
+		// porque lo que cambia suele ser el número de cuenta, al final del renglón.
+		h('div', { class: 'card-body small' }, renglonesPago(x.antes, x.ahora)),
 		h('div', { class: 'card-footer d-flex align-items-center gap-2' },
 			iconoBtn('icon-undo', 'Deshacer: volver a los datos de antes', { onclick: (e) => accion(e.currentTarget, async () => {
 				if (!(await confirmDialog(`¿Volver a los datos de pago de antes de ${c.nombre || 'este socio'}? Las reservas que confirme desde ahora usan la cuenta de antes.`, { okText: 'Deshacer', danger: false }))) return false;
