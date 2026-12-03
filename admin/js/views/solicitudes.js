@@ -6,7 +6,7 @@
 // Rentas vacacionales): allí se escriben la reserva, sus fechas en la casa, la solicitud y el chat; lo del socio, por el
 // servidor (/api/reservas). Los montos salen de admin/js/reservas-calculo.js, lo mismo que usa el servidor.
 import '/js/calc-vacacional.js';
-import { h, statCard, mount, pageHeader, emptyState, toast, showError, errorMessage, modal, confirmDialog, badge, iconoBtn, menuMas, nombreYDatos, formatDate, hoy, dia, ahoraYa } from '../ui.js';
+import { h, dato, statCard, mount, pageHeader, emptyState, toast, showError, errorMessage, modal, confirmDialog, badge, iconoBtn, menuMas, nombreYDatos, formatDate, hoy, dia, ahoraYa } from '../ui.js';
 import { session } from '../session.js';
 import { comisionPagada, cobrarComision, ponerComprobante, estadoServidor } from '../reservas.js';
 import { cambioElPrecio, llegadaPasada, comprobanteVigente, conDatosDelChat, TEXTO_CONFIRMA_EQUIPO, conPlazo, venceRespuesta, TEXTO_PRECIO_CAMBIO, ultimoDelHistorial, diaQueConfirmo } from '../reservas-calculo.js';
@@ -299,11 +299,13 @@ export async function render(container, [codigo] = []) {
 					est === 'confirmada' && ch?.estado === 'confirmada' && comprobanteVigente(ch) ? badge('Cliente subió comprobante', 'info') : null,
 					est === 'confirmada' && ch?.estado === 'confirmada' && ch.pagoReabierto && !comprobanteVigente(ch) ? badge('Se le pidió otro comprobante', 'warning') : null,
 					cambio ? badge(TEXTO_PRECIO_CAMBIO, 'warning') : null], { envuelve: true }),
-			h('div', {}, `${fechasReserva(r)} · ${nNoches(r.noches)} · ${r.huespedes} ${r.huespedes === 1 ? 'persona' : 'personas'}`),
+			// Fechas, noches y personas con su ícono (la pieza `dato` de Rentas), en una línea.
+			h('div', { class: 'd-flex flex-wrap', style: 'column-gap:12px' }, dato('icon-calendar-o', fechasReserva(r), '', 'Fechas'), dato('icon-moon-o', r.noches, '', nNoches(r.noches)),
+				dato('icon-users', r.huespedes, '', `${r.huespedes} ${r.huespedes === 1 ? 'persona' : 'personas'}`)),
 			// Con impuestos: por eso la parte del socio y la de EQ no suman ese total. En el celular, lo que se reparte baja a
-			// su propia línea (sin que un monto quede solo en otra); en la computadora, todo en una.
-			h('div', { class: 'small' }, `Cliente paga ${money(r.total, r.moneda)} con impuestos`,
-				c ? h('span', { class: 'd-block d-md-inline' }, h('span', { class: 'd-none d-md-inline' }, ' · '), `${admin ? 'Socio' : 'Tu parte'} ${money(c.costoSocio, mon)} · Comisión ${money(c.ganancia, mon)}`) : null),
+			// su propia línea (sin que un monto quede solo en otra); en la computadora, todo en una. Cada monto con su ícono.
+			h('div', { class: 'small' }, dato('icon-credit-card', `Cliente paga ${money(r.total, r.moneda)} con impuestos`),
+				c ? h('span', { class: 'd-block d-md-inline' }, h('span', { class: 'd-none d-md-inline' }, ' · '), dato('icon-user', `${admin ? 'Socio' : 'Tu parte'} ${money(c.costoSocio, mon)}`), ' · ', dato('icon-money', `Comisión ${money(c.ganancia, mon)}`)) : null),
 			com ? lineaComision(com, nivel) : null,
 			teToca(l) ? h('div', { class: 'small text-danger' }, h('span', { class: 'icon-exclamation-triangle me-1', 'aria-hidden': 'true' }),
 				// El plazo, aquí solo si no lo dice ya la línea del plazo (plazo(l), con su chat).

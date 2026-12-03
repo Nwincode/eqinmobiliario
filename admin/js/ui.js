@@ -260,6 +260,11 @@ export const flecha = (lado, titulo, onclick, disabled) => h('button', {
 // items: [{ icono, texto, onclick } | { icono, texto, href, target } | { …, peligro: true }]; los vacíos se saltan.
 // Sin acciones no se dibuja nada. El menú flota (fixed) para que la tabla no lo recorte.
 // Otro ícono (p. ej. el ⚠ de pendientes de una casa) con { icono, cls }.
+// Un dato con su ícono (fechas, noches, personas…): el ícono tenue antes del valor; `titulo` lo dice a quien no ve el ícono y
+// sale al pasar el ratón. Rentas y Solicitudes.
+export const dato = (icono, texto, cls = '', titulo) => h('span', { class: cls || null, title: titulo || null },
+	h('span', { class: `${icono} text-muted me-1`, 'aria-hidden': 'true' }), titulo ? h('span', { class: 'visually-hidden' }, `${titulo}: `) : null, String(texto));
+
 export const menuMas = (titulo, items, { icono = 'icon-ellipsis-v', cls = '' } = {}) => {
 	const acciones = items.filter(Boolean);
 	if (!acciones.length) return null;
