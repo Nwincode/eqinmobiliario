@@ -113,6 +113,12 @@ const renglonesPago = (antes = '', ahora = '') => {
 function tarjetaPago(c, alCambiar) {
 	const accion = accionDe(alCambiar);
 	const x = (c.cambios || [])[0] || {};
+	// Su WhatsApp, cuando se lee su ficha (para preguntarle si el cambio fue suyo).
+	const whatsappSocio = h('span', { class: 'd-inline-flex' });
+	getDoc(doc(db, 'propietarios', c.propietarioId)).then((f) => {
+		const tel = f.data()?.telefono;
+		if (tel) whatsappSocio.replaceChildren(iconoBtn('icon-whatsapp', `WhatsApp a ${c.nombre || 'el socio'}`, { href: whatsappUrl(tel, `Hola ${c.nombre || ''}, te escribo de Equipo Inmobiliario: ¿cambiaste tus datos de pago en el panel?`), target: '_blank', rel: 'noopener' }));
+	}).catch(() => {});
 	return h('div', { class: 'card mb-2' },
 		h('div', { class: 'card-header' },
 			h('div', { class: 'fw-semibold' }, `${c.nombre || 'El socio'} cambió sus datos de pago`),
@@ -121,10 +127,12 @@ function tarjetaPago(c, alCambiar) {
 		// porque lo que cambia suele ser el número de cuenta, al final del renglón.
 		h('div', { class: 'card-body small' }, renglonesPago(x.antes, x.ahora)),
 		h('div', { class: 'card-footer d-flex align-items-center gap-2' },
-			iconoBtn('icon-undo', 'Deshacer: volver a los datos de antes', { onclick: (e) => accion(e.currentTarget, async () => {
-				if (!(await confirmDialog(`¿Volver a los datos de pago de antes de ${c.nombre || 'este socio'}? Las reservas que confirme desde ahora usan la cuenta de antes.`, { okText: 'Deshacer', danger: false }))) return false;
+			// «Deshacer» con su palabra (es dinero: el ícono solo no se entiende) y, para confirmar con el socio si fue él, su WhatsApp.
+			h('button', { type: 'button', class: 'btn btn-outline-secondary btn-toque', 'aria-label': 'Deshacer: volver a los datos de antes', onclick: (e) => accion(e.currentTarget, async () => {
+				if (!(await confirmDialog(`Las reservas que ${c.nombre || 'el socio'} confirme desde ahora usarán la cuenta de antes. Las que ya confirmó con la nueva la conservan.`, { titulo: '¿Volver a la cuenta de antes?', okText: 'Deshacer', danger: false }))) return false;
 				await api('POST', { accion: 'deshacer', id: c.id });
-			}, 'Datos de pago de antes, otra vez.') }),
+			}, 'Datos de pago de antes, otra vez.') }, ic('icon-undo'), 'Deshacer'),
+			whatsappSocio,
 			iconoBtn('icon-user', 'Abrir su ficha', { href: `#/propietarios/${encodeURIComponent(c.propietarioId)}` }),
 			h('span', { class: 'flex-grow-1' }),
 			h('button', { type: 'button', class: 'btn btn-primary btn-toque', onclick: (e) => accion(e.currentTarget, listo(c), 'Listo: los datos nuevos se quedan.') }, ic('icon-check'), 'Listo')));

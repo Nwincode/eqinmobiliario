@@ -1005,7 +1005,7 @@ paso('Ese cliente ve «Reserva cancelada» y el mensaje', /cancelada/i.test(awai
 	} catch (err) { paso('Transición: chat de antes sin índice', false, err.message.slice(0, 160)); }
 	await escritura(false);
 	const apagado = await indicador();
-	paso('Solicitudes le dice al administrador si las reservas van por el servidor', /activo/.test(activo) && /sin configurar/.test(apagado), `${activo} → ${apagado}`);
+	paso('Solicitudes solo avisa al administrador cuando las reservas no van por el servidor', activo === '' && /sin configurar/.test(apagado), `«${activo}» → ${apagado}`);
 	try {
 		await ir(socio.p, `#/solicitudes/${d.codigo}`, 3500);
 		await socio.p.locator('.card', { hasText: d.codigo }).first().locator('button', { hasText: 'Confirmar' }).click();

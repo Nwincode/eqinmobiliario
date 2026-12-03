@@ -183,12 +183,13 @@ export function modal({ title, size = '', body, footer, onClose } = {}) {
 	return { el, body: bodyEl, footer: footerEl, close: () => { if (mostrada) instance.hide(); else cerrarAlMostrar = true; } };
 }
 
-export function confirmDialog(message, { okText = 'Confirmar', danger = true } = {}) {
+// `titulo`: la pregunta concreta («¿Volver a la cuenta de antes?»); sin él, «Confirmar».
+export function confirmDialog(message, { okText = 'Confirmar', danger = true, titulo = 'Confirmar' } = {}) {
 	return new Promise((resolve) => {
 		let answered = false;
 		const ok = h('button', { class: `btn ${danger ? 'btn-danger' : 'btn-primary'}` }, okText);
 		const m = modal({
-			title: 'Confirmar',
+			title: titulo,
 			body: h('p', { class: 'mb-0' }, message),
 			footer: [h('button', { class: 'btn btn-light', 'data-bs-dismiss': 'modal' }, 'Cancelar'), ok],
 			onClose: () => { if (!answered) resolve(false); }

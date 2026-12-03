@@ -3,7 +3,7 @@
 // resumen: el socio no lee su ficha). Guarda el servidor (POST /api/mi-casa { pago }, netlify/functions/mi-casa.mjs):
 // su ficha, su resumen, la bitácora, el correo al equipo y el aviso con «Deshacer» para el administrador.
 // La usan «Mis propiedades» (views/mis-casas.js) y el aviso «Faltan tus datos de pago» de Solicitudes.
-import { h, toast, modal, fallaDelServidor } from './ui.js';
+import { h, toast, modal, fallaDelServidor, errorMessage } from './ui.js';
 import { renderForm } from './form.js';
 import { camposPago, partesDeTexto, faltaEnPago } from './datos-pago.js';
 import { session, cargarMiResumen } from './session.js';
@@ -30,15 +30,16 @@ export function abrirMiPago({ texto = session.dueno?.datosPago, alGuardar } = {}
 			const res = await fetch('/api/mi-casa', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await session.user.getIdToken()}` }, body: JSON.stringify({ pago }) });
 			const r = await res.json().catch(() => ({}));
 			// Sin la cuenta de escritura del servidor no se puede guardar: que lo haga el administrador.
-			if (res.status === 503) throw new Error('Por ahora no se pueden guardar desde aquí: avísale al administrador.');
-			if (!res.ok) throw new Error(r.error || fallaDelServidor(res.status));
+			if (res.status === 503) throw Object.assign(new Error('Por ahora no se pueden guardar desde aquí: avísale al administrador.'), { servidor: true });
+			if (!res.ok) throw Object.assign(new Error(r.error || fallaDelServidor(res.status)), { servidor: true });
 			// Lo que ve en su panel (y Solicitudes), al día.
 			session.dueno = (await cargarMiResumen()) || session.dueno;
 			toast(r.cambio ? 'Datos de pago guardados.' : 'Ya tenías esos datos.');
 			m.close();
 			alGuardar?.();
 		} catch (err) {
-			toast(err.message, 'warning');
+			// Lo que dice el servidor, tal cual; lo demás (sin internet, la sesión) por el traductor de errores del panel.
+			toast(err.servidor ? err.message : errorMessage(err), 'warning');
 			guardar.disabled = false;
 		}
 	});

@@ -407,7 +407,9 @@ export async function render(container, [codigo] = []) {
 	// ¿El servidor ya escribe lo del socio? (con su cuenta de escritura en Netlify: ver docs/portal-propietarios.md).
 	// Se pinta cuando llega, sin hacer esperar a la pantalla.
 	const indicador = h('div', {});
+	// Solo se dice cuando algo falla: «activo» es lo normal y no hay que leerlo cada vez.
 	if (session.isAdmin) estadoServidor().catch(() => 'error').then((servidor) => {
+		if (servidor === 'activo') return;
 		indicador.className = 'small text-muted mb-2 d-flex align-items-center gap-1';
 		indicador.replaceChildren(h('span', { class: servidor === 'activo' ? 'icon-check text-success' : 'icon-exclamation-triangle text-warning', 'aria-hidden': 'true' }),
 			`Reservas por servidor: ${servidor === 'activo' ? 'activo' : servidor === 'sin configurar' ? 'sin configurar' : 'con error (revisa la cuenta de escritura en Netlify)'}`);

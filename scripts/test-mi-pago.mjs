@@ -119,9 +119,9 @@ await t('se rechaza: a medias, con contacto, sin casas por noche y más de 3 al 
 	S.socio = { uid: 'u-2', nombre: 'Venta', propietarioId: 'p2' };
 	assert.equal((await llamar({ pago: NUEVA })).status, 403);
 	S.socio = SOCIO;
-	for (const cuenta of ['11-1', '22-2', '33-3']) assert.equal((await llamar({ pago: { ...NUEVA, cuenta } })).status, 200);
-	assert.equal((await llamar({ pago: { ...NUEVA, cuenta: '44-4' } })).status, 429);
-	assert.equal(leer('propietarios/p1').pago.cuenta, '33-3');
+	for (const cuenta of ['111-1', '222-2', '333-3']) assert.equal((await llamar({ pago: { ...NUEVA, cuenta } })).status, 200);
+	assert.equal((await llamar({ pago: { ...NUEVA, cuenta: '444-44' } })).status, 429);
+	assert.equal(leer('propietarios/p1').pago.cuenta, '333-3');
 });
 
 console.log(`\n${ok} pruebas de los datos de pago del socio pasan.`);

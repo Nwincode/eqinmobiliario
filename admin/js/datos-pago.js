@@ -38,6 +38,7 @@ export function faltaEnPago(p) {
 	if (!x.banco) return 'Elige el banco.';
 	if (x.banco === 'Otro' && !x.bancoOtro) return 'Escribe el nombre del banco.';
 	if (!x.cuenta) return 'Escribe el número de cuenta.';
+	if (x.cuenta.replace(/[^A-Za-z0-9]/g, '').length < 4) return 'El número de cuenta está incompleto: revisa que esté entero.';
 	if (!/^[A-Za-z0-9][A-Za-z0-9 -]{3,39}$/.test(x.cuenta)) return 'El número de cuenta lleva solo números, letras y guiones.';
 	if (!x.titular) return 'Escribe a nombre de quién está la cuenta.';
 	// El texto le llega al cliente sin pasar por el filtro de contacto del chat (el número de cuenta parece un teléfono):
