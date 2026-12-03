@@ -165,3 +165,4 @@
 - [x] 2026-12-02 «Explica mejor lo de deep seek por favor para ingresar la llave» → pasos uno por uno: sacar la llave en DeepSeek, ponerla en Netlify, publicar; y cómo dármela con el formulario seguro para medirla.
 - [x] 2026-12-02 «Ok ya te he dado la key o lo he hecho mal ?» → comprobado: a esta sesión no ha llegado ninguna llave (DeepSeek bloqueado y sin credencial); no hizo nada mal, el formulario no se ha abierto. Lo de Netlify no lo puedo ver desde aquí.
 - [~] 2026-12-02 «Ok ya tengo el Skype ahora» → abrí el formulario seguro para la llave de DeepSeek y se cerró sin guardarla; queda la otra vía (menú del entorno → Network secrets).
+- [x] 2026-12-02 «No he colocado en netlify» → está bien: le expliqué que Netlify es para el sitio y el formulario es para que yo mida; ninguno depende del otro, y repetí los pasos de Netlify.
