@@ -172,3 +172,4 @@
 - [~] 2026-12-02 «No veo donde esta eso» → le mostré la tarjeta con el botón a la configuración del entorno y la ruta desde la computadora; espera que guarde la llave.
 - [~] 2026-12-02 «Estoy en el celular» → en el celular no sale la configuración del entorno; le di 3 opciones (computadora después, recomendado) y espera su elección.
 - [~] 2026-12-02 «Lo haré en la casa» → eligió la opción 1: guarda la llave desde la computadora en casa; luego mido DeepSeek antes de encender.
+- [~] 2026-12-02 «estoy en casa» → el formulario falla porque esta conversación es demasiado larga para guardar la llave; él la pone en la configuración del entorno (Network secrets) y la medición se hace en una conversación nueva.
