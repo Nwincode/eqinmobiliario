@@ -188,3 +188,4 @@
 - [x] 2026-12-03 «cual confirmacion le doy a code?» → qué aprobar en la conversación nueva (npm install y las dos mediciones; gasto de centavos) y qué no (push, borrar, Netlify); captura si dice otra cosa.
 - [~] 2026-12-03 «no se puede configurar! hazlo en segundo plano, y sigue con lo importante.» → la medición sigue en segundo plano (sesión «Medición de la IA con Anthropic»); las mejoras 14–17 van en la sesión «Mejoras 14–17 del panel», con PR sin unir hasta que vea las capturas.
 - [x] 2026-12-03 «dame las instruccioens para netlify» → pasos de Netlify para Anthropic: clave sin vencimiento, ANTHROPIC_API_KEY, IA_PROVEEDOR=anthropic, borrar DEEPSEEK_API_KEY, Trigger deploy; encender solo si la medición pasa.
+- [x] 2026-12-03 «dame ejemplos de como llenarlo» → ejemplos de cada casilla de Netlify (Key, Values, scopes, contexts) con clave inventada.
