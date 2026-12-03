@@ -10,7 +10,7 @@
 // Sección: `corto` (su nombre en el índice) y `plegada` (cerrada al abrir; el título la abre). renderForm(…, { indice: true }):
 // arriba, un enlace por sección para saltar a ella (la ficha de la casa).
 // valido(v) y msgValido (campo de texto): su formato, revisado al salir del campo y al guardar (el mes de entrega).
-import { h, toast, showError, iconoBtn } from './ui.js';
+import { h, toast, showError, iconoBtn, menuMas } from './ui.js';
 import { CODIGOS_PAIS, partirTelefono, unirTelefono, correoValido, telefonoValido, sugerenciaCorreo } from './formato.js';
 import { storage, db, ref, uploadBytes, getDownloadURL, getMetadata, deleteObject, collection, getDocs } from './firebase.js';
 import { procesarImagen as procesar } from './imagen.js';
@@ -743,9 +743,23 @@ export function renderForm(schema, data, options = {}) {
 	const el = h('div', { class: 'row g-3' }, indice, piezas);
 	refresh();
 
+	// El índice a mano en el celular: un botón junto a «Guardar» (la barra fija de abajo) que abre la lista de secciones con
+	// la pieza ⋮ del panel (`menuMas`); arriba el índice no se queda fijo en el celular. Desde tableta no hace falta.
+	const menuIndice = () => {
+		if (!options.indice) return null;
+		const caja = menuMas('Ir a una sección', secciones.map(({ sec, field }) => ({ icono: 'icon-angle-right', texto: field.corto || field.label,
+			onclick: () => { if (sec.dataset.plegada) plegar(sec, true); sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); } })), { icono: 'icon-list', cls: 'btn-outline-secondary' });
+		caja.classList.add('d-md-none');
+		// Solo las secciones que se ven ahora (p. ej. «Por noche» solo en una casa por noche).
+		const items = caja.querySelectorAll('li');
+		caja.addEventListener('show.bs.dropdown', () => secciones.forEach(({ sec }, i) => { items[i].hidden = sec.hidden; }));
+		return caja;
+	};
+
 	return {
 		el,
 		state,
+		menuIndice,
 		// Para quien cambia el estado por fuera de un campo (p. ej. un selector propio): vuelve a evaluar «when» y bloques.
 		refresh,
 		// Escribe un valor en un campo de texto o de etiquetas desde fuera (p. ej. la traducción automática) y lo muestra.

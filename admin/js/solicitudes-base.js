@@ -10,7 +10,7 @@ import { session, cargarMiResumen, misCasas, contactoDelEquipo } from './session
 import { confirmarSolicitud, cancelarReserva, noSeDio as noSeDioReserva, pagoRecibido as marcarPagoRecibido, noMeLlego as marcarNoMeLlego, ChoqueDeFechas } from './reservas.js';
 import { cuentaDe, subtotalCotizado, montosCotizados, cambioElPrecio, montosDeConfirmacion, difierenMontos, motivoParaNoCancelar, motivoParaNoMeLlego, noLlegoReabre, llegadaPasada,
 	motivoParaNoConfirmar, conDatosDelChat, chatAbierto, motivoSocioNoConfirma, bajoElPlan, conPisoDeEq, seCruzan, MOTIVOS_CANCELAR, MOTIVOS_NO, conPlazo, venceRespuesta, plazoDePago, TEXTO_PRECIO_CAMBIO, SIN_GANANCIA_NEGATIVA } from './reservas-calculo.js';
-import { fechasReserva } from './formato.js';
+import { fechasReserva, primerNombre } from './formato.js';
 import { money, ms, loadPropietarios, loadPropiedades, loadReservas } from './crm.js';
 import { avisarAvisos } from './avisos.js';
 
@@ -240,12 +240,19 @@ export async function cargarSolicitudes({ mensajes = 'todos', recargar = async (
 		const distinto = !admin && cambioElPrecio(montos, hoyC) ? ` ${TEXTO_PRECIO_CAMBIO}: se registra lo que se le cotizó.` : '';
 		// Cotizado por debajo del precio de la casa: Equipo Inmobiliario conserva su comisión completa y el socio recibe el resto (se dice).
 		if (admin && modo === 'cotizado' && bajoElPlan(montos)) nota += ' Se le cotizó menos que el precio de la casa: Equipo Inmobiliario conserva su comisión completa y el socio recibe el resto.';
-		if (!(await confirmDialog(`${r.codigo}: las fechas ${fechasReserva(r)} quedan ocupadas en la web. ${admin ? 'Socio' : 'Tu parte'} ${money(m.costoSocio, mon)} · comisión ${money(m.ganancia, mon)}, que se paga el día de llegada.${distinto}${nota}`, { okText: 'Confirmar reserva', danger: false }))) return;
+		// Una sola pregunta: con calendarios de otras plataformas puestos, la misma ventana pide revisarlos allá y el botón lo
+		// dice («Revisé Airbnb y confirmo»); si su calendario no se puede leer al confirmar, vale esa revisión (queda anotada
+		// en la bitácora: revisadoAMano). Sin calendarios, «Confirmar reserva».
+		const plataformas = V.CALENDARIOS.filter((c) => String(netos[l.propertyId]?.[c.campo] || '').trim()).map((c) => c.nombre);
+		const revisar = plataformas.length ? ` Antes, revisa en ${plataformas.join(' y ')} que esas noches sigan libres.` : '';
+		const quien = admin ? l.nombre : primerNombre(l.nombre);
+		if (!(await confirmDialog(`${fechasReserva(r)}: esas noches quedan ocupadas en la web. ${admin ? 'Parte del socio' : 'Tu parte'} ${money(m.costoSocio, mon)}; la comisión, ${money(m.ganancia, mon)}, se paga el día de llegada.${distinto}${nota}${revisar}`,
+			{ titulo: `¿Confirmar la reserva de ${quien || 'este cliente'}?`, okText: plataformas.length ? `Revisé ${plataformas.join(' y ')} y confirmo` : 'Confirmar reserva', danger: false }))) return;
 		await hacer(async () => {
 			try {
 				const confirmarYa = (revisado) => confirmarSolicitud(l, { ...m, moneda: montos.moneda }, { chat: chatDe(l), pago, revisado });
 				let hecho;
-				try { hecho = await confirmarYa(false); } catch (err) {
+				try { hecho = await confirmarYa(plataformas.length > 0); } catch (err) {
 					// Un calendario de Airbnb, Booking o VRBO no se pudo leer: se confirma solo si quien confirma lo revisó allá.
 					if (!err?.faltaRevisar) throw err;
 					if (!(await confirmDialog(`${err.message} ¿Ya lo revisaste y están libres?`, { okText: `Revisé ${err.faltaRevisar.join(' y ')}`, danger: false }))) return;

@@ -247,7 +247,7 @@ export async function capturar({ dir, sitio, carpeta }) {
 	await movil.locator(`.card:has-text("${codigo}")`).first().locator('button', { hasText: 'Confirmar' }).click();
 	await espera(1200);
 	await foto(movil, 'confirmar-390');
-	await movil.locator('.modal button', { hasText: /Confirmar/ }).last().click();
+	await movil.locator('.modal button', { hasText: /Confirmar reserva|y confirmo/ }).last().click();
 	await espera(9000);
 	await foto(movil, 'revise-airbnb-390');
 	await movil.locator('.modal button', { hasText: /Revisé/ }).last().click().catch(() => {});

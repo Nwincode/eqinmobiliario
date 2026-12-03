@@ -1695,7 +1695,8 @@ async function renderEditor(container, id, emb = null) {
 		// Dentro de una ventana: mismos datos y mismo guardado; los botones van al pie de la ventana.
 		container.replaceChildren();
 		mount(container, ...cuerpo);
-		emb.pie.replaceChildren(saveBtn, h('button', { type: 'button', class: 'btn btn-light', 'data-bs-dismiss': 'modal' }, 'Cancelar'), ...(eliminarBtn ? [eliminarBtn] : []));
+		emb.pie.replaceChildren(saveBtn, h('button', { type: 'button', class: 'btn btn-light', 'data-bs-dismiss': 'modal' }, 'Cancelar'), ...(eliminarBtn ? [eliminarBtn] : []),
+			((m) => (m && m.classList.add('ms-auto'), m))(form.menuIndice()));
 		return;
 	}
 	// Arriba: ← para volver y las demás acciones en el menú ⋮; abajo, solo Guardar y Cancelar (lo que no se toca por error).
@@ -1714,7 +1715,9 @@ async function renderEditor(container, id, emb = null) {
 		...cuerpo,
 		h('div', { class: 'sticky-actions' },
 			saveBtn,
-			h('a', { href: '#/propiedades', class: 'btn btn-light' }, 'Cancelar')));
+			h('a', { href: '#/propiedades', class: 'btn btn-light' }, 'Cancelar'),
+			// En el celular, el índice a mano (form.js menuIndice), a la derecha.
+			((m) => (m && m.classList.add('ms-auto'), m))(form.menuIndice())));
 }
 
 // Abre la ficha del inmueble en una ventana, desde otra pantalla (p. ej. la ficha de su dueño), para crear una
