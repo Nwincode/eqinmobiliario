@@ -209,3 +209,4 @@
 - [x] 2026-12-03 «El favicon del panel también está?» → sí: el panel usa /favicon.png (200) y /favicon.ico ya responde 200 en vivo. Falta apple-touch-icon en el panel: propuesta, espera su sí.
 - [x] 2026-12-03 «1 recomendado» → ícono del panel para el iPhone: unido (PR #180).
 - [x] 2026-12-03 «Que tienes pendiente» → mío: unir PR #180 (CI corriendo), pasarle las capturas 14–17, plan para subir en Google cuando elija, mejoras 18–21 con maqueta.
+- [x] 2026-12-03 «Terminaste» → sí: íconos (#178, #180) unidos; mejoras 14–17 unidas (#176, aprobadas en su sesión). Quedan solo decisiones suyas.
