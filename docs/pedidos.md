@@ -214,3 +214,4 @@
 - [x] 2026-12-03 «Revisa» → revisado: lo último (#180) está en vivo; #179 (solo pedidos) se saltó a propósito; build de ejemplo pasa. Sin acceso a Netlify ni a Firebase desde aquí: causa sin comprobar, espera captura.
 - [x] 2026-12-03 «Que hay pendiente ?» → lista corta: captura de Netlify, dirección, cómo subir en Google, repo en tarea SEO y redes, 50 preguntas.
 - [x] 2026-12-03 «Reviso mañana revise y todo bien fue correo anterior» → el aviso de Netlify era de un correo anterior: todo bien. Lo demás lo revisa mañana.
+- [x] 2026-12-03 «Hay más que hacer ?» → de mi lado no: todo unido y en vivo. Lo que sigue depende de sus respuestas (dirección, cómo subir en Google, repo en tarea SEO, redes, 50 preguntas).
