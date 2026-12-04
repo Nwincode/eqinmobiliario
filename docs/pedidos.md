@@ -211,3 +211,4 @@
 - [x] 2026-12-03 «Que tienes pendiente» → mío: unir PR #180 (CI corriendo), pasarle las capturas 14–17, plan para subir en Google cuando elija, mejoras 18–21 con maqueta.
 - [x] 2026-12-03 «Terminaste» → sí: íconos (#178, #180) unidos; mejoras 14–17 unidas (#176, aprobadas en su sesión). Quedan solo decisiones suyas.
 - [~] 2026-12-03 «Mw acaba de llegar un mensaje de netlify que no de ha hecho correctamente el commit» → revisado: el sitio en vivo ya tiene lo último (favicon.ico 200, ícono del panel publicado). Causa del aviso sin comprobar; espera captura del correo.
+- [~] 2026-12-03 «Revisa» → revisado: lo último (#180) está en vivo; #179 (solo pedidos) se saltó a propósito; build de ejemplo pasa. Sin acceso a Netlify ni a Firebase desde aquí: causa sin comprobar, espera captura.
