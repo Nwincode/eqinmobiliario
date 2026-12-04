@@ -18,6 +18,15 @@ importador también la descarga («Plantilla»).
 6. **Fotos:** una carpeta por propiedad con el nombre de la columna `carpeta` (`casa-vista-lomas/1.jpg, 2.jpg…`),
    todas en un .zip. La primera es la portada. Al menos 800 px en su lado mayor (una vertical de 720 × 1280 sirve), hasta 10 MB cada una.
 7. Todo entra sin publicar. Se publica a mano desde el panel después de revisar.
+8. **Solo las columnas de la plantilla, con su nombre exacto.** Una columna inventada (p. ej. `socio_nombre`,
+   `socio_telefono`) se ignora y su dato se pierde. El colaborador o dueño va en `propietario`.
+9. **Revisión antes de entregar** (errores que ya pasaron en un CSV real):
+   - `zona` nunca vacía: fuera de la capital, el municipio (`Amatitlán`, `Pastores`); `ciudad` nunca vacía.
+   - `mantenimiento` en la moneda del precio. Si el precio está en dólares y el mantenimiento en quetzales, la celda
+     va vacía y el monto queda en la descripción («Mantenimiento de Q1,650»).
+   - Cada propiedad con fotos tiene su `carpeta`, y la carpeta existe en el .zip con ese nombre exacto.
+   - Una propiedad `pausada` también lleva sus datos completos (precio, zona, descripción) si se conocen.
+   - Al final, una lista de lo que no se supo, fila por fila, para que lo complete el equipo.
 
 ## Quién es quién
 - `propietario`: el dueño, socio o **asesor colaborador** que nos pasó el inmueble. Tiene que existir antes su ficha
