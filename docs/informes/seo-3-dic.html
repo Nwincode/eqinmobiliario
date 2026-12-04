@@ -1,0 +1,147 @@
+<title>Equipo Inmobiliario en Google</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Una columna de lectura: resumen en semáforo, hallazgos, lo que falta de ti y decisiones */
+:root{
+  --bg:#ffffff; --fg:#0e1920; --ink:#5b666f; --primary:#0e5e8a; --cyan:#00b7e7;
+  --line:color-mix(in oklab,#0e1920 12%,#fff); --soft:color-mix(in oklab,#0e5e8a 7%,#fff);
+  --ok:#1e7e4a; --warn:#b07d00; --bad:#b42318;
+  --sans:"Inter",system-ui,sans-serif; --head:"Space Grotesk","Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1920; --fg:#e8eef2; --ink:#9aa7b1; --primary:#5fb4e3; --cyan:#00b7e7;
+  --line:#24333d; --soft:#15252f; --ok:#4cc488; --warn:#f5b301; --bad:#f07a6f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1920; --fg:#e8eef2; --ink:#9aa7b1; --primary:#5fb4e3; --cyan:#00b7e7;
+  --line:#24333d; --soft:#15252f; --ok:#4cc488; --warn:#f5b301; --bad:#f07a6f; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--sans);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+main{max-width:720px;margin:0 auto;display:grid;gap:28px}
+h1,h2{font-family:var(--head);text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:1.7rem} h2{font-size:1.15rem}
+p{margin:0} .tenue{color:var(--ink);font-size:.9rem}
+section{display:grid;gap:12px}
+.semaforo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.luz{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:4px}
+.luz b{font-size:.95rem}
+.punto{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.ok{background:var(--ok)} .warn{background:var(--warn)} .bad{background:var(--bad)}
+ul{margin:0;padding-left:1.1rem;display:grid;gap:6px}
+.tabla{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--ink);font-weight:600}
+.falta{background:var(--soft);border-radius:10px;padding:14px;display:grid;gap:8px}
+.decision{border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:8px}
+.decision label{display:flex;gap:8px;align-items:flex-start;min-height:32px;cursor:pointer}
+.decision input[type=radio]{margin-top:4px}
+.decision input[type=text]{width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+.rec{color:var(--primary);font-weight:600}
+.botones{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 .95rem var(--sans);min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--primary);cursor:pointer}
+.primario{background:var(--primary);color:var(--bg)} .secundario{background:transparent;color:var(--primary)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+#salida{white-space:pre-wrap;font-size:.9rem;background:var(--soft);padding:12px;border-radius:8px}
+</style>
+<main>
+<header style="display:grid;gap:6px">
+  <h1>Equipo Inmobiliario en Google</h1>
+  <p class="tenue">Primera revisión de la tarea diaria · 3 dic 2026 · sirve de base para comparar los próximos días</p>
+</header>
+
+<section>
+  <h2>En resumen</h2>
+  <div class="semaforo">
+    <div class="luz"><b><span class="punto ok"></span>El sitio</b><span class="tenue">Bien hecho y rápido. No hay nada roto.</span></div>
+    <div class="luz"><b><span class="punto bad"></span>Tu marca</b><span class="tenue">Quien busca «Equipo Inmobiliario» no te encuentra.</span></div>
+    <div class="luz"><b><span class="punto bad"></span>Clientes</b><span class="tenue">En búsquedas de casas sale Encuentra24, no tu sitio.</span></div>
+    <div class="luz"><b><span class="punto warn"></span>IAs</b><span class="tenue">Pueden leer el sitio, pero todavía no lo nombran.</span></div>
+  </div>
+  <p>El problema no es cómo está hecho el sitio. Es que es nuevo y nadie lo enlaza todavía: Google aún no lo conoce como empresa. Eso se arregla fuera del sitio, con un perfil de Google y con presencia en los portales donde la gente ya busca.</p>
+</section>
+
+<section>
+  <h2>Lo que encontré</h2>
+  <ul>
+    <li><b>El sitio está sano.</b> Las 37 páginas abren, carga en menos de 1 segundo, y los títulos, descripciones, idiomas y datos para Google son correctos.</li>
+    <li><b>Google sí tiene el sitio,</b> pero solo lo muestra si alguien escribe «eqinmobiliario» todo junto.</li>
+    <li><b>Tienes 5 propiedades publicadas,</b> todas en venta. No hay ninguna en renta ni en zona 16, así que esas búsquedas no te pueden encontrar.</li>
+    <li><b>Redes, sin comprobar:</b> el enlace del sitio dice «eqinmobil<u>a</u>riogt», sin la segunda «i». Desde aquí no pude abrir Facebook ni Instagram.</li>
+    <li><b>Detalles menores:</b> el sitio no muestra dirección física, y algunos buscadores piden un ícono que no existe (`favicon.ico`).</li>
+  </ul>
+  <div class="tabla">
+    <table>
+      <thead><tr><th>Lo que la gente busca</th><th>¿Sales?</th><th>Quién sale arriba</th></tr></thead>
+      <tbody>
+        <tr><td>Equipo Inmobiliario Guatemala</td><td><span class="punto bad"></span>No</td><td>Prensa Libre, Revista E&amp;N, Encuentra24</td></tr>
+        <tr><td>eqinmobiliario</td><td><span class="punto ok"></span>Sí, 3.º</td><td>—</td></tr>
+        <tr><td>Casas en venta zona 16</td><td><span class="punto bad"></span>No</td><td>Encuentra24</td></tr>
+        <tr><td>Apartamentos en renta Guatemala</td><td><span class="punto bad"></span>No</td><td>Encuentra24</td></tr>
+        <tr><td>Terreno Carretera a El Salvador</td><td><span class="punto bad"></span>No</td><td>Encuentra24</td></tr>
+        <tr><td>Renta vacacional Antigua</td><td><span class="punto bad"></span>No</td><td>Airbnb, Vrbo</td></tr>
+        <tr><td>Casa San Miguel Dueñas</td><td><span class="punto bad"></span>No</td><td>Century 21, Encuentra24</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="tenue">Búsquedas hechas desde un servidor fuera de Guatemala. Los puestos aproximados pueden variar en tu teléfono.</p>
+</section>
+
+<section class="falta">
+  <h2>Lo que necesito de ti</h2>
+  <ul>
+    <li><b>Agregar el repositorio a la tarea.</b> En la tarea «Vigilancia SEO diaria» → editar → Repositorios → agregar <b>eqinmobiliario</b>. Sin eso no guarda el historial y no puede decirte qué subió o bajó cada día.</li>
+    <li><b>Probar el enlace de redes.</b> En el pie del sitio, toca Instagram y Facebook. Si no abre tu cuenta, dime el usuario correcto y lo corrijo en Contenido → Contacto y redes.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Lo que propongo</h2>
+  <p class="tenue">Ordenado de mayor a menor efecto. Ninguna de estas propuestas cambia el sitio: todas son registros que se hacen fuera de él.</p>
+
+  <div class="decision" data-q="Perfil de Google">
+    <b>1. Perfil de Google (gratis)</b>
+    <p class="tenue">Es lo que hace aparecer tu empresa con mapa, teléfono y reseñas cuando alguien busca el nombre.</p>
+    <label><input type="radio" name="d1" value="Crearlo con Equipo Inmobiliario S.A., +502 5913-1276 y dirección de oficina" data-rec><span><span class="rec">Recomendado:</span> crearlo con «Equipo Inmobiliario S.A.», el +502 5913-1276 y la dirección de la oficina. Yo pongo la misma dirección en el sitio.</span></label>
+    <label><input type="radio" name="d1" value="Crearlo sin dirección pública (atiende a domicilio)"><span>Crearlo sin dirección pública, como negocio que atiende a domicilio.</span></label>
+    <label><input type="radio" name="d1" value="Hacer primero Bing Places y Apple (también gratis)"><span>Hacer primero Bing Places y Apple Business Connect, que también son gratis.</span></label>
+    <label><input type="radio" name="d1" value="otra"><span>Otra: <input type="text" id="o1" placeholder="lo que yo quiero"></span></label>
+  </div>
+
+  <div class="decision" data-q="Portales">
+    <b>2. Publicar donde la gente ya busca</b>
+    <p class="tenue">Encuentra24 sale primero en casi todas las búsquedas de casas. Si publicas ahí con enlace a tu sitio, te ven y Google empieza a conocer tu sitio. Precios sin comprobar.</p>
+    <label><input type="radio" name="d2" value="Encuentra24 con enlace al sitio" data-rec><span><span class="rec">Recomendado:</span> publicar las 5 propiedades en Encuentra24 con enlace a tu sitio (plan de agencia, de pago).</span></label>
+    <label><input type="radio" name="d2" value="Solo directorios (buscocasita, livinginguatemala, LuxuryEstate para la VIP)"><span>Solo en directorios: buscocasita, livinginguatemala, y LuxuryEstate para la casa VIP.</span></label>
+    <label><input type="radio" name="d2" value="Solo la casa VIP en Encuentra24, para probar"><span>Solo la casa VIP en Encuentra24, para probar.</span></label>
+    <label><input type="radio" name="d2" value="otra"><span>Otra: <input type="text" id="o2" placeholder="lo que yo quiero"></span></label>
+  </div>
+
+  <div class="decision" data-q="Detalles del sitio">
+    <b>3. Detalles del sitio</b>
+    <p class="tenue">Son arreglos pequeños que yo hago en el sitio.</p>
+    <label><input type="radio" name="d3" value="Agregar el ícono que falta y la dirección cuando la decidas" data-rec><span><span class="rec">Recomendado:</span> agregar el ícono que falta, y la dirección cuando la decidas.</span></label>
+    <label><input type="radio" name="d3" value="Solo el ícono"><span>Solo el ícono.</span></label>
+    <label><input type="radio" name="d3" value="Dejarlo como está"><span>Dejarlo como está.</span></label>
+    <label><input type="radio" name="d3" value="otra"><span>Otra: <input type="text" id="o3" placeholder="lo que yo quiero"></span></label>
+  </div>
+
+  <div class="botones">
+    <button class="secundario" id="todo" type="button">Elegir lo recomendado en todo</button>
+    <button class="primario" id="copiar" type="button">Copiar respuesta</button>
+  </div>
+  <div id="salida" hidden></div>
+</section>
+</main>
+<script>
+const decs=[...document.querySelectorAll('.decision')];
+document.getElementById('todo').onclick=()=>decs.forEach(d=>d.querySelector('[data-rec]').checked=true);
+document.getElementById('copiar').onclick=async()=>{
+  const lineas=decs.map((d,i)=>{const r=d.querySelector('input[type=radio]:checked');
+    let v=r?r.value:'(sin elegir)'; if(v==='otra') v=d.querySelector('input[type=text]').value||'(otra, sin escribir)';
+    return `${i+1}. ${d.dataset.q}: ${v}`;});
+  const t='Informe SEO 3 dic:\n'+lineas.join('\n');
+  const s=document.getElementById('salida'); s.textContent=t; s.hidden=false;
+  try{await navigator.clipboard.writeText(t); s.textContent=t+'\n\nCopiado. Pégalo en el chat.';}
+  catch(e){const rg=document.createRange(); rg.selectNodeContents(s); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(rg);}
+};
+</script>

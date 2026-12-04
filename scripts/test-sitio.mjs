@@ -11,6 +11,7 @@ import { seedEjemplo } from './lib/sitio-ejemplo.mjs';
 import { revisarEnlaces } from './lib/enlaces.mjs';
 import { precioTexto, dinero, TIPO_CAMBIO, enUSD, correoValido, horarioEn, conPiesCuadrados } from '../admin/js/formato.js';
 import { formatPrice } from './lib/util.mjs';
+import { seoTitle } from './lib/templates.mjs';
 import { celdaGaleriaVip, imgFoto, tituloUnico } from './lib/templates.mjs';
 import { codigosEnCss } from './lib/assets.mjs';
 import { reservada } from '../admin/js/rutas.js';
@@ -189,6 +190,12 @@ test('ficha: sin bloques viejos en la descripción, ubicación sin repetir, depa
 	const terreno = Object.keys(html).find((u) => /^\/propiedad\/terreno/.test(u));
 	assert.match(de(terreno), /"addressRegion":"Guatemala"/);
 	assert.ok(attr(de(terreno), /<title>([^<]*)/).length <= 60);
+});
+
+test('título para Google escrito muy corto (menos de 30): va el automático; uno suficiente se respeta', () => {
+	const p = { titulo: 'Land for Sale in Aldea Laguna Bermeja', ciudad: 'Santa Catarina Pinula', operacion: 'venta', tipo: 'terreno', idioma: 'en', en: true };
+	assert.notEqual(seoTitle({ ...p, seo: { titulo: 'Lot for Sale Guatemala' } }), 'Lot for Sale Guatemala');
+	assert.equal(seoTitle({ ...p, seo: { titulo: 'Corner lot for sale in Laguna Bermeja, Guatemala' } }), 'Corner lot for sale in Laguna Bermeja, Guatemala');
 });
 
 test('VIP con propiedades se indexa; tarjetas sin puntos y con ancho y alto', () => {

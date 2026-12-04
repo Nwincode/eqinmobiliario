@@ -1265,8 +1265,11 @@ export function autoSeoTitle(p) {
 	return autoSeoTitleBase(p, lng(p) === 'en');
 }
 
+// El título para Google escrito en la ficha, si dice lo suficiente (30 letras o más); si no, el automático (mismo
+// criterio que la descripción, abajo, y que la vista previa del panel: properties.js tituloCorto).
 export function seoTitle(p) {
-	return p._tituloUnico || (p.seo && p.seo.titulo) || autoSeoTitle(p);
+	const propio = p.seo && p.seo.titulo;
+	return p._tituloUnico || (propio && String(propio).length >= 30 && propio) || autoSeoTitle(p);
 }
 // El título de una ficha que repetía el de otra: con su código (o su id) detrás del nombre, sin pasar del largo para
 // Google (si no cabe, se quita lo de después de « | » y luego se acorta el nombre). Quién lo lleva no depende del orden
