@@ -138,7 +138,7 @@ export function avisosChat({ chat, casa = null, mensajes, correos, sitio, ahora 
 			en ? 'The host has not received your payment' : 'El anfitrión no ha recibido tu pago', String(ultimo.texto || '').slice(0, 400))];
 	if (ultimo.tipo === 'llegada') return alCliente(en ? `Booking ${chat.codigo}: payment received` : `Reserva ${chat.codigo}: pago recibido`,
 		en ? 'The owner received your payment' : 'El propietario recibió tu pago', en ? 'Open your booking to see the address, the map and how to get there.' : 'Entra a tu reserva para ver la dirección, el mapa y cómo llegar.');
-	// La reserva no se dio o se canceló: el cliente se entera siempre, aunque el mensaje anterior fuera del mismo lado.
+	// La reserva no se rentó o se canceló: el cliente se entera siempre, aunque el mensaje anterior fuera del mismo lado.
 	if (['no', 'cancelada'].includes(chat.estado) && lado(ultimo) === 'casa') {
 		const no = chat.estado === 'no';
 		// Cada cancelación del socio le llega también al equipo (con ella sale una comisión de la mora).
@@ -155,7 +155,7 @@ export function avisosChat({ chat, casa = null, mensajes, correos, sitio, ahora 
 		const plazo = ultimo.plazo ? aLaCasa(no ? `${chat.codigo}: ${porQue[0]}` : `${chat.codigo}: se canceló sola, sin pago`,
 			no ? `La solicitud ${chat.codigo} se cerró sola` : `La reserva ${chat.codigo} se canceló sola`,
 			no ? `${resumen}. ${porQue[1]}: el cliente ya lo sabe.` : `${resumen}. El cliente no pagó ni subió su comprobante a tiempo: las fechas quedaron libres. Si sí te pagó, avísale al administrador.`) : [];
-		// «No se dio» no siempre es por las fechas (el motivo va en el mensaje del chat): el correo no lo da por hecho.
+		// «No se rentó» no siempre es por las fechas (el motivo va en el mensaje del chat): el correo no lo da por hecho.
 		return [...equipo, ...plazo, ...alCliente(en ? `Booking ${chat.codigo}: ${no ? 'not confirmed' : 'cancelled'}` : `Reserva ${chat.codigo}: ${no ? 'no se concretó' : 'cancelada'}`,
 			en ? (no ? 'Your request was not confirmed' : 'Your booking was cancelled') : (no ? 'Tu solicitud no se concretó' : 'Tu reserva se canceló'),
 			en ? 'Open your booking to see the details.' : 'Entra a tu reserva para ver el detalle.')];

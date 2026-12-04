@@ -1,6 +1,6 @@
 // Lo que comparten Solicitudes (admin/js/views/solicitudes.js) y Mensajes (admin/js/views/mensajes.js): leer las
 // solicitudes con su chat, lo que se calcula de cada una (estado, reserva, plazos, si se puede confirmar o cancelar) y
-// las acciones que la responden (Confirmar, No se dio, Pago recibido, No me llegó, Cancelar) con sus confirmaciones.
+// las acciones que la responden (Confirmar, No se rentó, Pago recibido, No me llegó, Cancelar) con sus confirmaciones.
 // Una sola pieza: las dos pantallas llaman a estas mismas funciones (las que escriben pasan por admin/js/reservas.js).
 // El socio no lee las solicitudes (traen el teléfono y el correo del cliente): las suyas salen de su chat.
 import '/js/calc-vacacional.js';
@@ -10,12 +10,12 @@ import { session, cargarMiResumen, misCasas, contactoDelEquipo } from './session
 import { confirmarSolicitud, cancelarReserva, noSeDio as noSeDioReserva, pagoRecibido as marcarPagoRecibido, noMeLlego as marcarNoMeLlego, ChoqueDeFechas } from './reservas.js';
 import { cuentaDe, subtotalCotizado, montosCotizados, cambioElPrecio, montosDeConfirmacion, difierenMontos, motivoParaNoCancelar, motivoParaNoMeLlego, noLlegoReabre, llegadaPasada,
 	motivoParaNoConfirmar, conDatosDelChat, chatAbierto, motivoSocioNoConfirma, bajoElPlan, conPisoDeEq, seCruzan, MOTIVOS_CANCELAR, MOTIVOS_NO, conPlazo, venceRespuesta, plazoDePago, TEXTO_PRECIO_CAMBIO, SIN_GANANCIA_NEGATIVA } from './reservas-calculo.js';
-import { fechasReserva } from './formato.js';
+import { fechasReserva, primerNombre } from './formato.js';
 import { money, ms, loadPropietarios, loadPropiedades, loadReservas } from './crm.js';
 import { avisarAvisos } from './avisos.js';
 
 const V = window.EQVacacional;
-export const ESTADOS = { pendiente: ['Sin responder', 'warning'], confirmada: ['Confirmada', 'success'], no: ['No se dio', 'secondary'], cancelada: ['Cancelada', 'danger'] };
+export const ESTADOS = { pendiente: ['Sin responder', 'warning'], confirmada: ['Confirmada', 'success'], no: ['No se rentó', 'secondary'], cancelada: ['Cancelada', 'danger'] };
 export const estado = (l) => l.solicitud?.estado || 'pendiente';
 
 // Respuestas de un toque según el momento de la reserva: llenan el campo y se pueden ajustar antes de enviar. Sin datos
@@ -37,6 +37,10 @@ export const rapidasDe = (l, chat) => [...RAPIDAS[momentoDe(l, chat)], ...RAPIDA
 // Lee todo lo de las solicitudes que ve quien está en el panel y devuelve sus datos y sus acciones.
 // `mensajes`: 'todos' (Solicitudes: de cada chat, quién escribió al final y si ya tiene los datos de llegada) o
 // 'ultimo' (Mensajes: solo el último de cada chat, cada uno por su lado). `recargar`: lo que se hace después de una acción.
+// Lo que queda de un plazo, corto: «Responde en 40 min» en la lista de Mensajes, «Quedan 3 h» en el hilo, «Vence en 23 h»
+// en Solicitudes. Una sola pieza para las dos pantallas.
+export const textoQueda = (q, que = 'Responde en') => (q <= 0 ? 'Venció' : q < 3600000 ? `${que} ${Math.max(1, Math.round(q / 60000))} min` : `${que} ${Math.round(q / 3600000)} h`);
+
 export async function cargarSolicitudes({ mensajes = 'todos', recargar = async () => {} } = {}) {
 	const admin = !session.esSocio;
 	// La hora del servidor para lo que depende del día (llegada pasada): el reloj del dispositivo puede ir adelantado.
@@ -86,7 +90,7 @@ export async function cargarSolicitudes({ mensajes = 'todos', recargar = async (
 			const todos = (await getDocs(mensajes === 'todos' ? query(ref, orderBy('createdAt')) : query(ref, orderBy('createdAt', 'desc'), limit(1)))).docs.map((d) => ({ id: d.id, ...d.data() }));
 			const ultimo = todos.at(-1);
 			ultimos[cod] = ultimo || null;
-			// Solo en una conversación abierta: la cancelada o la que no se dio ya no espera respuesta (chatAbierto).
+			// Solo en una conversación abierta: la cancelada o la que no se rentó ya no espera respuesta (chatAbierto).
 			if (ultimo?.de === 'cliente' && chatAbierto(datosChat[cod])) porResponder.add(cod);
 			// Las fotos que subió el cliente (Solicitudes: la que la revisión ocultó al socio, fotosOcultas de hilo.js).
 			if (mensajes === 'todos') fotos[cod] = todos.filter((m) => m.tipo === 'foto' && m.de === 'cliente');
@@ -111,7 +115,7 @@ export async function cargarSolicitudes({ mensajes = 'todos', recargar = async (
 	const teToca = (l) => admin && estado(l) === 'pendiente' && bajoElPlan(congelados[l.id]) && !llegadaPasada(l.reserva.llegada, ahoraYa());
 	const alerta = (l) => V.alertaSolicitud(estado(l), ms(l.createdAt), l.reserva, reservaDe(l), casaDe(l.propertyId)?.vacacional?.bloqueos, Date.now());
 	// Una solicitud sin responder cuyas fechas ya tienen otra reserva confirmada: no se ofrece «Confirmar» (el servidor la
-	// rechazaría igual, V.choquesReserva); se dice por qué y queda «No se dio» de un toque. Un bloqueo no cuenta: el socio
+	// rechazaría igual, V.choquesReserva); se dice por qué y queda «No se rentó» de un toque. Un bloqueo no cuenta: el socio
 	// puede bloquear esos días para guardárselos a este cliente y confirmar después. Con las casas y reservas de quien
 	// mira (el socio, las suyas: misCasas y sus reservas).
 	const yaOcupada = (l) => (casaDe(l.propertyId)?.vacacional?.reservadas || []).some((b) => seCruzan(l.reserva, { llegada: b?.desde, salida: b?.hasta }))
@@ -168,13 +172,13 @@ export async function cargarSolicitudes({ mensajes = 'todos', recargar = async (
 		return res ? { costoSocio: res.costoSocio, ganancia: res.comision?.monto ?? res.ganancia }
 			: sol.comision != null ? { costoSocio: sol.costoSocio, ganancia: sol.comision } : cHoy && (cHoy.moneda || 'USD') === (l.reserva.moneda || 'USD') ? cHoy : null;
 	};
-	// Con la llegada ya pasada no se confirma (el servidor la rechazaría igual): queda «No se dio».
+	// Con la llegada ya pasada no se confirma (el servidor la rechazaría igual): queda «No se rentó».
 	const pasada = (l) => estado(l) === 'pendiente' && llegadaPasada(l.reserva.llegada, ahoraYa());
 	// La casa salió del sitio o cambió de moneda: el servidor no la confirmaría (motivoParaNoConfirmar); se dice por qué.
 	// Lo cotizado quedó por debajo del precio de la casa: el socio no la confirma (motivoSocioNoConfirma; el servidor igual).
 	const sinConfirmar = (l) => (estado(l) === 'pendiente' && !pasada(l) && casaDe(l.propertyId) ? motivoParaNoConfirmar(l, casaDe(l.propertyId), congelados[l.id] || null, ahoraYa())
 		|| (!admin && motivoSocioNoConfirma(montosDe(l))) : '');
-	// ¿Se ofrece «Confirmar»? (con «No se dio» al lado) y ¿«Pago recibido»?
+	// ¿Se ofrece «Confirmar»? (con «No se rentó» al lado) y ¿«Pago recibido»?
 	const ocupada = (l) => estado(l) === 'pendiente' && yaOcupada(l);
 	const puedeConfirmar = (l) => estado(l) === 'pendiente' && deHoy(l.propertyId) && !ocupada(l) && !pasada(l) && !sinConfirmar(l);
 	const puedeNoSeDio = (l) => estado(l) === 'pendiente' && deHoy(l.propertyId);
@@ -184,10 +188,10 @@ export async function cargarSolicitudes({ mensajes = 'todos', recargar = async (
 	const plazoDe = (l) => {
 		const est = estado(l), ch = datosChat[l.reserva.codigo];
 		const res = est === 'confirmada' ? reservaDe(l) : null;
-		if (est === 'pendiente' && conPlazo(ms(l.createdAt)) && ch && !ch.estado) return { vence: venceRespuesta(ms(l.createdAt)), texto: 'si no se responde, se cierra sola' };
+		if (est === 'pendiente' && conPlazo(ms(l.createdAt)) && ch && !ch.estado) return { vence: venceRespuesta(ms(l.createdAt)), texto: 'sin respuesta, se cierra sola' };
 		if (est === 'confirmada' && res && conPlazo(ms(res.createdAt)) && ch?.estado === 'confirmada' && !ch.comprobanteCliente) {
 			const vence = plazoDePago(res, ms(res.createdAt)).vence;
-			return Number.isFinite(vence) ? { vence, texto: 'si el cliente no paga, se cancela sola y las fechas quedan libres' } : { sinPlazo: true };
+			return Number.isFinite(vence) ? { vence, texto: 'sin pago, se cancela sola' } : { sinPlazo: true };
 		}
 		return null;
 	};
@@ -213,7 +217,7 @@ export async function cargarSolicitudes({ mensajes = 'todos', recargar = async (
 		if (!montos) return toast('A esta casa le falta el precio del socio.', 'warning');
 		// Los datos de pago: el equipo los toma de la ficha; el dueño, de su resumen (cargarMiResumen).
 		const pago = !refChat(l) ? '' : admin ? (await getDoc(doc(db, 'propietarios', l.propietarioId || '-'))).data()?.datosPago : (await cargarMiResumen())?.datosPago;
-		if (refChat(l) && !pago) return toast(admin ? 'Falta escribir los datos de pago del socio (Propietarios → su ficha).' : 'No encontramos tus datos de pago y sin ellos el cliente no sabe a dónde pagar. Pídele al administrador que los guarde en tu ficha.', 'warning');
+		if (refChat(l) && !pago) return toast(admin ? 'Falta escribir los datos de pago del socio (Propietarios → su ficha).' : 'No encontramos tus datos de pago y sin ellos el cliente no sabe a dónde pagar. Ponlos en «Mis propiedades» (el lápiz de tus datos de pago).', 'warning');
 		// Los montos se guardan en la moneda de la casa: se muestran en ella.
 		const mon = casa?.moneda || 'USD';
 		const hoyC = cuenta(l);
@@ -236,12 +240,19 @@ export async function cargarSolicitudes({ mensajes = 'todos', recargar = async (
 		const distinto = !admin && cambioElPrecio(montos, hoyC) ? ` ${TEXTO_PRECIO_CAMBIO}: se registra lo que se le cotizó.` : '';
 		// Cotizado por debajo del precio de la casa: Equipo Inmobiliario conserva su comisión completa y el socio recibe el resto (se dice).
 		if (admin && modo === 'cotizado' && bajoElPlan(montos)) nota += ' Se le cotizó menos que el precio de la casa: Equipo Inmobiliario conserva su comisión completa y el socio recibe el resto.';
-		if (!(await confirmDialog(`${r.codigo}: las fechas ${fechasReserva(r)} quedan ocupadas en la web. ${admin ? 'Socio' : 'Tu parte'} ${money(m.costoSocio, mon)} · comisión ${money(m.ganancia, mon)}, que se paga el día de llegada.${distinto}${nota}`, { okText: 'Confirmar reserva', danger: false }))) return;
+		// Una sola pregunta: con calendarios de otras plataformas puestos, la misma ventana pide revisarlos allá y el botón lo
+		// dice («Revisé Airbnb y confirmo»); si su calendario no se puede leer al confirmar, vale esa revisión (queda anotada
+		// en la bitácora: revisadoAMano). Sin calendarios, «Confirmar reserva».
+		const plataformas = V.CALENDARIOS.filter((c) => String(netos[l.propertyId]?.[c.campo] || '').trim()).map((c) => c.nombre);
+		const revisar = plataformas.length ? ` Antes, revisa en ${plataformas.join(' y ')} que esas noches sigan libres.` : '';
+		const quien = admin ? l.nombre : primerNombre(l.nombre);
+		if (!(await confirmDialog(`${fechasReserva(r)}: esas noches quedan ocupadas en la web. ${admin ? 'Parte del socio' : 'Tu parte'} ${money(m.costoSocio, mon)}; la comisión, ${money(m.ganancia, mon)}, se paga el día de llegada.${distinto}${nota}${revisar}`,
+			{ titulo: `¿Confirmar la reserva de ${quien || 'este cliente'}?`, okText: plataformas.length ? `Revisé ${plataformas.join(' y ')} y confirmo` : 'Confirmar reserva', danger: false }))) return;
 		await hacer(async () => {
 			try {
 				const confirmarYa = (revisado) => confirmarSolicitud(l, { ...m, moneda: montos.moneda }, { chat: chatDe(l), pago, revisado });
 				let hecho;
-				try { hecho = await confirmarYa(false); } catch (err) {
+				try { hecho = await confirmarYa(plataformas.length > 0); } catch (err) {
 					// Un calendario de Airbnb, Booking o VRBO no se pudo leer: se confirma solo si quien confirma lo revisó allá.
 					if (!err?.faltaRevisar) throw err;
 					if (!(await confirmDialog(`${err.message} ¿Ya lo revisaste y están libres?`, { okText: `Revisé ${err.faltaRevisar.join(' y ')}`, danger: false }))) return;
@@ -250,7 +261,9 @@ export async function cargarSolicitudes({ mensajes = 'todos', recargar = async (
 				// Un calendario que no respondió a tiempo se revisó con su última lectura: se dice de cuándo.
 				const hace = (x) => (x < 60 ? `${x} min` : `${Math.round(x / 60)} h`);
 				const viejos = (hecho?.calendarios || []).map((c) => `${c.nombre} no respondió: revisé con lo de hace ${hace(Number(c.minutos) || 1)}.`);
-				toast(['Reserva confirmada.', ...viejos].join(' '));
+				// Con «Revisé … y confirmo», si un calendario no se pudo leer se dice: valió la revisión de quien confirmó (queda anotada).
+				const aMano = (hecho?.revisadoAMano || []).filter((n) => !(hecho?.calendarios || []).some((c) => c.nombre === n));
+				toast(['Reserva confirmada.', ...viejos, ...(aMano.length ? [`No pudimos leer ${aMano.join(' y ')}: quedó anotado que lo revisaste tú.`] : [])].join(' '), aMano.length ? 'warning' : undefined);
 			} catch (err) {
 				if (err instanceof ChoqueDeFechas || (err?.servidor && !err.yaRespondida)) toast(err.message, 'warning');
 				else throw err;
@@ -284,7 +297,7 @@ export async function cargarSolicitudes({ mensajes = 'todos', recargar = async (
 
 	// Con las fechas ya ocupadas el motivo se sabe: un toque.
 	async function noSeDio(l, motivoYa = '') {
-		const motivo = motivoYa || await elegirOpcion(`¿Por qué no se dio ${l.reserva.codigo}?`, MOTIVOS_NO);
+		const motivo = motivoYa || await elegirOpcion(`¿Por qué no se rentó ${l.reserva.codigo}?`, MOTIVOS_NO);
 		if (motivo) await hacer(() => noSeDioReserva(l, motivo, chatDe(l)));
 	}
 
@@ -313,7 +326,8 @@ export async function cargarSolicitudes({ mensajes = 'todos', recargar = async (
 		variosChats, reservaDe, puedeCancelar, puedeNoMeLlego, debe, debidas, solicitudDe, moraDe, teToca, alerta, ocupada, yaOcupada, repetidaDe, seCruzaCon, cuenta, montosDe, plataDe,
 		pasada, sinConfirmar, puedeConfirmar, puedeNoSeDio, puedePagoRecibido, plazoDe, hacer,
 		confirmar, pagoRecibido, noMeLlego, noSeDio, cancelar,
-		textoPlazo: (p) => (p?.sinPlazo ? 'Sin plazo automático (se confirmó a última hora): si no te paga, toca «No me llegó».' : p ? `Vence ${formatDate(new Date(p.vence))}: ${p.texto}.` : '')
+		// Corto («Vence en 23 h: sin respuesta, se cierra sola»); la fecha y hora exactas, en el `title` de la línea.
+		textoPlazo: (p) => (p?.sinPlazo ? 'Sin plazo: si no te paga, toca «No me llegó».' : p ? `${textoQueda(p.vence - ahoraYa(), 'Vence en')}: ${p.texto}.` : '')
 	};
 }
 

@@ -183,12 +183,13 @@ export function modal({ title, size = '', body, footer, onClose } = {}) {
 	return { el, body: bodyEl, footer: footerEl, close: () => { if (mostrada) instance.hide(); else cerrarAlMostrar = true; } };
 }
 
-export function confirmDialog(message, { okText = 'Confirmar', danger = true } = {}) {
+// `titulo`: la pregunta concreta («¿Volver a la cuenta de antes?»); sin él, «Confirmar».
+export function confirmDialog(message, { okText = 'Confirmar', danger = true, titulo = 'Confirmar' } = {}) {
 	return new Promise((resolve) => {
 		let answered = false;
 		const ok = h('button', { class: `btn ${danger ? 'btn-danger' : 'btn-primary'}` }, okText);
 		const m = modal({
-			title: 'Confirmar',
+			title: titulo,
 			body: h('p', { class: 'mb-0' }, message),
 			footer: [h('button', { class: 'btn btn-light', 'data-bs-dismiss': 'modal' }, 'Cancelar'), ok],
 			onClose: () => { if (!answered) resolve(false); }
@@ -260,6 +261,11 @@ export const flecha = (lado, titulo, onclick, disabled) => h('button', {
 // items: [{ icono, texto, onclick } | { icono, texto, href, target } | { …, peligro: true }]; los vacíos se saltan.
 // Sin acciones no se dibuja nada. El menú flota (fixed) para que la tabla no lo recorte.
 // Otro ícono (p. ej. el ⚠ de pendientes de una casa) con { icono, cls }.
+// Un dato con su ícono (fechas, noches, personas…): el ícono tenue antes del valor; `titulo` lo dice a quien no ve el ícono y
+// sale al pasar el ratón. Rentas y Solicitudes.
+export const dato = (icono, texto, cls = '', titulo) => h('span', { class: cls || null, title: titulo || null },
+	h('span', { class: `${icono} text-muted me-1`, 'aria-hidden': 'true' }), titulo ? h('span', { class: 'visually-hidden' }, `${titulo}: `) : null, String(texto));
+
 export const menuMas = (titulo, items, { icono = 'icon-ellipsis-v', cls = '' } = {}) => {
 	const acciones = items.filter(Boolean);
 	if (!acciones.length) return null;
@@ -267,7 +273,8 @@ export const menuMas = (titulo, items, { icono = 'icon-ellipsis-v', cls = '' } =
 		type: 'button', class: `btn-toque btn-icono btn btn-sm menu-mas-btn${cls ? ` ${cls}` : ''}`, title: titulo, 'aria-label': titulo,
 		'aria-expanded': 'false', 'data-bs-toggle': 'dropdown'
 	}, h('span', { class: icono, 'aria-hidden': 'true' }));
-	const menu = h('ul', { class: 'dropdown-menu dropdown-menu-end menu-mas-lista' }, acciones.map((a) => h('li', {},
+	// `cls` en una acción: solo en algunos anchos (p. ej. `d-md-none`: en el ⋮ del celular, a la vista en la computadora).
+	const menu = h('ul', { class: 'dropdown-menu dropdown-menu-end menu-mas-lista' }, acciones.map((a) => h('li', { class: a.cls || null },
 		h(a.href ? 'a' : 'button', {
 			class: `dropdown-item${a.peligro ? ' menu-mas-peligro' : ''}`, type: a.href ? null : 'button',
 			href: a.href, target: a.target, rel: a.target ? 'noopener' : null, onclick: a.onclick

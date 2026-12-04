@@ -8,7 +8,7 @@
 //  - Tres «pagos» distintos, cada uno con su función: el cliente le pagó al socio (pagoRecibido), el socio le pagó
 //    la comisión a EQ (comisionPagada) y EQ le pagó al propietario (pagadoAlPropietario).
 //  - Los montos y las revisiones salen de admin/js/reservas-calculo.js, lo mismo que usa el servidor.
-//  - Lo que hace el SOCIO (confirmar, «No se dio», cancelar, pago recibido) lo hace el servidor (/api/reservas,
+//  - Lo que hace el SOCIO (confirmar, «No se rentó», cancelar, pago recibido) lo hace el servidor (/api/reservas,
 //    netlify/functions/reservas.mjs): el panel solo le dice qué solicitud y qué acción. Si el servidor todavía no tiene
 //    su cuenta de escritura (503), sigue por el camino de antes, que las reglas publicadas aceptan o niegan.
 import '/js/calc-vacacional.js';
@@ -312,7 +312,8 @@ export const confirmarSolicitud = conCaminoDeAntes(async function confirmarSolic
 	}
 	if (chat) avisarChat(chat.ref.id);
 	await markPending(`${p.titulo}: reserva ${r.codigo} confirmada`);
-	return { ganancia: datos.ganancia, moneda: datos.moneda };
+	// `revisadoAMano`: las plataformas que no se pudieron leer y valieron por la revisión de quien confirmó (se le dice).
+	return { ganancia: datos.ganancia, moneda: datos.moneda, revisadoAMano: datos.revisadoAMano || [] };
 });
 
 // Lee, dentro de la transacción, que la solicitud siga sin responder: el chat (lo lee cualquiera con el enlace) y, para
@@ -322,12 +323,12 @@ async function sinResponder(tx, l, chat) {
 	if (yaRespondida(c?.data()?.estado, sol?.data()?.solicitud?.estado)) throw new Error('Esta solicitud ya se respondió (otra persona u otra pestaña). Recarga la página.');
 }
 
-// La solicitud no se dio: la solicitud y el chat lo dicen, y el cliente recibe el mensaje. No hay reserva.
+// La solicitud no se rentó: la solicitud y el chat lo dicen, y el cliente recibe el mensaje. No hay reserva.
 export const noSeDio = conCaminoDeAntes(async function noSeDio(l, motivo, chat = null) {
 	if (session.esSocio && await porServidor('no', l.id, { motivo })) return;
 	await runTransaction(db, async (tx) => {
 		await sinResponder(tx, l, chat);
-		tx.update(doc(db, 'leads', l.id), respuesta('no', 'No se dio', { 'solicitud.motivo': motivo }));
+		tx.update(doc(db, 'leads', l.id), respuesta('no', 'No se rentó', { 'solicitud.motivo': motivo }));
 		// En el idioma del cliente (el de su chat).
 		if (chat) cerrarChat(tx, chat, 'no', textoNo(motivo, chat.idioma === 'en'));
 	});
@@ -371,7 +372,7 @@ export const pagoRecibido = conCaminoDeAntes(async function pagoRecibido(chat, p
 	// Solo una reserva confirmada pasa a pagada (una que se canceló sola mientras la pantalla estaba abierta, no: se
 	// mandaría la dirección de una reserva cancelada, con las fechas ya libres).
 	const ahora = (await getDoc(chat.ref)).data()?.estado;
-	if (!['confirmada', 'pagada'].includes(ahora)) throw new Error('Esta reserva ya no está confirmada (se canceló o no se dio). Recarga la página.');
+	if (!['confirmada', 'pagada'].includes(ahora)) throw new Error('Esta reserva ya no está confirmada (se canceló o no se rentó). Recarga la página.');
 	// Sin dirección guardada no se marca: el cliente no sabría a dónde llegar (lo mismo revisa el servidor).
 	const ll = (await getDoc(doc(db, 'properties', propertyId, 'privado', 'llegada'))).data();
 	if (faltaDireccion(ll)) throw Object.assign(new Error(TEXTO_SIN_DIRECCION), { servidor: 422 });

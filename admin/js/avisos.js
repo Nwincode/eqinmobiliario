@@ -142,7 +142,7 @@ async function leerFuentes() {
 			texto: c.texto, fecha: c.fecha, agentId: c.agentId, tipo: c.tipo, operacion: casa[c.propiedadId]?.operacion })),
 		// Las solicitudes de reserva por noche no son leads del CRM: ya avisan como solicitud.
 		leads: nuevos.filter((l) => !V.esSolicitudReserva(l)).map((l) => ({ id: l.id, nombre: primerNombre(l.nombre), casa: l.propertyTitulo, creado: ms(l.createdAt) })),
-		cambiosDueno: cambiosDueno.map((c) => ({ id: c.id, nombre: c.nombre, casa: c.titulo, fecha: c.cuando || ahora, cuantos: (c.cambios || []).length, nueva: Boolean(c.nueva) })),
+		cambiosDueno: cambiosDueno.map((c) => ({ id: c.id, nombre: c.nombre, casa: c.titulo, fecha: c.cuando || ahora, cuantos: (c.cambios || []).length, nueva: Boolean(c.nueva), pago: c.tipo === 'pago' })),
 		exclusivas: exclusivasPorVencer(conCasa, acuerdos, propietarios, { dias: 30 }).map((x) => ({
 			casaId: x.casa.id, casa: x.casa.titulo, dueno: x.dueno?.nombre, fin: x.acuerdo?.exclusivaFin, dias: x.dias, agentId: x.casa.agentId || '' }))
 	};

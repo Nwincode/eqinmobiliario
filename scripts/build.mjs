@@ -33,7 +33,7 @@ const DIST = process.env.DIST_DIR ? path.resolve(process.env.DIST_DIR) : path.jo
 const STATIC_ASSETS = [
 	'css', 'js', 'images', 'admin',
 	'fonts/icomoon/style.css', 'fonts/icomoon/fonts', 'fonts/work-sans',
-	'favicon.png', 'apple-touch-icon.png', 'logo-equipo-inmobiliario.png', 'docs/marca/logo/imagotipo-blanco.svg', 'docs/marca/logo/icono-blanco.svg', 'docs/marca/logo/imagotipo-azul.svg', // portada del listado en PDF; ícono de la marca de agua (admin/js/marca.js); logo de la barra del panel en el celular
+	'favicon.png', 'favicon.ico', 'apple-touch-icon.png', 'logo-equipo-inmobiliario.png', 'docs/marca/logo/imagotipo-blanco.svg', 'docs/marca/logo/icono-blanco.svg', 'docs/marca/logo/imagotipo-azul.svg', // portada del listado en PDF; ícono de la marca de agua (admin/js/marca.js); logo de la barra del panel en el celular
 	 'Icono_Equipoinmobiliario@0.75x.png', 'site.config.json',
 	'data/seed.json' // el panel lo usa para "Importar datos iniciales"
 ];

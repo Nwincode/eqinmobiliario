@@ -30,6 +30,7 @@ import { permisosDelSocio, avisoSocio } from '../permisos-ui.js';
 import { puede } from '../permisos-socio.js';
 import { amenidadesPara } from '../estados.js';
 import { apartaFechas } from '../reservas-calculo.js';
+import { abrirMiPago } from '../mi-pago.js';
 import { alDiaEnLaWeb, ocupacionDe } from '../reservas.js';
 import { ms } from '../crm.js';
 import { campoCalendarioEq } from '../calendario-eq.js';
@@ -95,6 +96,7 @@ async function lista(container) {
 		// Sus solicitudes sin responder (las mismas que avisa la campana, admin/js/avisos.js): cuántas tiene cada casa.
 		getDocs(query(collection(db, 'chats'), where('propietarioId', '==', session.profile.propietarioId || '-')))
 			.then((s) => s.docs.map((d) => d.data())).catch((err) => { console.warn('Solicitudes sin responder', err); return []; })]);
+	const recargar = () => { container.replaceChildren(); lista(container).catch(showError); };
 	const sinResponder = {};
 	for (const c of chats) if (!c.estado && String(c.llegada || '') >= hoy()) (sinResponder[c.propertyId] ||= []).push(c);
 	const casas = [...vivas, ...(resumen?.propiedades || []).filter((x) => !vivas.some((c) => c.id === x.id)).map(desdeResumen)]
@@ -131,11 +133,15 @@ async function lista(container) {
 		// Si algo está en pausa (p. ej. «Ingresar inmuebles» por atraso), por qué no está el botón.
 		avisoSocio(perm),
 		// Con casas por noche, sus datos de pago: se le mandan al cliente al confirmar una reserva.
+		// Los cambia él mismo con el lápiz (admin/js/mi-pago.js); al administrador le llega el aviso con «Deshacer».
 		porNoche ? (resumen?.datosPago
-			// En sus renglones (banco, cuenta, a nombre de: admin/js/datos-pago.js); la frase va antes, no pegada al final.
-			? h('p', { class: 'small text-muted' }, h('span', { class: 'icon-credit-card me-1', 'aria-hidden': 'true' }), 'Tus datos de pago (le llegan al cliente al confirmar; si cambiaron, avísale al administrador):',
-				h('span', { class: 'd-block text-body', style: 'white-space: pre-line' }, resumen.datosPago))
-			: h('div', { class: 'alert alert-warning small' }, 'Faltan tus datos de pago: sin ellos no puedes confirmar reservas. Pídele al administrador que los guarde en tu ficha.')) : null,
+			// En sus renglones (banco, cuenta, a nombre de: admin/js/datos-pago.js); la frase va antes, con el lápiz en su línea.
+			? h('div', { class: 'small mis-pago mb-3' }, h('span', { class: 'icon-credit-card text-muted', 'aria-hidden': 'true' }),
+				h('div', { class: 'mis-pago-tit text-muted' }, 'Tus datos de pago',
+					iconoBtn('icon-pencil', 'Cambiar mis datos de pago', { onclick: () => abrirMiPago({ texto: resumen?.datosPago, alGuardar: recargar }) })),
+				h('div', { class: 'mis-pago-datos' }, resumen.datosPago))
+			: h('div', { class: 'alert alert-warning small d-flex flex-wrap align-items-center gap-2' }, h('span', { class: 'flex-grow-1' }, 'Faltan tus datos de pago: sin ellos no puedes confirmar reservas.'),
+				h('button', { type: 'button', class: 'btn btn-sm btn-outline-primary btn-toque', onclick: () => abrirMiPago({ texto: resumen?.datosPago, alGuardar: recargar }) }, h('span', { class: 'icon-credit-card me-1', 'aria-hidden': 'true' }), 'Poner mis datos'))) : null,
 		casas.some((c) => c.operacion !== 'vacacional') && ag.nombre ? h('p', { class: 'small text-muted' }, h('span', { class: 'icon-user me-1', 'aria-hidden': 'true' }), 'Tu asesor: ', h('strong', { class: 'text-body' }, ag.nombre)) : null,
 		!casas.length ? emptyState(puedeAgregar ? 'Todavía no tienes propiedades. Sube la primera con «Agregar casa».' : 'Todavía no tienes propiedades asignadas. Escríbele a tu asesor y las activamos.') : [
 			casas.length > 8 ? h('input', { class: 'form-control mb-3', type: 'search', placeholder: 'Buscar propiedad', 'aria-label': 'Buscar propiedad', oninput: (e) => pintar(e.target.value) }) : null,

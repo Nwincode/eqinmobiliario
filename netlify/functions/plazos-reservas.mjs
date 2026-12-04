@@ -1,7 +1,7 @@
 // Cada 15 minutos: los plazos de las reservas por noche (admin/js/reservas-calculo.js), cumplidos por el servidor con
 // la cuenta de escritura, cada uno en su transacción (si alguien respondió, pagó o subió su comprobante mientras tanto,
 // no se toca):
-//  - la solicitud que el anfitrión no respondió en 24 h se cierra sola («no se dio», motivo «Sin respuesta del anfitrión»),
+//  - la solicitud que el anfitrión no respondió en 24 h se cierra sola («no se rentó», motivo «Sin respuesta del anfitrión»),
 //    salvo que esté conversando con el cliente (escribió en el chat en las últimas 12 h);
 //  - la solicitud abierta de una casa que salió del sitio se cierra («La casa ya no está disponible»);
 //  - la solicitud repetida (mismo correo, casa y fechas) de una que ya se confirmó se cierra como «Duplicada», sin correo;

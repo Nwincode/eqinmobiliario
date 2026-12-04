@@ -1,7 +1,7 @@
 // Avisos de la campana (admin/js/avisos.js): lo que espera a alguien, armado con lo que ya está guardado. Puro (sin
 // base ni pantalla): lo prueba scripts/test-avisos.mjs. Cada aviso se va solo cuando se resuelve donde lleva su enlace
 // (se responde, se confirma, se paga, se renueva). Los que no tienen cómo resolverse solos (un dueño pidió cambios,
-// «No se dio» con fechas ocupadas, una exclusiva, una foto que el equipo deja oculta) llevan «Listo»: queda en avisosAtendidos/{clave} (firestore.rules).
+// «No se rentó» con fechas ocupadas, una exclusiva, una foto que el equipo deja oculta) llevan «Listo»: queda en avisosAtendidos/{clave} (firestore.rules).
 
 // Pedidos de cambio de los dueños: los de los últimos 30 días (los de antes ya no se cuentan como «por atender»).
 export const DIAS_COMENTARIO = 30;
@@ -75,7 +75,7 @@ export function armarAvisos({ solicitudes = [], mensajes = [], fotos = [], compr
 			const clave = claveListo(listo);
 			if (!atendidos.has(clave)) out.push({
 				clave, tipo: 'robo', icono: 'icon-exclamation-triangle', href: enlaceSolicitud(s.codigo), fecha: s.creado, urgente: true, listo,
-				titulo: '«No se dio», pero se bloquearon esas fechas', detalle: [s.codigo, s.casa].filter(Boolean).join(' · ')
+				titulo: '«No se rentó», pero se bloquearon esas fechas', detalle: [s.codigo, s.casa].filter(Boolean).join(' · ')
 			});
 		}
 	}
@@ -128,12 +128,12 @@ export function armarAvisos({ solicitudes = [], mensajes = [], fotos = [], compr
 			urgente: e.dias <= 7, listo, titulo: textoExclusiva(e.dias), detalle: [e.casa, e.dueno].filter(Boolean).join(' · ')
 		});
 	}
-	// Lo que un dueño cambió él solo de su casa por noche, o la casa nueva que subió (ya publicado): se va al marcarlo
+	// Lo que un dueño cambió él solo de su casa por noche, la casa nueva que subió o sus datos de pago: se va al marcarlo
 	// «Listo», deshacerlo o eliminar la casa.
 	for (const c of cambiosDueno) out.push({
-		clave: `cambioDueno_${c.id}`, tipo: 'cambioDueno', icono: c.nueva ? 'icon-plus' : 'icon-pencil', href: `#/cambios-dueno/${encodeURIComponent(c.id)}`, fecha: c.fecha, urgente: false,
-		titulo: `${c.nombre || 'Un dueño'} ${c.nueva ? 'subió una casa' : 'cambió su casa'}`,
-		detalle: [c.casa, c.nueva ? 'ya publicada' : c.cuantos ? `${c.cuantos} ${c.cuantos === 1 ? 'cambio' : 'cambios'} · ya publicado` : ''].filter(Boolean).join(' · ')
+		clave: `cambioDueno_${c.id}`, tipo: 'cambioDueno', icono: c.nueva ? 'icon-plus' : c.pago ? 'icon-credit-card' : 'icon-pencil', href: `#/cambios-dueno/${encodeURIComponent(c.id)}`, fecha: c.fecha, urgente: false,
+		titulo: `${c.nombre || 'Un dueño'} ${c.nueva ? 'subió una casa' : c.pago ? 'cambió sus datos de pago' : 'cambió su casa'}`,
+		detalle: c.pago ? 'revísalo o deshazlo' : [c.casa, c.nueva ? 'ya publicada' : c.cuantos ? `${c.cuantos} ${c.cuantos === 1 ? 'cambio' : 'cambios'} · ya publicado` : ''].filter(Boolean).join(' · ')
 	});
 	// Lead nuevo de la web (formulario de contacto o de una casa): se va solo al cambiarle el estado en Leads.
 	// Después de 24 h sin atender va en rojo.

@@ -20,7 +20,7 @@ import { tarjetaCobro } from '../cuenta-cobro.js';
 import { anotar, bitacoraActiva, verCambios } from '../bitacora-panel.js';
 import { enviarEstadoDeCuenta } from '../estado-cuenta-enviar.js';
 import { fotoPropietario } from '../bitacora.js';
-import { camposPago, pagoPorGuardar } from '../datos-pago.js';
+import { camposPago, pagoPorGuardar, limpiarPago } from '../datos-pago.js';
 import { fechaCorta } from '../formato.js';
 
 // Las casas de esta ficha quedan suyas y las que salieron de ella quedan sin dueño (si eran suyas), con la única
@@ -238,13 +238,16 @@ async function renderEditor(container, id) {
 			// con su renglón en cambiosDatosPago en el mismo lote (quién, cuándo, antes y después) y el correo al equipo.
 			const pagoAntes = typeof ahora.datosPago === 'string' ? ahora.datosPago : '';
 			// Las partes de la cuenta (solo el administrador): el texto sale de ellas (datos-pago.js); vacías, queda el de antes.
-			const porPagar = session.isAdmin && conNoche(d) ? pagoPorGuardar(d.pago, { pagoAntes: ahora.pago, textoAntes: pagoAntes }) : null;
+			// Si el administrador no tocó la cuenta (las partes son las que se vieron al abrir), queda la de ahora: el socio pudo
+			// cambiarla desde su panel mientras la ficha estaba abierta (admin/js/mi-pago.js) y guardar otro dato no la devuelve.
+			const tocoPago = JSON.stringify(limpiarPago(d.pago)) !== JSON.stringify(limpiarPago(data.pago));
+			const porPagar = session.isAdmin && conNoche(d) && tocoPago ? pagoPorGuardar(d.pago, { pagoAntes: ahora.pago, textoAntes: pagoAntes }) : null;
 			if (porPagar?.error) { toast(porPagar.error, 'warning'); return false; }
 			if (porPagar) d.datosPago = porPagar.datosPago;
 			if (porPagar?.pago) d.pago = porPagar.pago;
 			else if (porPagar || ahora.pago === undefined) delete d.pago;
 			else d.pago = ahora.pago;
-			if (!session.isAdmin || d.datosPago === undefined) d.datosPago = pagoAntes;
+			if (!session.isAdmin || d.datosPago === undefined || !porPagar) d.datosPago = pagoAntes;
 			const cambiaPago = String(d.datosPago || '') !== pagoAntes;
 			for (const k of ['bitacora', 'portalToken', 'portalVersion', 'proximoPaso', 'portalActualizado', 'portalPrivado', 'acceso', 'propiedades', 'porNoche', 'permisos', 'datosPagoCambio', 'bitacoraId']) {
 				if (ahora[k] !== undefined) d[k] = data[k] = ahora[k];
@@ -265,6 +268,8 @@ async function renderEditor(container, id) {
 			}
 			lote.set(ref, d);
 			await lote.commit();
+			// Lo que se vio al abrir pasa a ser lo guardado: un segundo guardado sin tocar la cuenta no pisa un cambio del socio.
+			data.pago = d.pago;
 			// El correo al equipo sale en seguida; si no, lo manda el control de cada hora (queda «sin avisar»).
 			if (cambiaPago) session.user.getIdToken().then((t) => fetch('/api/aviso-pago', { method: 'POST', headers: { Authorization: `Bearer ${t}` } })).catch(() => {});
 			await vincularCasas(ref.id, lista, antes, { duenos, propiedades });

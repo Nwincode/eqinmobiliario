@@ -103,7 +103,7 @@ export function mensaje(tx, token, datos, de = 'socio') {
 }
 export const pendiente = (id) => ({ avisoPendiente: id });
 // Cuándo pasó el chat a cada estado (estadoEn.confirmada, .pagada, .no, .cancelada), con la hora del servidor y en el
-// mismo cambio que el estado: de ahí salen las líneas «No se dio», «Reserva cancelada»… del hilo (admin/js/hilo.js
+// mismo cambio que el estado: de ahí salen las líneas «No se rentó», «Reserva cancelada»… del hilo (admin/js/hilo.js
 // eventosDe). Lo escriben todos los que cambian el estado: este servidor, los controles de plazos y admin/js/reservas.js.
 export const alEstado = (estado) => ({ ahora: [`estadoEn.${estado}`] });
 export const SISTEMA = { uid: 'sistema', nombre: 'Plazo vencido' };

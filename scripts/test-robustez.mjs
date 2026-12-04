@@ -82,7 +82,7 @@ await t('el control de cada hora consulta los chats abiertos (no lista todos los
 	assert.deepEqual(JSON.parse(leer('firestore.indexes.json')).indexes, [], 'no necesita índice compuesto');
 });
 
-await t('«No se dio» con fechas ocupadas, el recordatorio de comisiones y las confirmadas sin pago: consultan lo que necesitan (no listan todas las reservas, con tope de 3,000)', () => {
+await t('«No se rentó» con fechas ocupadas, el recordatorio de comisiones y las confirmadas sin pago: consultan lo que necesitan (no listan todas las reservas, con tope de 3,000)', () => {
 	const f = leer('netlify/functions/solicitudes-sin-respuesta.mjs');
 	assert.doesNotMatch(f, /listar\('reservas'\)/);
 	assert.match(f, /donde\('reservas', 'propertyId', l\.propertyId\)/);
