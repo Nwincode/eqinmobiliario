@@ -245,3 +245,4 @@
 - [x] 2026-12-03 «1: Unir las 4 mejoras 2: Sí, avisarle al socio» → hecho: correo al socio programado con prueba; unido en el PR #176 (1afb4d8) con GitHub en verde.
 - [x] 2026-12-03 «continua» → seguido: prueba del aviso de versión corregida; esperando GitHub para unir el PR #176.
 - [x] 2026-12-03 «Haz terminado ?» → sí: todo unido en main (PR #176); esta lista cerrada.
+- [x] 2026-12-04 «la web esta lista para entrar a mercado?» → sí para recibir clientes (sitio en vivo, pruebas y GitHub en verde, SEO bien); antes de anunciarla faltan cosas de él: dirección, perfil de Google, verificación en dos pasos, preguntas frecuentes, redes, dudas IVA/comisión, clave de IA.
