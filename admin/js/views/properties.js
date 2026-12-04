@@ -79,6 +79,8 @@ export { fuenteEs, faltaIngles };
 // La dirección en inglés sale del título: al cambiarlo se guarda el anterior para redirigir.
 // Descripción para Google escrita a mano pero muy corta (menos de 70): el sitio pone la automática (templates.mjs).
 const propiaCorta = (t) => Boolean(t) && String(t).length < 70;
+// Lo mismo con el título para Google: con menos de 30 letras, el sitio pone el automático (templates.mjs seoTitle).
+const tituloCorto = (t) => Boolean(t) && String(t).length < 30;
 const titulosEnAnteriores = (en, titulo) => [...new Set([...(en?.slugsAnteriores || []), en?.slug ? '' : en?.titulo])].filter((t) => t && t !== titulo);
 // Al traductor va solo lo público: pedirIA lo limpia con admin/js/para-ia.js.
 export async function traducirEn(d) {
@@ -1182,7 +1184,7 @@ function camposDeLaFicha(agentOpts, isNew, socioOpts, ajeno = false, casaId = ''
 		seoPreviewField({
 			// VIP o no, Google ve el título de la casa y su descripción automática (lo que la gente busca: tipo, operación,
 			// lugar y precio); el titular y el subtítulo VIP son para la portada de su página.
-			title: (d) => d.seo?.titulo || autoTitle(d),
+			title: (d) => (tituloCorto(d.seo?.titulo) ? '' : d.seo?.titulo) || autoTitle(d),
 			// La misma regla del sitio (templates.mjs seoDescription): la escrita, si tiene 70 letras o más.
 			description: (d) => (propiaCorta(d.seo?.descripcion) ? '' : d.seo?.descripcion) || autoDescription(conPrecio(d)),
 			path: (d) => `${d.vip ? '/vip/' : '/propiedad/'}${slugify(d.slug || d.titulo || '')}/`,
@@ -1191,7 +1193,9 @@ function camposDeLaFicha(agentOpts, isNew, socioOpts, ajeno = false, casaId = ''
 				[stripMd(d.descripcion).split(/\s+/).filter(Boolean).length >= 80, 'Descripción de al menos 80 palabras (Google premia el contenido original).'],
 				[Boolean(d.zona), 'Tiene zona (aparece en las búsquedas por zona).'],
 				...[['', d.seo?.descripcion], [' en inglés', d.en?.seo?.descripcion]].filter(([, t]) => propiaCorta(t))
-					.map(([idioma, t]) => [false, `Tu descripción${idioma} tiene ${t.length} letras: con menos de 70, Google recibe la automática.`])
+					.map(([idioma, t]) => [false, `Tu descripción${idioma} tiene ${t.length} letras: con menos de 70, Google recibe la automática.`]),
+				...[['', d.seo?.titulo], [' en inglés', d.en?.seo?.titulo]].filter(([, t]) => tituloCorto(t))
+					.map(([idioma, t]) => [false, `Tu título${idioma} tiene ${t.length} letras: con menos de 30, Google recibe el automático.`])
 			]
 		})
 	];

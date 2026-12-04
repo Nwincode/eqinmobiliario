@@ -215,3 +215,4 @@
 - [x] 2026-12-03 «Que hay pendiente ?» → lista corta: captura de Netlify, dirección, cómo subir en Google, repo en tarea SEO y redes, 50 preguntas.
 - [x] 2026-12-03 «Reviso mañana revise y todo bien fue correo anterior» → el aviso de Netlify era de un correo anterior: todo bien. Lo demás lo revisa mañana.
 - [x] 2026-12-03 «Hay más que hacer ?» → de mi lado no: todo unido y en vivo. Lo que sigue depende de sus respuestas (dirección, cómo subir en Google, repo en tarea SEO, redes, 50 preguntas).
+- [x] 2026-12-04 «Mejora el SEO» → revisado el sitio en vivo (37 páginas): títulos, descripciones, datos para Google, sitemap y velocidad bien. Arreglado: un título para Google escrito muy corto (menos de 30) ahora usa el automático, y el panel lo avisa. Subir más depende de él: dirección, perfil de Google y elegir 1–4.
