@@ -246,3 +246,4 @@
 - [x] 2026-12-03 «continua» → seguido: prueba del aviso de versión corregida; esperando GitHub para unir el PR #176.
 - [x] 2026-12-03 «Haz terminado ?» → sí: todo unido en main (PR #176); esta lista cerrada.
 - [x] 2026-12-04 «la web esta lista para entrar a mercado?» → sí para recibir clientes (sitio en vivo, pruebas y GitHub en verde, SEO bien); antes de anunciarla faltan cosas de él: dirección, perfil de Google, verificación en dos pasos, preguntas frecuentes, redes, dudas IVA/comisión, clave de IA.
+- [~] 2026-12-04 «@"/root/.claude/uploads/d580badd-b399-53df-87f2-5a609113689f/eebc98d1-propiedades-corredores-asociados.csv" revisa si el csv esta bien configurado» → revisado con el importador: 85 filas sin errores; arreglado en copia (zona = municipio en 38, mantenimiento en Q quitado en 6 casas en dólares, columna propietario). Falta de él: municipio de 3, fotos de 22, colaborador de cada fila, direcciones con residencial.
