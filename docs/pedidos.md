@@ -247,5 +247,5 @@
 - [x] 2026-12-03 «Haz terminado ?» → sí: todo unido en main (PR #176); esta lista cerrada.
 - [x] 2026-12-04 «la web esta lista para entrar a mercado?» → sí para recibir clientes (sitio en vivo, pruebas y GitHub en verde, SEO bien); antes de anunciarla faltan cosas de él: dirección, perfil de Google, verificación en dos pasos, preguntas frecuentes, redes, dudas IVA/comisión, clave de IA.
 - [~] 2026-12-04 «@"/root/.claude/uploads/d580badd-b399-53df-87f2-5a609113689f/eebc98d1-propiedades-corredores-asociados.csv" revisa si el csv esta bien configurado» → revisado con el importador: 85 filas sin errores; arreglado en copia (zona = municipio en 38, mantenimiento en Q quitado en 6 casas en dólares, columna propietario). Falta de él: municipio de 3, fotos de 22, colaborador de cada fila, direcciones con residencial.
-- [ ] 2026-12-04 «Dale las instrucciones del llenado a cowork»
+- [x] 2026-12-04 «Dale las instrucciones del llenado a cowork» → hecho junto con el siguiente (no hay sesión de Cowork a la que mandarlo; se lo pega él).
 - [x] 2026-12-04 «Además de darle el nuevo formato del csv.» → guía de Cowork actualizada con la revisión antes de entregar (columnas exactas, zona, mantenimiento en la moneda del precio, carpetas, lista de faltantes); instrucciones y plantilla entregadas para pegar en Cowork.
