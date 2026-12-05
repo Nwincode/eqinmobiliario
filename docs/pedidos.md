@@ -251,3 +251,4 @@
 - [x] 2026-12-04 «Además de darle el nuevo formato del csv.» → guía de Cowork actualizada con la revisión antes de entregar (columnas exactas, zona, mantenimiento en la moneda del precio, carpetas, lista de faltantes); instrucciones y plantilla entregadas para pegar en Cowork.
 - [x] 2026-12-04 «es seguro empezar ac omercializar la pagina y que esta no tenga erroes'» → sí, con condiciones: pruebas, GitHub y sitio en verde hoy; cero errores nadie lo garantiza; antes: verificación en dos pasos y una reserva real pequeña.
 - [x] 2026-12-04 «?» → la misma pregunta, contestada arriba.
+- [x] 2026-12-04 «los socios y demas usuarios tienen pueden tener ingreso a la platavorma y como ?» → sí: todos entran a eqinmobiliario.gt/admin con su correo y contraseña propia; socios desde su ficha («Dar acceso»), equipo desde Usuarios («+ Nuevo usuario»); cada uno ve solo lo suyo.
