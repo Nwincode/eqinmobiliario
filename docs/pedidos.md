@@ -249,3 +249,5 @@
 - [~] 2026-12-04 «@"/root/.claude/uploads/d580badd-b399-53df-87f2-5a609113689f/eebc98d1-propiedades-corredores-asociados.csv" revisa si el csv esta bien configurado» → revisado con el importador: 85 filas sin errores; arreglado en copia (zona = municipio en 38, mantenimiento en Q quitado en 6 casas en dólares, columna propietario). Falta de él: municipio de 3, fotos de 22, colaborador de cada fila, direcciones con residencial.
 - [x] 2026-12-04 «Dale las instrucciones del llenado a cowork» → hecho junto con el siguiente (no hay sesión de Cowork a la que mandarlo; se lo pega él).
 - [x] 2026-12-04 «Además de darle el nuevo formato del csv.» → guía de Cowork actualizada con la revisión antes de entregar (columnas exactas, zona, mantenimiento en la moneda del precio, carpetas, lista de faltantes); instrucciones y plantilla entregadas para pegar en Cowork.
+- [x] 2026-12-04 «es seguro empezar ac omercializar la pagina y que esta no tenga erroes'» → sí, con condiciones: pruebas, GitHub y sitio en verde hoy; cero errores nadie lo garantiza; antes: verificación en dos pasos y una reserva real pequeña.
+- [x] 2026-12-04 «?» → la misma pregunta, contestada arriba.
